@@ -11,10 +11,13 @@ Web clients send same-origin requests and retain the full cookie jar. Session co
 | POST   | /auth/signup             | Send email and password. If `authenticated` is false, check email and sign in after confirmation. |
 | POST   | /auth/login              | Send email and password to start a browser session.                                               |
 | POST   | /auth/logout             | No body. Ends the current browser session.                                                        |
+| POST   | /auth/google             | Same-origin browser only. No body. Retain the PKCE cookie and navigate to `data.url`.             |
 | GET    | /me                      | Returns the verified ID, email and profile. A null profile means onboarding is pending.           |
 | PUT    | /me                      | Creates or replaces the signed-in user's profile. Send all three writable fields.                 |
 
 Use the Supabase Flutter SDK with the project's publishable key for mobile registration, confirmation, sign-in, token refresh and logout. Pass the current access token as `Authorization: Bearer <access_token>` on both /me operations. Explicit authorization takes precedence over cookies, including when the header is invalid. The web authentication routes manage cookies only. No refresh token belongs in a Nerdo JSON payload.
+
+Google redirects to Supabase, which returns to the browser route `GET /auth/callback`. The server exchanges the authorization code for a cookie session. It redirects to /profile on success or /login with a generic failure flag. Return destinations are fixed. Native clients should use Supabase SDK OAuth and the same bearer flow as email users.
 
 ## Requests and responses
 
@@ -30,7 +33,7 @@ Example PUT request to `/api/v1/me`
 }
 ```
 
-Successful operations return HTTP 200 with a `data` envelope. Authentication operations return a single `authenticated` boolean inside `data`. A successful PUT returns the profile fields and the verified owner ID. Responses disable caching.
+Successful operations return HTTP 200 with a `data` envelope. Email signup, login and logout return a single `authenticated` boolean inside `data`. A successful PUT returns the profile fields and the verified owner ID. Responses disable caching.
 
 Example HTTP 409 response
 

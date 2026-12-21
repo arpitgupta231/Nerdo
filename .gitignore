@@ -12,6 +12,7 @@ next-env.d.ts
 *.log
 .vercel/
 supabase/.temp/
+supabase/google/supabase/.temp/
 supabase/.branches/
 .DS_Store
 .idea/

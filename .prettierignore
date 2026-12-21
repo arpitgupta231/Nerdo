@@ -4,4 +4,5 @@ node_modules
 next-env.d.ts
 coverage
 supabase/.temp
+supabase/google/supabase/.temp
 src/generated/prisma

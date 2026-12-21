@@ -4,7 +4,16 @@ import { getViewer } from "@/modules/viewer";
 import { AccountForm } from "@/components/account-form";
 import { Input } from "@/components/ui/input";
 
-export async function AuthScreen({ signup = false }: { signup?: boolean }) {
+import { GoogleButton } from "./google-button";
+import { googleEnabled } from "@/modules/google";
+
+export async function AuthScreen({
+  signup = false,
+  oauthFailed = false,
+}: {
+  signup?: boolean;
+  oauthFailed?: boolean;
+}) {
   const viewer = await getViewer();
   if (viewer) redirect(viewer.profile ? "/profile" : "/onboarding");
   return (
@@ -12,6 +21,12 @@ export async function AuthScreen({ signup = false }: { signup?: boolean }) {
       <h1 className="mb-8 text-5xl">
         {signup ? "Join Nerdo." : "Welcome back."}
       </h1>
+      {oauthFailed && (
+        <p role="alert" className="mb-4 text-destructive">
+          Google sign-in didn’t finish. Try again or use email.
+        </p>
+      )}
+      {(await googleEnabled()) && <GoogleButton />}
       <AccountForm
         action={signup ? "signup" : "login"}
         label={signup ? "Create account" : "Log in"}

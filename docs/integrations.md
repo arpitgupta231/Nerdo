@@ -10,6 +10,13 @@ Configure SUPABASE_URL with the project origin and SUPABASE_PUBLISHABLE_KEY with
 
 Set DATABASE_URL to the same project's PostgreSQL URI. Use the session pooler on port 5432 when direct IPv6 is unavailable. Percent-encode the password. Hosted connections require `sslmode=verify-full`. Add `sslrootcert=/path/to/ca.crt` as a query parameter when the certificate requires the Supabase root CA. Obtain the CA from the project's database settings and ensure the server can read it. DIRECT_URL can retain the original direct address for reference and is unused at runtime. Never expose either URI to client code. Restart Next.js after changing connection settings.
 
+## Google sign-in
+
+1. Configure the consent screen and create a Web application OAuth client in Google Cloud. Allow the app origin (locally `http://localhost:3000`) and set the authorized redirect URI to `https://<project-ref>.supabase.co/auth/v1/callback`. Add test users when required by the Google audience settings.
+2. In Supabase Auth URL Configuration, allow the exact app return URL `http://localhost:3000/auth/callback`. For deployment, allow the HTTPS equivalent and set APP_ORIGIN to the deployed origin without a path. Local development defaults to localhost on port 3000.
+3. Store GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the ignored .env.local for setup. Only Supabase Auth needs the Google secret. The Next.js application never reads it. With an authenticated Supabase CLI, preview only the provider settings using `node --env-file=.env.local node_modules/supabase/dist/supabase.js config diff --workdir supabase/google --remote=<project-ref>`. Verify the destination and changes, then replace `diff` with `push` and confirm interactively. Avoid pushing the full local stack config. Remove the Google credentials from the application environment after configuration and retain them in a secure credential manager.
+4. Open /login or /signup from the configured origin. The Google button appears when the hosted settings report Google enabled. Complete consent in the same browser. A new account goes through onboarding, while an existing profile opens directly. Check cancellation, logout and repeat sign-in.
+
 ## TMDB
 
 Provision an API Read Access Token in TMDB account settings. Set TMDB_READ_ACCESS_TOKEN only in server runtime secrets. The client confines bearer requests to the v3 API, refuses redirects, times out after five seconds and validates responses with Zod. The adapter exposes only image configuration. To verify credentials in a server-side integration test call readImageConfiguration and check for an HTTPS base URL. Unit tests use a substituted transport.
