@@ -1,0 +1,36 @@
+import { connection } from "next/server";
+import { ApiError } from "@/lib/api/http";
+import { configuration, identity } from "@/lib/supabase/client";
+import { findProfile, saveProfile, type Profile } from "./profile-repository";
+import type { ProfileInput } from "./validation";
+export type { Profile };
+export type Viewer = {
+  id: string;
+  email: string | null;
+  profile: Profile | null;
+};
+
+export async function requireViewer(request?: Request): Promise<Viewer> {
+  const { db, user } = await identity(request);
+  return {
+    id: user.id,
+    email: user.email ?? null,
+    profile: await findProfile(db, user.id),
+  };
+}
+
+export async function getViewer(): Promise<Viewer | null> {
+  await connection();
+  if (!configuration()) return null;
+  try {
+    return await requireViewer();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
+}
+
+export async function updateProfile(request: Request, input: ProfileInput) {
+  const { db, user } = await identity(request);
+  return saveProfile(db, user.id, input);
+}

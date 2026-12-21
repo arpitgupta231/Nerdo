@@ -1,0 +1,12 @@
+import SwaggerParser from "@apidevtools/swagger-parser";
+import { expect, it } from "vitest";
+
+it("validates the published OpenAPI contract", async () => {
+  const spec = await SwaggerParser.validate("public/openapi.json");
+  expect(Object.keys(spec.paths ?? {}).sort()).toEqual([
+    "/auth/login",
+    "/auth/logout",
+    "/auth/signup",
+    "/me",
+  ]);
+});

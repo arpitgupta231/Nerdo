@@ -1,0 +1,43 @@
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { Pencil } from "lucide-react";
+import { getViewer } from "@/modules/viewer";
+import { AccountForm } from "@/components/account-form";
+import { Button } from "@/components/ui/button";
+
+export const metadata = { title: "My profile" };
+export default async function Profile() {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/login");
+  const { profile } = viewer;
+  if (!profile) redirect("/onboarding");
+  return (
+    <section className="mx-auto w-full max-w-md space-y-6 text-center wrap-anywhere">
+      <div
+        aria-hidden="true"
+        className="mx-auto grid size-24 -rotate-6 place-items-center rounded-full border-2 bg-[#ffcb36] font-display text-5xl font-bold shadow-[4px_4px_0_var(--foreground)]"
+      >
+        {Array.from(profile.display_name)[0]?.toUpperCase()}
+      </div>
+      <div>
+        <h1 className="text-5xl">{profile.display_name}</h1>
+        <p className="mt-2 font-semibold text-muted-foreground">
+          @{profile.username}
+        </p>
+      </div>
+      {profile.bio && (
+        <p className="text-lg whitespace-pre-wrap">{profile.bio}</p>
+      )}
+      <Button asChild>
+        <Link href="/profile/edit">
+          <Pencil aria-hidden="true" />
+          Edit profile
+        </Link>
+      </Button>
+      <div className="border-t border-foreground/25 pt-5 text-muted-foreground">
+        <p className="text-sm">{viewer.email}</p>
+        <AccountForm action="logout" label="Log out" />
+      </div>
+    </section>
+  );
+}

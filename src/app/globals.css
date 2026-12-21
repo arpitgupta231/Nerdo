@@ -1,0 +1,41 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/manrope/index.css";
+@import "@fontsource-variable/space-grotesk/index.css";
+
+:root {
+  --background: #fff9ea;
+  --foreground: #1c1b19;
+  --primary: #ff7040;
+  --primary-foreground: var(--foreground);
+  --muted-foreground: #5e594f;
+  --destructive: #a42613;
+}
+@theme inline {
+  --font-sans: "Manrope Variable", sans-serif;
+  --font-display: "Space Grotesk Variable", sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+}
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-display font-bold tracking-[-0.065em] leading-[1.03];
+  }
+  :focus-visible {
+    outline: 3px solid #2252ae;
+    outline-offset: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0s !important;
+    }
+  }
+}
