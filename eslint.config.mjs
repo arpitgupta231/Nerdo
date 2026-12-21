@@ -5,6 +5,7 @@ export default defineConfig([
   ...next,
   ...ts,
   globalIgnores([
+    "src/generated/prisma/**",
     ".next/**",
     "next-env.d.ts",
     "coverage/**",

@@ -7,7 +7,7 @@ A culture-driven social network in development. Phase 1 covers identity and priv
 Use Node 22.19+ and npm. Docker is required for local Supabase. For hosted development see [integrations](docs/integrations.md).
 
 1. Run `npm ci` and `npx supabase start`. First startup applies migrations.
-2. Copy `.env.example` to `.env.local`. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from `npx supabase status`. Use the key starting with `sb_publishable_`. TMDB is optional.
+2. Copy `.env.example` to `.env.local`. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and the server-only Postgres `DATABASE_URL` from `npx supabase status`. Use the key starting with `sb_publishable_`. Run `npm run db:check` to verify Prisma and RLS. TMDB is optional.
 3. Run `npm run dev` and open [localhost:3000](http://localhost:3000).
 4. Register at /signup. Open the local inbox printed by the CLI, confirm your email and sign in at /login. Complete /onboarding, edit /profile and sign out.
 

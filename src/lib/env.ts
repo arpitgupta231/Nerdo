@@ -33,3 +33,18 @@ export function getTmdbToken() {
   if (!parsed.success) throw new Error("Invalid TMDB configuration");
   return parsed.data;
 }
+
+export function getDatabaseUrl() {
+  const value = process.env.DATABASE_URL;
+  if (value) {
+    const url = new URL(value);
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (
+      ["postgresql:", "postgres:"].includes(url.protocol) &&
+      url.hostname &&
+      (local || url.searchParams.get("sslmode") === "verify-full")
+    )
+      return value;
+  }
+  throw new Error("Invalid database configuration");
+}

@@ -62,5 +62,5 @@ export async function identity(request?: Request) {
   if (error && (error.status ?? 0) >= 500)
     throw new ApiError(503, "unavailable", "Authentication is unavailable.");
   if (error || !user || user.is_anonymous) throw unauthorized();
-  return { db, user };
+  return { user };
 }

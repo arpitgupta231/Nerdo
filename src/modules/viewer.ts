@@ -11,11 +11,11 @@ export type Viewer = {
 };
 
 export async function requireViewer(request?: Request): Promise<Viewer> {
-  const { db, user } = await identity(request);
+  const { user } = await identity(request);
   return {
     id: user.id,
     email: user.email ?? null,
-    profile: await findProfile(db, user.id),
+    profile: await findProfile(user.id),
   };
 }
 
@@ -31,6 +31,6 @@ export async function getViewer(): Promise<Viewer | null> {
 }
 
 export async function updateProfile(request: Request, input: ProfileInput) {
-  const { db, user } = await identity(request);
-  return saveProfile(db, user.id, input);
+  const { user } = await identity(request);
+  return saveProfile(user.id, input);
 }

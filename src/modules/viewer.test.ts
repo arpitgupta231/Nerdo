@@ -11,6 +11,8 @@ const id = "48a31b75-4bc4-437c-af21-472a3013b118";
 const requests: Request[] = [];
 
 beforeEach(() => {
+  repository.findProfile.mockResolvedValue(null);
+  repository.saveProfile.mockResolvedValue({ ...profile, id });
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_example");
   vi.stubGlobal(
@@ -44,10 +46,10 @@ it("keeps the bearer identity for auth and profile lookup", async () => {
   expect(await response.json()).toEqual({
     data: { id, email: "reader@example.org", profile: null },
   });
-  expect(requests).toHaveLength(2);
+  expect(requests).toHaveLength(1);
   for (const req of requests)
     expect(req.headers.get("authorization")).toBe(headers.authorization);
-  expect(new URL(requests[1].url).searchParams.get("id")).toBe("eq." + id);
+  expect(repository.findProfile).toHaveBeenCalledWith(id);
 });
 
 it("assigns ownership using the verified identity", async () => {
@@ -55,5 +57,10 @@ it("assigns ownership using the verified identity", async () => {
     new Request(url, { headers, method: "PUT", body: JSON.stringify(profile) }),
   );
   expect(response.status).toBe(200);
-  expect(await requests[1].json()).toEqual({ ...profile, id });
+  expect(repository.saveProfile).toHaveBeenCalledWith(id, profile);
 });
+const repository = vi.hoisted(() => ({
+  findProfile: vi.fn(),
+  saveProfile: vi.fn(),
+}));
+vi.mock("./profile-repository", () => repository);

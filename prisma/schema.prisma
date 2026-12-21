@@ -1,0 +1,19 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Profile {
+  id           String   @id @db.Uuid
+  username     String   @unique
+  display_name String
+  bio          String   @default("")
+  created_at   DateTime @default(dbgenerated("now()")) @db.Timestamptz(6)
+  updated_at   DateTime @default(dbgenerated("now()")) @db.Timestamptz(6)
+
+  @@map("profiles")
+}

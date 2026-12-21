@@ -17,3 +17,4 @@ supabase/.branches/
 .idea/
 .vscode/
 .npmrc
+src/generated/prisma/

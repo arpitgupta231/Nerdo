@@ -1,5 +1,13 @@
 # Phase 1 database
 
+## Prisma and Supabase
+
+Supabase SQL migrations own the schema, foreign keys, grants, triggers and policies. Never run Prisma Migrate or Prisma db push against this database. After a migration, inspect the relevant columns with `npx prisma db pull --schemas public,auth --print`. Keep only the application model in prisma/schema.prisma. The Auth foreign key stays in SQL. Run `npm run db:generate` and `npx prisma validate`. npm ci generates the client automatically.
+
+Prisma uses the pg adapter with up to four connections per server process. Use a dedicated login with permission to assume authenticated and no administrative privileges for deployments. Only the database helper creates a client. Every profile operation runs in a transaction with SET LOCAL ROLE authenticated and a transaction-local subject derived from the verified Auth user. Neither value persists when the connection returns to the pool. The current policies depend on auth.uid() only. Review this mapping before introducing policies based on additional claims.
+
+Run `npm run db:check` against a configured database. It checks two random subjects, the active role, row security and profile reads without writing records. The SQL policy tests run separately on a disposable local Supabase stack.
+
 ## Identity and onboarding
 
 Supabase Auth owns credentials and email. An account starts with no profile. The first successful `PUT /api/v1/me` creates the profile, which marks onboarding complete. Subsequent requests upsert that row by the verified user ID.

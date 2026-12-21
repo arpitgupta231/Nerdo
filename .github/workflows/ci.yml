@@ -32,3 +32,8 @@ jobs:
       - run: npm ci
       - run: npx supabase start
       - run: npx supabase test db
+      - name: Verify Prisma with local Supabase
+        run: |
+          export DATABASE_URL="$(npx supabase status -o env | sed -n 's/^DB_URL="\(.*\)"$/\1/p')"
+          test -n "$DATABASE_URL"
+          npm run db:check
