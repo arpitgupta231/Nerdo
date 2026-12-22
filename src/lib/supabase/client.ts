@@ -1,3 +1,4 @@
+import { authResult } from "./result";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
@@ -58,9 +59,7 @@ export async function identity(request?: Request) {
   const {
     data: { user },
     error,
-  } = await db.auth.getUser(token);
-  if (error && (error.status ?? 0) >= 500)
-    throw new ApiError(503, "unavailable", "Authentication is unavailable.");
+  } = await authResult(db.auth.getUser(token));
   if (error || !user || user.is_anonymous) throw unauthorized();
   return { user };
 }

@@ -1,24 +1,17 @@
 import { ApiError, unauthorized } from "@/lib/api/http";
 import { webClient } from "@/lib/supabase/client";
-import type { AuthError } from "@supabase/supabase-js";
-
-function check(error: AuthError | null) {
-  if (error?.status === 429)
-    throw new ApiError(429, "rate_limited", "Try again later.");
-  if (error && (!error.status || error.status >= 500))
-    throw new ApiError(503, "unavailable", "Authentication is unavailable.");
-}
-
+import { authResult } from "@/lib/supabase/result";
 export async function authenticate(
   mode: "login" | "signup",
   credentials: { email: string; password: string },
 ) {
   const { auth } = await webClient();
-  const { data, error } =
+  const { data, error } = await authResult(
     mode === "login"
-      ? await auth.signInWithPassword(credentials)
-      : await auth.signUp(credentials);
-  check(error);
+      ? auth.signInWithPassword(credentials)
+      : auth.signUp(credentials),
+  );
+
   if (error) {
     if (mode === "login")
       throw new ApiError(
@@ -38,8 +31,8 @@ export async function authenticate(
 
 export async function logout() {
   const { auth } = await webClient();
-  const { error } = await auth.signOut({ scope: "local" });
-  check(error);
+  const { error } = await authResult(auth.signOut({ scope: "local" }));
+
   if (error) throw unauthorized();
   return { authenticated: false };
 }
