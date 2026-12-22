@@ -1,3 +1,4 @@
+export type CreditRef = { id: string; name: string };
 export type TitleInput = {
   externalId: string;
   kind: "movie" | "tv";
@@ -6,11 +7,16 @@ export type TitleInput = {
   poster: string | null;
   backdrop: string | null;
   date: string | null;
+  genreRefs?: CreditRef[];
+  directorRefs?: CreditRef[];
   genres: string[];
   directors: string[];
   cast: string[];
 };
-export type Title = Omit<TitleInput, "externalId"> & {
+export type Title = Omit<
+  TitleInput,
+  "externalId" | "genreRefs" | "directorRefs"
+> & {
   id: string;
   average: number | null;
   ratingCount: number;

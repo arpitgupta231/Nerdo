@@ -10,7 +10,7 @@ function Affinities({
   items,
 }: {
   heading: string;
-  items: { name: string; score: number }[];
+  items: { id?: string; name: string; score: number }[];
 }) {
   const positive = items.filter((item) => item.score > 0).slice(0, 6);
   return (
@@ -23,7 +23,7 @@ function Affinities({
       ) : (
         <ol className="space-y-5">
           {positive.map((item) => (
-            <li key={item.name}>
+            <li key={item.id ?? "legacy:" + item.name}>
               <div className="flex justify-between gap-4 font-bold">
                 <span className="wrap-anywhere">{item.name}</span>
                 <span className="tabular-nums">{item.score.toFixed(2)}</span>

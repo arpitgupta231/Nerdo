@@ -1498,6 +1498,10 @@
                 "name": {
                   "type": "string"
                 },
+                "id": {
+                  "type": "string",
+                  "description": "Provider-scoped identity when available. Legacy labels omit this field."
+                },
                 "score": {
                   "type": "number"
                 }
@@ -1513,6 +1517,10 @@
               "properties": {
                 "name": {
                   "type": "string"
+                },
+                "id": {
+                  "type": "string",
+                  "description": "Provider-scoped identity when available. Legacy labels omit this field."
                 },
                 "score": {
                   "type": "number"

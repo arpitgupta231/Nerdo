@@ -12,6 +12,7 @@ const credits = z.object({
   cast: z.array(person),
   crew: z.array(
     person.extend({
+      id: z.number().int().positive().optional(),
       job: z.string().optional(),
       jobs: z.array(z.object({ job: z.string() })).optional(),
     }),
@@ -57,7 +58,22 @@ function convert(
   const title = kind === "movie" ? item.title : item.name;
   if (!title) throw new Error("Missing title");
   const date = kind === "movie" ? item.release_date : item.first_air_date;
+  const credits =
+    people?.crew.filter(
+      (c) => c.job === "Director" || c.jobs?.some((j) => j.job === "Director"),
+    ) ?? [];
+  const labels =
+    item.genres ??
+    item.genre_ids?.flatMap((id) => {
+      const name = names?.get(id);
+      return name ? [{ id, name }] : [];
+    }) ??
+    [];
   return {
+    genreRefs: labels.map(({ id, name }) => ({ id: "tmdb:genre:" + id, name })),
+    directorRefs: credits.flatMap(({ id, name }) =>
+      id ? [{ id: "tmdb:person:" + id, name }] : [],
+    ),
     kind,
     externalId: String(item.id),
     title,
@@ -65,21 +81,9 @@ function convert(
     date: z.iso.date().safeParse(date).data ?? null,
     poster: image(item.poster_path, "w500"),
     backdrop: image(item.backdrop_path, "w1280"),
-    genres:
-      item.genres?.map((g) => g.name) ??
-      item.genre_ids?.flatMap((id) => names?.get(id) ?? []) ??
-      [],
+    genres: labels.map((g) => g.name),
     cast: people?.cast.slice(0, 20).map((c) => c.name) ?? [],
-    directors: [
-      ...new Set(
-        people?.crew
-          .filter(
-            (c) =>
-              c.job === "Director" || c.jobs?.some((j) => j.job === "Director"),
-          )
-          .map((c) => c.name),
-      ),
-    ],
+    directors: [...new Set(credits.map((c) => c.name))],
   };
 }
 export function listRequest({ kind, section, q, page }: CatalogQuery) {

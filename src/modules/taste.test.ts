@@ -35,3 +35,24 @@ it("de-duplicates credits, splits weight and resolves ties by name", () => {
     { name: "Z", score: 0.25 },
   ]);
 });
+
+it("keeps namesakes separate, deduplicates credits and picks a stable alias", () => {
+  const lee = { id: "tmdb:person:1", name: "Lee" };
+  const a = {
+    ...base,
+    plays: 2,
+    directorRefs: [lee, lee, { ...lee, id: "other:person:1" }],
+  };
+  const b = {
+    ...base,
+    plays: 2,
+    directors: ["Li"],
+    directorRefs: [{ ...lee, name: "Li" }],
+  };
+  expect(buildTaste([a, b])).toEqual(buildTaste([b, a]));
+  expect(buildTaste([a, b]).directors).toEqual([
+    { ...lee, score: 1.5 },
+    { name: "Lee", id: "other:person:1", score: 0.5 },
+  ]);
+  expect(buildTaste([a, { ...base, plays: 1 }]).directors).toHaveLength(3);
+});
