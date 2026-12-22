@@ -39,6 +39,7 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       await expect(
         client.$transaction(async (tx) => {
           await tx.$executeRaw`insert into auth.users(id) values (${uid}::uuid)`;
+          await tx.$executeRaw`insert into public.profiles(id,username,display_name) values (${uid}::uuid,${"qa_" + uid.slice(0, 8)},'Test')`;
           await tx.$executeRaw`insert into public.catalog_titles(id,kind,title) values (${id}::uuid,'movie','Test')`;
           await tx.$executeRaw`set local role authenticated`;
           await tx.$queryRaw`select set_config('request.jwt.claim.sub',${uid},true)`;
@@ -84,6 +85,39 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       ).rejects.toBe(rollback);
     } finally {
       await client.$disconnect();
+    }
+  },
+);
+
+it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
+  "serializes concurrent ratings without lost updates",
+  async () => {
+    const db = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url.href }),
+    });
+    const ids = [crypto.randomUUID(), crypto.randomUUID()];
+    const id = crypto.randomUUID();
+    try {
+      await db.$executeRaw`insert into public.catalog_titles(id,kind,title) values (${id}::uuid,'movie','Concurrency')`;
+      for (const uid of ids) {
+        await db.$executeRaw`insert into auth.users(id) values (${uid}::uuid)`;
+        await db.$executeRaw`insert into public.profiles(id,username,display_name) values (${uid}::uuid,${"qa_" + uid.slice(0, 8)},'Test')`;
+      }
+      await Promise.all(
+        ids.map((uid, i) =>
+          asViewer(uid, (tx) =>
+            library.updateEntry(tx, { id, rating: i ? 4 : 1.5 }),
+          ),
+        ),
+      );
+      expect(
+        await db.$queryRaw`select rating_count,average from public.catalog_titles where id=${id}::uuid`,
+      ).toEqual([{ rating_count: 2, average: 2.75 }]);
+    } finally {
+      for (const uid of ids)
+        await db.$executeRaw`delete from auth.users where id=${uid}::uuid`;
+      await db.$executeRaw`delete from public.catalog_titles where id=${id}::uuid`;
+      await db.$disconnect();
     }
   },
 );

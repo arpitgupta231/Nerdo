@@ -121,7 +121,7 @@ export async function updateEntry(
   input: EntryPatch,
 ): Promise<UpdatedEntry> {
   // Patch only supplied fields on conflict, preserving concurrent independent changes.
-  const changes = [Prisma.sql`updated_at=now()`];
+  const changes: Prisma.Sql[] = [];
   if (input.rating !== undefined)
     changes.push(Prisma.sql`rating=excluded.rating`);
   if (input.review !== undefined)
