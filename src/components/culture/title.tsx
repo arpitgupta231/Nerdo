@@ -1,0 +1,71 @@
+import Link from "next/link";
+import Image from "next/image";
+import { Clapperboard, Star } from "lucide-react";
+import type { Title } from "@/modules/culture-types";
+import { Button } from "@/components/ui/button";
+
+export function Poster({ title }: { title: Title }) {
+  return (
+    <div className="relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl border-2 border-foreground bg-[#ffcb36] shadow-[3px_3px_0_var(--foreground)]">
+      {title.poster ? (
+        <Image
+          src={title.poster}
+          alt=""
+          unoptimized
+          fill
+          className="object-cover"
+        />
+      ) : (
+        <Clapperboard aria-hidden="true" size={40} />
+      )}
+    </div>
+  );
+}
+
+export function Meta({ title }: { title: Title }) {
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-muted-foreground">
+      {title.kind === "tv" ? "TV" : "Movie"}
+      {title.date && " · " + title.date.slice(0, 4)}
+      {title.average !== null && (
+        <span className="inline-flex items-center gap-1" title="Nerdo average">
+          <Star size={15} className="fill-primary" aria-label="Nerdo rating" />
+          {title.average.toFixed(1)}
+        </span>
+      )}
+    </p>
+  );
+}
+export function Pager({
+  page,
+  pages,
+  href,
+}: {
+  page: number;
+  pages: number;
+  href: (page: number) => string;
+}) {
+  if (pages <= 1 && page === 1) return null;
+  return (
+    <nav
+      aria-label="Pagination"
+      className="mt-10 flex flex-wrap items-center justify-center gap-3"
+    >
+      {page > 1 && (
+        <Button size="sm" variant="outline" asChild>
+          <Link href={href(page - 1)}>Previous</Link>
+        </Button>
+      )}
+      <span className="text-sm font-semibold">
+        {page} of {pages}
+      </span>
+      {page < pages && (
+        <Button size="sm" variant="outline" asChild>
+          <Link href={href(page + 1)}>Next</Link>
+        </Button>
+      )}
+    </nav>
+  );
+}
+export const pill =
+  "inline-flex items-center justify-center rounded-full px-4 min-h-11 font-bold text-sm border-2 border-transparent hover:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:text-background";

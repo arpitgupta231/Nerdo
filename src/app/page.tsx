@@ -24,14 +24,17 @@ export default function Home() {
           .
         </h1>
         <p className="mx-auto mt-9 max-w-md text-lg leading-relaxed font-medium text-muted-foreground md:mx-0 lg:text-xl">
-          From comfort films to records on repeat, make a Nerdo profile that
-          feels like you.
+          From comfort films to one-season wonders, keep a diary of what you
+          watch and find out what makes a favourite.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3 md:justify-start">
           <Button asChild size="lg">
-            <Link href="/signup">
-              Get started <ArrowUpRight aria-hidden="true" />
+            <Link href="/catalog">
+              Explore titles <ArrowUpRight aria-hidden="true" />
             </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/signup">Join Nerdo</Link>
           </Button>
           <Button variant="ghost" asChild>
             <Link href="/login">Log in</Link>
