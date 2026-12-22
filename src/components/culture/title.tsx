@@ -45,7 +45,16 @@ export function Pager({
   pages: number;
   href: (page: number) => string;
 }) {
-  if (pages <= 1 && page === 1) return null;
+  if (page > 1 && page > pages) {
+    return (
+      <nav aria-label="Pagination" className="mt-10 text-center">
+        <Button size="sm" variant="outline" asChild>
+          <Link href={href(1)}>Back to first page</Link>
+        </Button>
+      </nav>
+    );
+  }
+  if (pages <= 1) return null;
   return (
     <nav
       aria-label="Pagination"
