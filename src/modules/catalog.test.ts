@@ -90,7 +90,7 @@ it("maps TV premieres, aggregate directors, genres and artwork without importing
       genres: [genre],
       aggregate_credits: {
         cast: [{ name: "Actor" }],
-        crew: [{ name: "Director A", jobs: [{ job: "Director" }] }],
+        crew: [{ name: "Director A", id: 42, jobs: [{ job: "Director" }] }],
       },
     });
   });
@@ -109,6 +109,8 @@ it("maps TV premieres, aggregate directors, genres and artwork without importing
   expect(request).toHaveBeenCalledTimes(2);
   expect(await tmdb.detail("tv", "19")).toMatchObject({
     directors: ["Director A"],
+    directorRefs: [{ name: "Director A", id: "tmdb:person:42" }],
+    genreRefs: [{ id: "tmdb:genre:3", name: "Drama" }],
     cast: ["Actor"],
   });
 });

@@ -13,7 +13,14 @@ select set_config('test.other',(select id::text from public.catalog_titles where
 set local role authenticated;
 set local request.jwt.claim.sub='10000000-0000-4000-8000-000000000003';
 do $$
+declare tid uuid:=current_setting('test.title')::uuid;
 begin
+ begin insert into public.library_entries(user_id,title_id,rating) values(auth.uid(),tid,4);
+ raise exception 'rating before onboarding'; exception when insufficient_privilege then null; end;
+ begin insert into public.diary(user_id,title_id,watched_on) values(auth.uid(),tid,current_date);
+ raise exception 'diary before onboarding'; exception when insufficient_privilege then null; end;
+ begin insert into public.collection_items(user_id,collection_id,title_id) values(auth.uid(),gen_random_uuid(),tid);
+ raise exception 'item before onboarding'; exception when insufficient_privilege then null; end;
  begin
    insert into public.collections(user_id,name) values(auth.uid(),'early');
    raise exception 'unonboarded write';
@@ -33,6 +40,12 @@ begin
  insert into public.collections(user_id,name) values(auth.uid(),'list') returning id into cid;
  perform set_config('test.collection',cid::text,true);
  insert into public.collection_items(user_id,collection_id,title_id) values(auth.uid(),cid,tid);
+ begin insert into public.diary(user_id,title_id,watched_on,created_at) values(auth.uid(),tid,current_date,now()); raise exception 'diary timestamp forged';
+ exception when insufficient_privilege then null; end;
+ begin insert into public.collections(id,user_id,name) values(gen_random_uuid(),auth.uid(),'fake'); raise exception 'collection id forged';
+ exception when insufficient_privilege then null; end;
+ begin update public.library_entries set user_id=auth.uid(); raise exception 'owner editable';
+ exception when insufficient_privilege then null; end;
  begin update public.library_entries set updated_at=now(); raise exception 'timestamp forged';
  exception when insufficient_privilege then null; end;
  begin insert into public.collections(user_id,name,created_at) values(auth.uid(),'list',now()); raise exception 'created_at forged';
@@ -64,6 +77,16 @@ begin
  if not exists(select from public.catalog_titles where id=tid and average=3.75 and rating_count=2) then raise exception 'bad average'; end if;
  delete from public.library_entries;
  if not exists(select from public.catalog_titles where id=tid and average=4 and rating_count=1) then raise exception 'bad removal'; end if;
+end $$;
+reset role;
+-- Simulate a legacy row whose profile has been removed.
+delete from public.profiles where id='10000000-0000-4000-8000-000000000001';
+set local role authenticated;
+set local request.jwt.claim.sub='10000000-0000-4000-8000-000000000001';
+do $$
+begin
+ if exists(select from public.library_entries) or exists(select from public.diary) or exists(select from public.collections)
+ or exists(select from public.collection_items) then raise exception 'read without profile'; end if;
 end $$;
 reset role;
 select pass('native averages and private library policies');

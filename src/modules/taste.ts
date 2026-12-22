@@ -57,11 +57,8 @@ export function buildTaste(signals: Signal[]) {
       .sort(
         (a, b) =>
           b.score - a.score ||
-          (a.name < b.name
-            ? -1
-            : a.name > b.name
-              ? 1
-              : compare(a.id ?? "", b.id ?? "")),
+          compare(a.name, b.name) ||
+          compare(a.id ?? "", b.id ?? ""),
       );
   }
   return {

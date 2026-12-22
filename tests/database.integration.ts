@@ -113,6 +113,14 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       expect(
         await db.$queryRaw`select rating_count,average from public.catalog_titles where id=${id}::uuid`,
       ).toEqual([{ rating_count: 2, average: 2.75 }]);
+      await Promise.all(
+        [{ favourite: true }, { watchlist: true }].map((fields) =>
+          asViewer(ids[0], (tx) => library.updateEntry(tx, { id, ...fields })),
+        ),
+      );
+      expect(
+        await asViewer(ids[0], (tx) => library.entry(tx, id)),
+      ).toMatchObject({ rating: 1.5, favourite: true, watchlist: true });
     } finally {
       for (const uid of ids)
         await db.$executeRaw`delete from auth.users where id=${uid}::uuid`;
