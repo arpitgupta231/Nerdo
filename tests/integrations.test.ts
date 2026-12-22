@@ -21,7 +21,7 @@ it("accepts local development and rejects insecure remote URLs and privileged ke
   expect(getSupabaseEnv).toThrow();
 });
 it("limits requests to the TMDB API and maps configuration", async () => {
-  vi.stubEnv("TMDB_READ_ACCESS_TOKEN", "test");
+  vi.stubEnv("TMDB_ACCESS_TOKEN", "test");
   const request = vi
     .fn<typeof fetch>()
     .mockResolvedValue(
@@ -41,7 +41,7 @@ it("limits requests to the TMDB API and maps configuration", async () => {
   });
 });
 it("rejects malformed configuration and hides provider error bodies", async () => {
-  vi.stubEnv("TMDB_READ_ACCESS_TOKEN", "test");
+  vi.stubEnv("TMDB_ACCESS_TOKEN", "test");
   const client = createTmdbClient(
     vi
       .fn<typeof fetch>()

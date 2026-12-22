@@ -29,7 +29,9 @@ export function getTmdbToken() {
   const parsed = z
     .string()
     .regex(/^\S+$/)
-    .safeParse(process.env.TMDB_READ_ACCESS_TOKEN);
+    .safeParse(
+      process.env.TMDB_ACCESS_TOKEN ?? process.env.TMDB_READ_ACCESS_TOKEN,
+    );
   if (!parsed.success) throw new Error("Invalid TMDB configuration");
   return parsed.data;
 }
