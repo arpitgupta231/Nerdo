@@ -1,0 +1,9 @@
+# Private taste profile
+
+GET /api/v1/taste requires a verified user with a completed profile. No query parameters are accepted. The data envelope contains version (1), ratings count, favourites count, total viewings, genres and directors. Each dimension is a descending list of name and signed score pairs. The UI displays up to six positive results per dimension.
+
+For each distinct title, a rating contributes twice the star value minus 5.5, a favourite adds four and the first three diary entries each add half a point. Unrated titles have zero rating contribution. All viewings count in the summary. Watchlist status, review text, provider votes and other users have no effect.
+
+Divide each title score equally among its distinct genres and independently among its distinct directors. Round each share to thousandths before summing. Missing metadata contributes nothing to that axis. Break ties by ascending name in JavaScript string order. Example: a 4.5-star favourite seen twice contributes 8.5 points to its sole director and 4.25 each to two genres.
+
+Recompute on read from the owner's current library and stored metadata. No cross-user comparison is performed. A future matching service could consume versioned vectors after privacy review. Credits are grouped by display name, so people sharing a name can currently be combined.

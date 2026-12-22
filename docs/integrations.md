@@ -19,6 +19,6 @@ Set DATABASE_URL to the same project's PostgreSQL URI. Use the session pooler on
 
 ## TMDB
 
-Provision an API Read Access Token in TMDB account settings. Set TMDB_READ_ACCESS_TOKEN only in server runtime secrets. The client confines bearer requests to the v3 API, refuses redirects, times out after five seconds and validates responses with Zod. The adapter exposes only image configuration. To verify credentials in a server-side integration test call readImageConfiguration and check for an HTTPS base URL. Unit tests use a substituted transport.
+Set TMDB_ACCESS_TOKEN to a server-only API Read Access Token. The previous TMDB_READ_ACCESS_TOKEN name is accepted as a fallback. The v3 client refuses redirects, times out after five seconds and validates responses with Zod. See [catalogue requests and limits](catalog-api.md).
 
-Before adding catalog features, confirm licensing, attribution, caching and rate limits. No catalog routes or UI are included.
+The credits footer uses the [official logo](https://www.themoviedb.org/about/logos-attribution) and required notice. Check [licensing](https://developer.themoviedb.org/docs/faq) and permitted storage before commercial rollout. The browser loads images from image.tmdb.org. Only metadata and image URLs are persisted.

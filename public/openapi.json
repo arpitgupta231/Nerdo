@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Nerdo",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Browser clients use same-origin requests and retain all Set-Cookie values. Flutter clients use Supabase Auth SDK for sign-up, confirmation, login, token refresh and logout, then send their access token on /me. A bearer header takes precedence over cookies on /me."
   },
   "servers": [
@@ -29,7 +29,10 @@
                       "type": "object",
                       "required": ["url"],
                       "properties": {
-                        "url": { "type": "string", "format": "uri" }
+                        "url": {
+                          "type": "string",
+                          "format": "uri"
+                        }
                       }
                     }
                   }
@@ -37,8 +40,12 @@
               }
             }
           },
-          "403": { "description": "Cross-origin request" },
-          "503": { "description": "Google sign-in unavailable" }
+          "403": {
+            "description": "Cross-origin request"
+          },
+          "503": {
+            "description": "Google sign-in unavailable"
+          }
         }
       }
     },
@@ -267,6 +274,788 @@
           }
         }
       }
+    },
+    "/catalog": {
+      "get": {
+        "operationId": "browseCatalog",
+        "summary": "Discover titles. Supply q only for search.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "enum": ["movie", "tv"]
+            }
+          },
+          {
+            "in": "query",
+            "name": "section",
+            "schema": {
+              "type": "string",
+              "enum": ["trending", "popular", "upcoming", "search"]
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CatalogPage"
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/{id}": {
+      "get": {
+        "operationId": "getTitle",
+        "summary": "Fetch a Nerdo title with credits",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Title"
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/library": {
+      "get": {
+        "operationId": "readLibrary",
+        "summary": "Supply id alone for a single title, or a view and optional page. The collection view requires collectionId.",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "diary",
+                "ratings",
+                "reviews",
+                "favourites",
+                "watchlist",
+                "collections",
+                "collection"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999999
+            }
+          },
+          {
+            "in": "query",
+            "name": "collectionId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/LibraryPage"
+                        },
+                        {
+                          "$ref": "#/components/schemas/LibraryDetail"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateLibrary",
+        "summary": "Change selected fields for one title",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "rating": {
+                          "type": "number",
+                          "minimum": 0.5,
+                          "maximum": 5,
+                          "multipleOf": 0.5,
+                          "nullable": true
+                        },
+                        "review": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 5000,
+                          "nullable": true
+                        },
+                        "spoiler": {
+                          "type": "boolean"
+                        },
+                        "favourite": {
+                          "type": "boolean"
+                        },
+                        "watchlist": {
+                          "type": "boolean"
+                        },
+                        "average": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "ratingCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "rating",
+                        "review",
+                        "spoiler",
+                        "favourite",
+                        "watchlist",
+                        "average",
+                        "ratingCount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/library/diary": {
+      "post": {
+        "operationId": "logViewing",
+        "summary": "Log a viewing",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "required": ["id", "date"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["id"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeViewing",
+        "summary": "Remove one viewing by diary ID",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": ["id"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["id"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/library/collections": {
+      "post": {
+        "operationId": "createCollection",
+        "summary": "Manage a private collection",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": ["name"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["id"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "renameCollection",
+        "summary": "Manage a private collection",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": ["id", "name"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["id"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setMembership",
+        "summary": "Manage a private collection",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "titleId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "included": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["id", "titleId", "included"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["id"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCollection",
+        "summary": "Manage a private collection",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": ["id"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["id"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/taste": {
+      "get": {
+        "operationId": "getTaste",
+        "summary": "Read signed genre and director scores for the current member",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Taste"
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -434,6 +1223,350 @@
             }
           }
         }
+      },
+      "Title": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["movie", "tv"]
+          },
+          "title": {
+            "type": "string"
+          },
+          "overview": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "poster": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "backdrop": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "directors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cast": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "average": {
+            "type": "number",
+            "nullable": true
+          },
+          "ratingCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "overview",
+          "date",
+          "poster",
+          "backdrop",
+          "genres",
+          "directors",
+          "cast",
+          "average",
+          "ratingCount"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Title"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pages": {
+            "type": "integer"
+          }
+        },
+        "required": ["items", "page", "pages"],
+        "additionalProperties": false
+      },
+      "LibraryPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rating": {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 5,
+                  "multipleOf": 0.5,
+                  "nullable": true
+                },
+                "review": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 5000,
+                  "nullable": true
+                },
+                "spoiler": {
+                  "type": "boolean"
+                },
+                "favourite": {
+                  "type": "boolean"
+                },
+                "watchlist": {
+                  "type": "boolean"
+                },
+                "title": {
+                  "$ref": "#/components/schemas/Title"
+                },
+                "diaryId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                },
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true
+                },
+                "note": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "rating",
+                "review",
+                "spoiler",
+                "favourite",
+                "watchlist",
+                "title",
+                "diaryId",
+                "date",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "included": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["id", "name", "included"],
+              "additionalProperties": false
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pages": {
+            "type": "integer"
+          }
+        },
+        "required": ["items", "collections", "page", "pages"],
+        "additionalProperties": false
+      },
+      "LibraryDetail": {
+        "type": "object",
+        "properties": {
+          "entry": {
+            "type": "object",
+            "properties": {
+              "rating": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 5,
+                "multipleOf": 0.5,
+                "nullable": true
+              },
+              "review": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5000,
+                "nullable": true
+              },
+              "spoiler": {
+                "type": "boolean"
+              },
+              "favourite": {
+                "type": "boolean"
+              },
+              "watchlist": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "rating",
+              "review",
+              "spoiler",
+              "favourite",
+              "watchlist"
+            ],
+            "additionalProperties": false
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "included": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["id", "name", "included"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["entry", "collections"],
+        "additionalProperties": false
+      },
+      "Taste": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "ratings": {
+            "type": "integer"
+          },
+          "favourites": {
+            "type": "integer"
+          },
+          "viewings": {
+            "type": "integer"
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                }
+              },
+              "required": ["name", "score"],
+              "additionalProperties": false
+            }
+          },
+          "directors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                }
+              },
+              "required": ["name", "score"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "version",
+          "ratings",
+          "favourites",
+          "viewings",
+          "genres",
+          "directors"
+        ],
+        "additionalProperties": false
+      },
+      "EntryPatch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 5,
+            "multipleOf": 0.5,
+            "nullable": true
+          },
+          "review": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "spoiler": {
+            "type": "boolean"
+          },
+          "favourite": {
+            "type": "boolean"
+          },
+          "watchlist": {
+            "type": "boolean"
+          }
+        },
+        "required": ["id"],
+        "additionalProperties": false,
+        "minProperties": 2,
+        "description": "Include review when changing spoiler. Send null to clear a rating or review."
       }
     }
   }

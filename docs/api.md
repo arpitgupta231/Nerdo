@@ -46,3 +46,7 @@ Branch on status and error code. Messages are for display and can change. Recove
 ## Contract checks
 
 Run `npm test` to validate the OpenAPI document and exercise request handling. The bearer tests replace the network transport and exercise the Supabase SDK without credentials. Before release, sign up two users against a configured project, verify email confirmation, refresh each session, check profile isolation, exercise duplicate usernames and verify logout. Test real bearer tokens independently of browser cookies.
+
+## Phase 2 endpoints
+
+See [public catalogue](catalog-api.md), [private library](library-api.md) and [taste profile](taste.md). All use the same data and error envelopes.

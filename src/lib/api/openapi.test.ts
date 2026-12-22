@@ -8,6 +8,12 @@ it("validates the published OpenAPI contract", async () => {
     "/auth/login",
     "/auth/logout",
     "/auth/signup",
+    "/catalog",
+    "/catalog/{id}",
+    "/library",
+    "/library/collections",
+    "/library/diary",
     "/me",
+    "/taste",
   ]);
 });

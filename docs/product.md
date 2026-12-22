@@ -11,15 +11,17 @@ Nerdo aims to help people express who they are through culture and eventually me
 
 ## Roadmap
 
-Only Phase 1 is approved. Subsequent phases, their order and release criteria are proposals.
+Phases 1 and 2 are approved. Phase 2 covers movie and TV discovery, half-star ratings, private spoiler-aware reviews, favourites, watchlists, collections, diary entries and deterministic taste profiles. Only rating summaries are public. Later phases are proposals.
 
-| Phase                 | Scope                                               | Exit criteria                                                           |
-| --------------------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
-| 1 · Foundation        | Identity, profiles, API, storage and tooling        | Checks pass and two-account staging smoke test verifies isolation       |
-| 2 · Culture           | Licensed catalog lookup, personal lists and ratings | Provider terms, attribution, deletion and privacy controls verified     |
-| 3 · Expression        | Posts, relationships and chronological feed         | Audience controls, blocks, reports and moderation tested                |
-| 4 · Discovery         | Opt-in matching and communities                     | Consent, abuse prevention and recommendation quality evaluated          |
-| 5 · Conversation      | Messaging and notification preferences              | Delivery, retention, blocking and safety reviews pass                   |
-| 6 · Mobile and launch | Flutter, localization and operations                | Contract parity, load tests, recovery drill and staged release complete |
+Spotify, MusicBrainz, Cover Art Archive, Letterboxd and Moctale integrations are on hold. Music providers, compatibility matching and social features require separate approval.
+
+| Phase                 | Scope                                             | Exit criteria                                                           |
+| --------------------- | ------------------------------------------------- | ----------------------------------------------------------------------- |
+| 1 · Foundation        | Identity, profiles, API, storage and tooling      | Checks pass and two-account staging smoke test verifies isolation       |
+| 2 · Culture           | Movie and TV catalogue, private library and taste | Provider terms, attribution, deletion and privacy controls verified     |
+| 3 · Expression        | Posts, relationships and chronological feed       | Audience controls, blocks, reports and moderation tested                |
+| 4 · Discovery         | Opt-in matching and communities                   | Consent, abuse prevention and recommendation quality evaluated          |
+| 5 · Conversation      | Messaging and notification preferences            | Delivery, retention, blocking and safety reviews pass                   |
+| 6 · Mobile and launch | Flutter, localization and operations              | Contract parity, load tests, recovery drill and staged release complete |
 
 Revisit privacy, cost, safety and accessibility at each milestone.
