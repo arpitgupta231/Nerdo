@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-
 import {
   X,
   Bookmark,
@@ -39,12 +38,12 @@ function Rating({
   const [hover, setHover] = useState<number | null>(null);
   return (
     <fieldset
-      className="flex min-w-0 items-center justify-between gap-1"
+      className="@container -mx-2.5 flex min-w-0 flex-wrap items-center justify-between"
       aria-busy={pending}
     >
       <legend className="sr-only">My rating in half stars</legend>
       <div
-        className="grid min-w-0 max-w-60 flex-1 grid-cols-10"
+        className="grid w-60 max-w-full grid-cols-10"
         onKeyDown={() => setHover(null)}
         onPointerLeave={() => setHover(null)}
       >
@@ -85,31 +84,41 @@ function Rating({
           );
         })}
       </div>
-      <span
-        className="whitespace-nowrap font-display text-lg font-bold tabular-nums"
-        aria-live="polite"
-      >
-        {value === null ? (
-          <span className="text-sm text-muted-foreground">Unrated</span>
-        ) : (
-          <>
-            {value.toFixed(1)}
-            <span className="text-xs text-muted-foreground"> / 5</span>
-          </>
-        )}
-      </span>
-      {value !== null && (
-        <button
-          className="grid h-11 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-destructive"
-          type="button"
-          title="Clear rating"
-          aria-label="Clear rating"
-          disabled={pending}
-          onClick={() => change(null)}
+      <div className="ml-auto flex items-center justify-end gap-1">
+        <span
+          className="whitespace-nowrap font-display text-base @[310px]:text-lg font-bold tabular-nums"
+          aria-live="polite"
         >
-          <X aria-hidden size={16} />
-        </button>
-      )}
+          {value === null ? (
+            <span className="text-sm text-muted-foreground">
+              <span className="sr-only">Unrated</span>
+              <span aria-hidden className="pr-3">
+                &ndash;
+              </span>
+            </span>
+          ) : (
+            <>
+              {value.toFixed(1)}
+              <span className="hidden text-xs text-muted-foreground @[324px]:inline">
+                {" "}
+                / 5
+              </span>
+            </>
+          )}
+        </span>
+        {value !== null && (
+          <button
+            className="grid h-11 w-6 @[310px]:w-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-destructive"
+            type="button"
+            title="Clear rating"
+            aria-label="Clear rating"
+            disabled={pending}
+            onClick={() => change(null)}
+          >
+            <X aria-hidden size={16} />
+          </button>
+        )}
+      </div>{" "}
     </fieldset>
   );
 }
