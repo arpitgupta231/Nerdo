@@ -28,6 +28,13 @@ export default async function Profile() {
       {profile.bio && (
         <p className="text-lg whitespace-pre-wrap">{profile.bio}</p>
       )}
+      <nav
+        className="flex justify-center gap-6 font-bold underline underline-offset-4"
+        aria-label="My culture"
+      >
+        <Link href="/taste">My taste</Link>
+        <Link href="/library">My diary</Link>
+      </nav>
       <Button asChild>
         <Link href="/profile/edit">
           <Pencil aria-hidden="true" />
