@@ -1,0 +1,25 @@
+import type { Title } from "./culture-types";
+
+export type LibraryEntry = {
+  rating: number | null;
+  review: string | null;
+  spoiler: boolean;
+  favourite: boolean;
+  watchlist: boolean;
+};
+export type UpdatedEntry = LibraryEntry &
+  Pick<Title, "average" | "ratingCount">;
+export type Collection = { id: string; name: string; included: boolean };
+export type LibraryRow = LibraryEntry & {
+  title: Title;
+  diaryId: string | null;
+  date: string | null;
+  note: string | null;
+};
+export type LibraryPage = {
+  items: LibraryRow[];
+  collections: Collection[];
+  page: number;
+  pages: number;
+};
+export type LibraryDetail = { entry: LibraryEntry; collections: Collection[] };

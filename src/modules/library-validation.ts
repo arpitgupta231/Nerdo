@@ -1,0 +1,82 @@
+import { z } from "zod";
+import { ApiError } from "@/lib/api/http";
+
+const id = z.uuid();
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine((s) => !s.includes("\0"));
+const name = text(80).min(1);
+const page = z
+  .string()
+  .regex(/^[1-9]\d{0,5}$/)
+  .transform(Number)
+  .default(1);
+const listQuery = z.strictObject({
+  view: z
+    .enum([
+      "diary",
+      "favourites",
+      "watchlist",
+      "ratings",
+      "reviews",
+      "collections",
+    ])
+    .default("diary"),
+  page,
+});
+const collectionQuery = z.strictObject({
+  view: z.literal("collection"),
+  collectionId: id,
+  page,
+});
+export const byId = z.strictObject({ id });
+const query = z.union([byId, listQuery, collectionQuery]);
+export function libraryQuery(request: Request) {
+  const params = new URL(request.url).searchParams;
+  const input = Object.fromEntries(params);
+  const parsed = query.safeParse(input);
+  if (!parsed.success || params.size !== Object.keys(input).length)
+    throw new ApiError(400, "invalid_request", "Check the library filters.");
+  return parsed.data;
+}
+export const entryPatch = z
+  .strictObject({
+    id,
+    rating: z.number().min(0.5).max(5).multipleOf(0.5).nullable().optional(),
+    review: text(5000).min(1).nullable().optional(),
+    spoiler: z.boolean().optional(),
+    favourite: z.boolean().optional(),
+    watchlist: z.boolean().optional(),
+  })
+  .refine(
+    (v) =>
+      Object.keys(v).length > 1 &&
+      (v.spoiler === undefined || v.review !== undefined) &&
+      !(v.review === null && v.spoiler),
+  );
+export const logEntry = z.strictObject({
+  id,
+  date: z.iso
+    .date()
+    .refine(
+      (value) =>
+        value >= "0001-01-01" &&
+        value <= new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    ),
+  note: text(1000).default(""),
+});
+export const newCollection = z.strictObject({ name });
+export const renameCollection = z.strictObject({ id, name });
+export const membership = z.strictObject({
+  id,
+  titleId: id,
+  included: z.boolean(),
+});
+
+export type LibraryQuery = z.output<typeof query>;
+export type EntryPatch = z.output<typeof entryPatch>;
+export type LogEntry = z.output<typeof logEntry>;
+export type Membership = z.output<typeof membership>;
