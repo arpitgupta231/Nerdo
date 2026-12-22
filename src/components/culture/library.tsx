@@ -115,6 +115,11 @@ function Collections({
         <Button>Create</Button>
       </form>
       {status}
+      {!collections.length && (
+        <p>
+          No collections yet. Create one above, then add titles from Discover.
+        </p>
+      )}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {collections.map(({ id, name }) => (
           <article
@@ -130,7 +135,7 @@ function Collections({
               </Link>
             </h2>
             <details className="mt-4">
-              <summary className="cursor-pointer py-2 font-bold">
+              <summary className="min-h-11 cursor-pointer py-2 font-bold">
                 Manage
               </summary>
               <form
@@ -249,7 +254,7 @@ function Shelf({
                   view === "reviews" &&
                   (spoiler ? (
                     <details>
-                      <summary className="cursor-pointer font-bold">
+                      <summary className="min-h-11 cursor-pointer font-bold">
                         Reveal spoiler review
                       </summary>
                       <p className="whitespace-pre-wrap">{review}</p>
