@@ -1,3 +1,4 @@
+import { HomeActions } from "@/components/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -33,12 +34,7 @@ export default function Home() {
               Explore titles <ArrowUpRight aria-hidden="true" />
             </Link>
           </Button>
-          <Button variant="outline" asChild>
-            <Link href="/signup">Join Nerdo</Link>
-          </Button>
-          <Button variant="ghost" asChild>
-            <Link href="/login">Log in</Link>
-          </Button>
+          <HomeActions />
         </div>
       </section>
       <Image

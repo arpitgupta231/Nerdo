@@ -1,6 +1,8 @@
+import { cookies } from "next/headers";
+import { destination } from "@/lib/return-route";
 import { z } from "zod";
 import { ApiError } from "@/lib/api/http";
-import { webClient, configuration } from "@/lib/supabase/client";
+import { webClient, configuration, cookieOptions } from "@/lib/supabase/client";
 
 function appOrigin() {
   const value =
@@ -55,6 +57,11 @@ export async function startGoogle(request: Request) {
   });
   if (error || !data.url)
     throw new ApiError(503, "unavailable", "Could not start Google sign-in.");
+  const target = destination(new URL(request.url).searchParams.get("returnTo"));
+  (await cookies()).set("nerdo-return", target ?? "", {
+    ...cookieOptions,
+    maxAge: target ? 600 : 0,
+  });
   return { url: data.url };
 }
 

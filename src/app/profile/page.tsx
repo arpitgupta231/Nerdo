@@ -1,3 +1,4 @@
+import { destination, via } from "@/lib/return-route";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Pencil } from "lucide-react";
@@ -6,11 +7,17 @@ import { AccountForm } from "@/components/account-form";
 import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "My profile" };
-export default async function Profile() {
+export default async function Profile({
+  searchParams,
+}: {
+  searchParams: Promise<{ returnTo?: string }>;
+}) {
+  const target = destination((await searchParams).returnTo);
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
+  if (!viewer) redirect(via("/login", target));
   const { profile } = viewer;
-  if (!profile) redirect("/onboarding");
+  if (!profile) redirect(via("/onboarding", target));
+  if (target) redirect(target);
   return (
     <section className="mx-auto w-full max-w-md space-y-6 text-center wrap-anywhere">
       <div

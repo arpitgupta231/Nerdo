@@ -50,3 +50,9 @@ Run `npm test` to validate the OpenAPI document and exercise request handling. T
 ## Phase 2 endpoints
 
 See [public catalogue](catalog-api.md), [private library](library-api.md) and [taste profile](taste.md). All use the same data and error envelopes.
+
+## Session errors and browser destinations
+
+Protected requests return 401 for missing, malformed or expired credentials. Throttling returns 429 and transport failures or temporary authentication outages return 503. Keep the session on transient errors and retry with backoff. Only a 403 with code `onboarding_required` should start onboarding.
+
+Browser login, signup and onboarding accept an optional relative `returnTo` limited to catalogue, title, library, taste and profile edit pages with recognized query keys. Google initiation stores this destination for ten minutes in an HTTP-only cookie and consumes it once at the fixed callback. The profile route rechecks membership before redirecting. External, ambiguous and auth-loop destinations fall back to the standard profile flow.

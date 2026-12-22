@@ -64,7 +64,7 @@ export function Catalogue(props: Query) {
           {["trending", "popular", "upcoming"].map((s) => (
             <Link
               key={s}
-              className="py-2 font-bold capitalize decoration-primary decoration-4 underline-offset-8 hover:underline aria-[current=page]:underline"
+              className="min-h-11 py-2 font-bold capitalize decoration-primary decoration-4 underline-offset-8 hover:underline aria-[current=page]:underline"
               href={href({ section: s, q: "" })}
               aria-current={section === s ? "page" : undefined}
             >
@@ -89,7 +89,12 @@ export function Catalogue(props: Query) {
                 {items.map((title) => (
                   <li key={title.id}>
                     <Link
-                      href={"/catalog/" + title.id}
+                      href={
+                        "/catalog/" +
+                        title.id +
+                        "?from=" +
+                        encodeURIComponent("/catalog?" + query(props))
+                      }
                       className="block transition-transform hover:-translate-y-1"
                     >
                       <Poster title={title} />

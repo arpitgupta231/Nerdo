@@ -1,14 +1,17 @@
 "use client";
+import { via } from "@/lib/return-route";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-export function GoogleButton() {
+export function GoogleButton({ returnTo }: { returnTo?: string }) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   async function signIn() {
     setPending(true);
     setFailed(false);
     try {
-      const response = await fetch("/api/v1/auth/google", { method: "POST" });
+      const response = await fetch(via("/api/v1/auth/google", returnTo), {
+        method: "POST",
+      });
       if (!response.ok) throw new Error();
       const { data } = await response.json();
       window.location.assign(data.url);

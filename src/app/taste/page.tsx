@@ -1,3 +1,4 @@
+import { via } from "@/lib/return-route";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/modules/viewer";
@@ -47,9 +48,10 @@ function Affinities({
   );
 }
 export default async function Taste() {
+  const target = "/taste";
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
-  if (!viewer.profile) redirect("/onboarding");
+  if (!viewer) redirect(via("/login", target));
+  if (!viewer.profile) redirect(via("/onboarding", target));
   const taste = await tasteFor(viewer.id);
   return (
     <article className="mx-auto w-full max-w-4xl space-y-8">

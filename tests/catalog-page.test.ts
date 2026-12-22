@@ -13,7 +13,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 it("returns not found before rendering malformed and unknown catalogue IDs", async () => {
-  const page = (id: string) => Page({ params: Promise.resolve({ id }) });
+  const page = (id: string) =>
+    Page({
+      searchParams: Promise.resolve({}),
+      params: Promise.resolve({ id }),
+    });
   await expect(page("bad")).rejects.toThrow("404");
   expect(lookupTitle).not.toHaveBeenCalled();
   const id = "4d49bf82-b584-4ad0-aff9-f38aa9b2f1c6";

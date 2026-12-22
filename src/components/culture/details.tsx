@@ -9,12 +9,12 @@ import { Remote } from "./remote";
 import { Poster } from "./title";
 import { Personal } from "./personal";
 
-export function TitleDetails({ id }: { id: string }) {
+export function TitleDetails({ id, back }: { id: string; back: string }) {
   return (
     <article className="space-y-6">
       <Link
-        href="/catalog"
-        className="inline-flex items-center gap-2 font-bold hover:underline"
+        href={back}
+        className="inline-flex min-h-11 items-center gap-2 font-bold hover:underline"
       >
         <ArrowLeft aria-hidden size={18} /> Discover
       </Link>
@@ -42,7 +42,7 @@ function DetailsBody({ title }: { title: Title }) {
           />
         </div>
       )}
-      <div className="grid items-start gap-8 md:grid-cols-[1fr_20rem] lg:grid-cols-[1fr_23rem]">
+      <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[1fr_20rem] lg:grid-cols-[1fr_23rem]">
         <div className="space-y-6">
           <div className="grid grid-cols-[28%_1fr] items-start gap-5">
             <div
@@ -92,7 +92,7 @@ function DetailsBody({ title }: { title: Title }) {
             </section>
           )}
         </div>
-        <aside className="rounded-3xl border-2 border-foreground bg-white p-5 shadow-[5px_5px_0_var(--foreground)]">
+        <aside className="rounded-3xl border-2 border-foreground min-w-0 bg-white p-3 sm:p-5 shadow-[5px_5px_0_var(--foreground)]">
           <h2 className="text-3xl">My library</h2>
           <Remote<LibraryDetail> path={"library?id=" + id}>
             {(data) => (

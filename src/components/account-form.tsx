@@ -1,5 +1,6 @@
 "use client";
 
+import { destination, via } from "@/lib/return-route";
 import Link from "next/link";
 import { useState, type ReactNode, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -7,10 +8,12 @@ import { Button } from "@/components/ui/button";
 type Action = "login" | "signup" | "logout" | "save";
 
 export function AccountForm({
+  returnTo,
   action,
   label,
   children,
 }: {
+  returnTo?: string;
   action: Action;
   label: string;
   children?: ReactNode;
@@ -44,13 +47,22 @@ export function AccountForm({
       );
       const result = await response.json();
       if (!response.ok) {
-        if (response.status === 401 && save) window.location.replace("/login");
+        if (response.status === 401 && save)
+          window.location.replace(
+            via("/login", returnTo ?? window.location.pathname),
+          );
         else setError(result.error?.message ?? "Please try again.");
       } else if (action === "signup" && !result.data.authenticated) {
         setConfirm(true);
       } else {
         // Discard any prefetched server components from the previous session.
-        window.location.replace(action === "logout" ? "/" : "/profile");
+        window.location.replace(
+          action === "logout"
+            ? "/"
+            : save
+              ? (destination(returnTo) ?? "/profile")
+              : via("/profile", returnTo),
+        );
         return;
       }
     } catch {
@@ -67,7 +79,7 @@ export function AccountForm({
           already have an account, log in directly.
         </p>
         <Button asChild>
-          <Link href="/login">Go to log in</Link>
+          <Link href={via("/login", returnTo)}>Go to log in</Link>
         </Button>
       </div>
     );

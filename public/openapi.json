@@ -46,7 +46,18 @@
           "503": {
             "description": "Google sign-in unavailable"
           }
-        }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "returnTo",
+            "description": "Optional allowlisted local page after sign-in and onboarding.",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          }
+        ]
       }
     },
     "/auth/signup": {

@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import { via } from "@/lib/return-route";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 class RequestError extends Error {
   constructor(
     readonly status: number,
+    readonly code: string,
     message: string,
   ) {
     super(message);
@@ -21,6 +23,7 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
   if (!response.ok)
     throw new RequestError(
       response.status,
+      result.error?.code,
       result.error?.message ?? "Something went wrong.",
     );
   return result.data;
@@ -78,13 +81,19 @@ function Load<T>({
   const error = result.error;
   if (
     error instanceof RequestError &&
-    (error.status === 401 || error.status === 403)
+    (error.status === 401 ||
+      (error.status === 403 && error.code === "onboarding_required"))
   ) {
     return (
       <div className="space-y-4 py-6">
         <p>Keep a private diary, rate titles and build collections.</p>
         <Button asChild>
-          <Link href={error.status === 401 ? "/login" : "/onboarding"}>
+          <Link
+            href={via(
+              error.status === 401 ? "/login" : "/onboarding",
+              window.location.pathname + window.location.search,
+            )}
+          >
             {error.status === 401 ? "Log in" : "Finish your profile"}
           </Link>
         </Button>
@@ -101,6 +110,7 @@ function Load<T>({
 
 export function useLibraryAction() {
   const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState(false);
   const [notice, setNotice] = useState("");
   async function send<T>(
     resource: string,
@@ -110,6 +120,7 @@ export function useLibraryAction() {
     success = "Saved",
   ) {
     if (pending) return;
+    setFailure(false);
     setPending(true);
     setNotice("");
     try {
@@ -121,6 +132,7 @@ export function useLibraryAction() {
       done(data);
       setNotice(success);
     } catch (error) {
+      setFailure(true);
       setNotice(message(error));
     } finally {
       setPending(false);
@@ -130,7 +142,12 @@ export function useLibraryAction() {
     pending,
     send,
     status: (
-      <p role="status" className="text-sm font-semibold">
+      <p
+        role={failure ? "alert" : "status"}
+        className={
+          "text-sm font-semibold " + (failure ? "text-destructive" : "")
+        }
+      >
         {pending ? "Saving…" : notice}
       </p>
     ),

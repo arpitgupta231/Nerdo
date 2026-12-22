@@ -9,9 +9,9 @@ vi.mock("next/headers", () => ({
     set: (name: string, value: string) => jar.set(name, value),
   }),
 }));
-function start(site = origin) {
+function start(site = origin, query = "") {
   return POST(
-    new Request(origin + "/api/v1/auth/google", {
+    new Request(origin + "/api/v1/auth/google" + query, {
       method: "POST",
       headers: { origin: site },
     }),
@@ -62,7 +62,7 @@ it.each(["error=access_denied", "code=a&code=b", "next=https://other.test"])(
   },
 );
 it("exchanges the code with the stored verifier and ignores redirect overrides", async () => {
-  await start();
+  await start(origin, "?returnTo=%2Ftaste");
   let exchanged = false;
   vi.stubGlobal(
     "fetch",
@@ -85,6 +85,7 @@ it("exchanges the code with the stored verifier and ignores redirect overrides",
     new Request(origin + "/auth/callback?code=example&next=https://other.test"),
   );
   expect(exchanged).toBe(true);
-  expect(r.headers.get("location")).toBe("/profile");
+  expect(r.headers.get("location")).toBe("/profile?returnTo=%2Ftaste");
+  expect(jar.get("nerdo-return")).toBe("");
   expect(jar.has("sb-nerdo-auth-token")).toBe(true);
 });

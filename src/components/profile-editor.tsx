@@ -1,3 +1,4 @@
+import { destination, via } from "@/lib/return-route";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getViewer } from "@/modules/viewer";
@@ -6,21 +7,24 @@ import { Input, fieldClass } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 export async function ProfileEditor({
+  returnTo,
   onboarding = false,
 }: {
+  returnTo?: string;
   onboarding?: boolean;
 }) {
   const viewer = await getViewer();
-  if (!viewer) redirect("/login");
+  if (!viewer) redirect(via("/login", onboarding ? returnTo : "/profile/edit"));
   const { profile } = viewer;
-  if (onboarding && profile) redirect("/profile");
-  if (!onboarding && !profile) redirect("/onboarding");
+  if (onboarding && profile) redirect(destination(returnTo) ?? "/profile");
+  if (!onboarding && !profile) redirect(via("/onboarding", "/profile/edit"));
   return (
     <section className="mx-auto w-full max-w-md">
       <h1 className="mb-7 text-5xl">
         {onboarding ? "Make it yours." : "Edit profile"}
       </h1>
       <AccountForm
+        returnTo={returnTo}
         action="save"
         label={onboarding ? "Create profile" : "Save changes"}
       >

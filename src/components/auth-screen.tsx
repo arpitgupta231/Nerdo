@@ -1,3 +1,4 @@
+import { destination, via } from "@/lib/return-route";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getViewer } from "@/modules/viewer";
@@ -8,14 +9,21 @@ import { GoogleButton } from "./google-button";
 import { googleEnabled } from "@/modules/google";
 
 export async function AuthScreen({
+  returnTo,
   signup = false,
   oauthFailed = false,
 }: {
+  returnTo?: string;
   signup?: boolean;
   oauthFailed?: boolean;
 }) {
   const viewer = await getViewer();
-  if (viewer) redirect(viewer.profile ? "/profile" : "/onboarding");
+  if (viewer)
+    redirect(
+      viewer.profile
+        ? (destination(returnTo) ?? "/profile")
+        : via("/onboarding", returnTo),
+    );
   return (
     <section className="mx-auto w-full max-w-sm">
       <h1 className="mb-8 text-5xl">
@@ -26,8 +34,9 @@ export async function AuthScreen({
           Google sign-in didn’t finish. Try again or use email.
         </p>
       )}
-      {(await googleEnabled()) && <GoogleButton />}
+      {(await googleEnabled()) && <GoogleButton returnTo={returnTo} />}
       <AccountForm
+        returnTo={returnTo}
         action={signup ? "signup" : "login"}
         label={signup ? "Create account" : "Log in"}
       >
@@ -61,7 +70,7 @@ export async function AuthScreen({
       <p className="mt-8 text-center">
         {signup ? "Already a member?" : "New to Nerdo?"}{" "}
         <Link
-          href={signup ? "/login" : "/signup"}
+          href={via(signup ? "/login" : "/signup", returnTo)}
           className="font-bold underline underline-offset-4"
         >
           {signup ? "Log in" : "Create an account"}
