@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Star } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Star } from "lucide-react";
 import type { Title } from "@/modules/culture-types";
 import type { LibraryDetail } from "@/modules/library-types";
 import { Remote } from "./remote";
@@ -92,8 +92,17 @@ function DetailsBody({ title }: { title: Title }) {
             </section>
           )}
         </div>
-        <aside className="rounded-3xl border-2 border-foreground min-w-0 bg-white p-3 sm:p-5 shadow-[5px_5px_0_var(--foreground)]">
-          <h2 className="text-3xl">My library</h2>
+        <aside className="min-w-0 rounded-3xl border-2 border-foreground bg-white px-4 py-2 shadow-[4px_4px_0_var(--foreground)] sm:px-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-2xl">My library</h2>
+            <Link
+              href="/library"
+              aria-label="View my library"
+              className="inline-flex min-h-11 items-center gap-1 text-xs font-bold underline-offset-4 hover:underline"
+            >
+              View all <ArrowUpRight size={15} aria-hidden />
+            </Link>
+          </div>
           <Remote<LibraryDetail> path={"library?id=" + id}>
             {(data) => (
               <Personal initial={data} id={id} onUpdate={setAggregate} />

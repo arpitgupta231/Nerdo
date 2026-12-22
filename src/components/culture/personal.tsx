@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+
 import {
+  X,
   Bookmark,
   Heart,
   Star,
@@ -38,28 +39,12 @@ function Rating({
   const [hover, setHover] = useState<number | null>(null);
   return (
     <fieldset
-      className="min-w-0 rounded-2xl bg-background px-2 pb-3"
+      className="flex min-w-0 items-center justify-between gap-1"
       aria-busy={pending}
     >
       <legend className="sr-only">My rating in half stars</legend>
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-1 px-1 text-sm font-bold">
-        <span>My rating</span>
-        <span className="tabular-nums">
-          {value === null ? "Unrated" : value.toFixed(1) + " / 5"}
-        </span>
-        {value !== null && (
-          <button
-            type="button"
-            disabled={pending}
-            className="min-h-11 cursor-pointer underline underline-offset-4"
-            onClick={() => change(null)}
-          >
-            Clear
-          </button>
-        )}
-      </div>
       <div
-        className="mx-auto grid max-w-72 grid-cols-10"
+        className="grid min-w-0 max-w-60 flex-1 grid-cols-10"
         onKeyDown={() => setHover(null)}
         onPointerLeave={() => setHover(null)}
       >
@@ -68,7 +53,7 @@ function Rating({
           return (
             <label
               key={score}
-              className="relative flex h-12 cursor-pointer items-center overflow-hidden rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-blue-700"
+              className="relative flex h-11 cursor-pointer items-center overflow-hidden rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-blue-700"
               onPointerEnter={(e) => {
                 if (e.pointerType === "mouse") setHover(score);
               }}
@@ -89,8 +74,8 @@ function Rating({
                 aria-hidden
                 strokeWidth={1.6}
                 className={
-                  "pointer-events-none absolute h-full w-[180%] " +
-                  (i % 2 ? "right-[10%] " : "left-[10%] ") +
+                  "pointer-events-none absolute size-7 max-w-none " +
+                  (i % 2 ? "-left-3.5 " : "-right-3.5 ") +
                   ((hover ?? value ?? 0) >= score
                     ? "fill-primary"
                     : "fill-white")
@@ -100,9 +85,31 @@ function Rating({
           );
         })}
       </div>
-      <p className="mt-1 text-center text-xs font-semibold text-muted-foreground">
-        Choose a half or full star to save
-      </p>
+      <span
+        className="whitespace-nowrap font-display text-lg font-bold tabular-nums"
+        aria-live="polite"
+      >
+        {value === null ? (
+          <span className="text-sm text-muted-foreground">Unrated</span>
+        ) : (
+          <>
+            {value.toFixed(1)}
+            <span className="text-xs text-muted-foreground"> / 5</span>
+          </>
+        )}
+      </span>
+      {value !== null && (
+        <button
+          className="grid h-11 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-destructive"
+          type="button"
+          title="Clear rating"
+          aria-label="Clear rating"
+          disabled={pending}
+          onClick={() => change(null)}
+        >
+          <X aria-hidden size={16} />
+        </button>
+      )}
     </fieldset>
   );
 }
@@ -132,7 +139,7 @@ export function Personal({
     );
   }
   return (
-    <div className="mt-4 min-w-0">
+    <div className="min-w-0">
       <Rating
         value={entry.rating}
         pending={pending}
@@ -140,11 +147,14 @@ export function Personal({
           patch({ rating }, rating === null ? "Rating cleared" : "Rating saved")
         }
       />
-      <fieldset disabled={pending} className="mt-4 min-w-0">
-        <div className="grid grid-cols-2 gap-2">
+      <fieldset
+        disabled={pending}
+        className="min-w-0 text-sm [&_input]:accent-primary"
+      >
+        <div className="mb-3 grid grid-cols-2 gap-2">
           <Button
             size="sm"
-            className="gap-1 px-1 text-xs sm:text-sm"
+            className="gap-1.5 px-1 text-xs shadow-none sm:text-sm [&_svg]:size-4"
             variant={entry.favourite ? "default" : "outline"}
             aria-pressed={entry.favourite}
             onClick={() => patch({ favourite: !entry.favourite })}
@@ -157,7 +167,7 @@ export function Personal({
           </Button>
           <Button
             size="sm"
-            className="gap-1 px-1 text-xs sm:text-sm"
+            className="gap-1.5 px-1 text-xs shadow-none sm:text-sm [&_svg]:size-4"
             variant={entry.watchlist ? "default" : "outline"}
             aria-pressed={entry.watchlist}
             onClick={() => patch({ watchlist: !entry.watchlist })}
@@ -169,24 +179,28 @@ export function Personal({
             Watchlist
           </Button>
         </div>
-        <div className="flex min-h-8 items-center">{status}</div>
-        <details className="group border-t pb-1 open:pb-4">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 font-bold [&::-webkit-details-marker]:hidden">
-            <PenLine aria-hidden size={19} />
-            {entry.review
-              ? entry.spoiler
-                ? "Reveal spoiler review"
-                : "Edit my review"
-              : "Review"}
+        <div className="[&_p]:text-xs [&_p:not(:empty)]:pb-2">{status}</div>
+        <details
+          name={"library-" + id}
+          className="group border-t border-foreground/20 open:pb-3"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-bold [&::-webkit-details-marker]:hidden">
+            <PenLine aria-hidden size={17} />
+            Review{" "}
+            {entry.spoiler && (
+              <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold">
+                Spoilers
+              </span>
+            )}
             <ChevronDown
-              size={18}
+              size={16}
               aria-hidden
               className="ml-auto group-open:rotate-180"
             />
           </summary>
           <form
             key={String(entry.review) + entry.spoiler}
-            className="mt-3 space-y-3"
+            className="space-y-1.5"
             onSubmit={(event) => {
               event.preventDefault();
               const fields = new FormData(event.currentTarget);
@@ -200,7 +214,7 @@ export function Personal({
               My review
               <textarea
                 className={fieldClass}
-                rows={5}
+                rows={3}
                 required
                 aria-label="My review"
                 name="review"
@@ -232,18 +246,21 @@ export function Personal({
             )}
           </form>
         </details>
-        <details className="group border-t pb-1 open:pb-4">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 font-bold [&::-webkit-details-marker]:hidden">
-            <CalendarDays aria-hidden size={19} />
+        <details
+          name={"library-" + id}
+          className="group border-t border-foreground/20 open:pb-3"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-bold [&::-webkit-details-marker]:hidden">
+            <CalendarDays aria-hidden size={17} />
             Diary
             <ChevronDown
-              size={18}
+              size={16}
               aria-hidden
               className="ml-auto group-open:rotate-180"
             />
           </summary>
           <form
-            className="mt-3 space-y-3"
+            className="space-y-1.5"
             onSubmit={(event) => {
               event.preventDefault();
               const form = event.currentTarget;
@@ -274,12 +291,18 @@ export function Personal({
             <Button size="sm">Add to diary</Button>
           </form>
         </details>
-        <details className="group border-t pb-1 open:pb-4">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 font-bold [&::-webkit-details-marker]:hidden">
-            <Layers aria-hidden size={19} />
-            Collections ({collections.filter((c) => c.included).length})
+        <details
+          name={"library-" + id}
+          className="group border-t border-foreground/20 open:pb-3"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-bold [&::-webkit-details-marker]:hidden">
+            <Layers aria-hidden size={17} />
+            Collections{" "}
+            <span className="text-xs text-muted-foreground">
+              {collections.filter((c) => c.included).length}
+            </span>
             <ChevronDown
-              size={18}
+              size={16}
               aria-hidden
               className="ml-auto group-open:rotate-180"
             />
@@ -345,12 +368,6 @@ export function Personal({
           </form>
         </details>
       </fieldset>
-      <Link
-        href="/library"
-        className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
-      >
-        View my library
-      </Link>
     </div>
   );
 }
