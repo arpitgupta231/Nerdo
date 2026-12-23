@@ -16,7 +16,7 @@ function Cover({ item }: { item: MusicItem }) {
   ];
   const source = sources[attempt];
   return (
-    <figure className="w-48 max-w-full shrink-0 sm:w-52 lg:w-64">
+    <figure className="w-24 shrink-0 min-[375px]:w-28 sm:w-36">
       <div className="grid aspect-square place-items-center overflow-hidden rounded-xl border-2 bg-foreground/5">
         {source ? (
           <Image
@@ -33,7 +33,7 @@ function Cover({ item }: { item: MusicItem }) {
           />
         ) : (
           <div className="text-center text-sm">
-            <Disc3 className="mx-auto mb-2 size-10" aria-hidden />
+            <Disc3 className="mx-auto mb-1 size-7" aria-hidden />
             Cover unavailable
           </div>
         )}
@@ -82,27 +82,27 @@ function Artist({ item }: { item: MusicItem }) {
     ["Sort name", item.sortName !== item.name ? item.sortName : null],
   ].filter(([, value]) => value);
   return (
-    <section className="space-y-8 wrap-anywhere">
-      <header className="flex flex-wrap items-center gap-5">
-        <div className="grid size-16 shrink-0 place-items-center rounded-full border-2 bg-primary shadow-[4px_4px_0_var(--foreground)] sm:size-24">
+    <section className="space-y-4 wrap-anywhere">
+      <header className="flex items-center gap-4">
+        <div className="grid size-12 shrink-0 place-items-center rounded-full border-2 bg-primary shadow-[4px_4px_0_var(--foreground)] sm:size-16">
           <Mic2 aria-hidden className="size-1/2" />
         </div>
-        <div className="min-w-0 flex-1 basis-52">
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-bold tracking-widest uppercase">Artist</p>
-          <h1 className="mt-2 text-5xl sm:text-7xl">{item.name}</h1>
+          <h1 className="mt-1 text-3xl sm:text-5xl">{item.name}</h1>
           {item.disambiguation && (
-            <p className="mt-3 text-lg">{item.disambiguation}</p>
+            <p className="mt-1 text-base">{item.disambiguation}</p>
           )}
         </div>
       </header>
       {facts.length ? (
-        <dl className="grid gap-5 rounded-2xl border-2 bg-white p-5 shadow-[4px_4px_0_var(--foreground)] sm:grid-cols-2 sm:p-8">
+        <dl className="grid gap-x-5 gap-y-3 rounded-2xl border-2 bg-white p-4 shadow-[4px_4px_0_var(--foreground)] sm:grid-cols-2 sm:p-5">
           {facts.map(([label, value]) => (
             <div key={label} className="min-w-0">
               <dt className="text-sm font-semibold text-muted-foreground">
                 {label}
               </dt>
-              <dd className="mt-1 font-display text-2xl font-bold tracking-tight">
+              <dd className="font-display text-xl font-bold tracking-tight">
                 {value}
               </dd>
             </div>
@@ -126,26 +126,28 @@ export function MusicDetails({
   const edition = item.edition;
   if (item.kind === "artist") return <Artist item={item} />;
   return (
-    <section
-      aria-label={item.name + " details"}
-      className="flex flex-col gap-6 wrap-anywhere sm:flex-row sm:gap-10"
-    >
-      <Cover item={item} />
-      <div className="min-w-0 grow">
-        <h1 className="text-5xl sm:text-6xl">{item.name}</h1>
-        <p className="mt-3 text-xl font-bold">
-          {item.artistCredit ?? "Artist unknown"}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {[
-            item.type,
-            item.firstReleaseDate && "First released " + item.firstReleaseDate,
-            item.disambiguation,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        <h2 className="mt-6 text-lg font-bold tracking-tight">
+    <section aria-label={item.name + " details"} className="wrap-anywhere">
+      <header className="flex items-start gap-3 sm:gap-5">
+        <Cover item={item} />
+        <div className="min-w-0 grow">
+          <h1 className="text-2xl sm:text-4xl">{item.name}</h1>
+          <p className="mt-1 text-base sm:text-lg font-bold">
+            {item.artistCredit ?? "Artist unknown"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {[
+              item.type,
+              item.firstReleaseDate &&
+                "First released " + item.firstReleaseDate,
+              item.disambiguation,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+      </header>
+      <div>
+        <h2 className="mt-3 text-lg font-bold tracking-tight">
           Representative edition
         </h2>
         {edition ? (
@@ -169,7 +171,7 @@ export function MusicDetails({
               edition.media.map((m) => (
                 <div
                   key={m.position}
-                  className="mt-6 rounded-2xl border-2 bg-white p-4 shadow-[4px_4px_0_var(--foreground)] sm:p-6"
+                  className="mt-3 rounded-2xl border-2 bg-white p-3 shadow-[4px_4px_0_var(--foreground)] sm:p-4"
                 >
                   <h3 className="border-b-2 pb-2 font-display text-xl font-bold">
                     {[

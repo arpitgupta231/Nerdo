@@ -29,7 +29,7 @@ export default async function Page({ params, searchParams }: Props) {
   )
     query.set("q", q.trim());
   return (
-    <article className="mx-auto w-full max-w-5xl space-y-6">
+    <article className="mx-auto -mt-5 mb-auto w-full max-w-4xl space-y-3 sm:-mt-8">
       <Link
         prefetch={false}
         href={"/catalog?" + query}
