@@ -1067,6 +1067,103 @@
           }
         }
       }
+    },
+    "/music/catalog": {
+      "get": {
+        "summary": "Search MusicBrainz or look up one MBID",
+        "description": "Supply exactly one of q or id. Only searches accept limit. No duplicate or extra parameters.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["artist", "release-group"]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search or detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "item": {
+                              "$ref": "#/components/schemas/MusicItem"
+                            }
+                          },
+                          "required": ["item"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/MusicItem"
+                              }
+                            }
+                          },
+                          "required": ["items"]
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1586,6 +1683,57 @@
         "additionalProperties": false,
         "minProperties": 2,
         "description": "Include review when changing spoiler. Send null to clear a rating or review."
+      },
+      "MusicItem": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": ["musicbrainz"]
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["artist", "release-group"]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
+          "artistCredit": {
+            "type": "string",
+            "nullable": true
+          },
+          "firstReleaseDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "disambiguation": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "provider",
+          "kind",
+          "id",
+          "name",
+          "type",
+          "country",
+          "artistCredit",
+          "firstReleaseDate",
+          "disambiguation"
+        ]
       }
     }
   }
