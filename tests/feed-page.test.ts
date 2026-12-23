@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { it, vi, expect } from "vitest";
-import { MemberFeed } from "@/components/feed";
+import { MemberFeed, Audience } from "@/components/feed";
 import type { Feed } from "@/modules/feed-contract";
 import { destination } from "@/lib/return-route";
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
@@ -53,7 +53,11 @@ it("defaults to private and renders only internal catalogue links and safe text"
       },
     ],
   });
-  expect(html).toMatch(/<option value="private" selected="">Only me/);
+  expect(
+    renderToStaticMarkup(
+      createElement(Audience, { value: "private", change: () => {} }),
+    ),
+  ).toMatch(/<option value="private" selected="">Only me/);
   expect(html).toContain("/catalog/music/album/" + me);
   expect(html).toContain("&lt;b&gt;Test&lt;/b&gt;");
   expect(html).toContain("last=" + me);
