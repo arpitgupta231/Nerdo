@@ -62,6 +62,53 @@ function normalize(kind: MusicKind, data: unknown): MusicItem {
   };
 }
 
+const compactWord = /^[a-zA-Z]{6,16}$/;
+const releaseCount = z.object({ count: z.number().int().nonnegative() });
+
+// Only generated words can introduce extra clauses. Never interpret user syntax.
+function searchQuery(kind: MusicKind, q: string) {
+  const phrase = '"' + q.replace(/["\\]/g, "\\$&") + '"';
+  if (kind === "artist") return "artist:" + phrase;
+  const terms = ["releasegroup:" + phrase];
+  if (compactWord.test(q)) {
+    for (let i = 3; i <= q.length - 3; i++) {
+      terms.push('releasegroup:"' + q.slice(0, i) + " " + q.slice(i) + '"');
+    }
+  }
+  return terms.join(" OR ");
+}
+
+function compact(value: string) {
+  return value.normalize("NFKC").toLowerCase().replace(/\s+/gu, "");
+}
+
+function rankGroups(rows: unknown[], q: string) {
+  const key = compact(q);
+  return rows
+    .map((row) => {
+      const item = normalize("release-group", row);
+      const exact = compact(item.name) === key;
+      const album = item.type === "Album";
+      // Edition count only distinguishes otherwise exact album matches.
+      const editions =
+        exact && album ? (releaseCount.safeParse(row).data?.count ?? 0) : 0;
+      return { item, exact, editions, album };
+    })
+    .filter(
+      ({ item, exact }) =>
+        !compactWord.test(q) ||
+        exact ||
+        item.name.toLowerCase().includes(q.toLowerCase()),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.exact) - Number(a.exact) ||
+        Number(b.album) - Number(a.album) ||
+        b.editions - a.editions,
+    )
+    .map(({ item }) => item);
+}
+
 // A single prototype server process shares one upstream budget. Retries hold the same active slot.
 export function createMusicBrainz(
   fetcher: typeof fetch = (...args) => fetch(...args),
@@ -132,6 +179,7 @@ export function createMusicBrainz(
     url: URL,
     kind: MusicKind,
     lookup?: string,
+    query?: string,
   ): Promise<MusicItem[]> {
     const payload = await fetchJson(url, !!lookup);
     try {
@@ -167,7 +215,11 @@ export function createMusicBrainz(
             .max(20),
         })
         .parse(payload);
-      const items = Object.values(batch)[0].map((row) => normalize(kind, row));
+      const rows = Object.values(batch)[0];
+      const items =
+        kind === "release-group" && query
+          ? rankGroups(rows, query)
+          : rows.map((row) => normalize(kind, row));
       // The same canonical ID can occur more than once after upstream merges.
       return items.filter(
         (item, index) => items.findIndex(({ id }) => id === item.id) === index,
@@ -182,7 +234,12 @@ export function createMusicBrainz(
     }
   }
 
-  async function read(url: URL, kind: MusicKind, lookup?: string) {
+  async function read(
+    url: URL,
+    kind: MusicKind,
+    lookup?: string,
+    query?: string,
+  ) {
     const key = url.href;
     const hit = cache.get(key);
     if (hit) {
@@ -201,7 +258,7 @@ export function createMusicBrainz(
     )
       throw new MusicBrainzError("busy");
 
-    const result = load(url, kind, lookup);
+    const result = load(url, kind, lookup, query);
     active.set(key, result);
     try {
       const items = await result;
@@ -220,14 +277,12 @@ export function createMusicBrainz(
       // Plain text: do not expose the provider's query language.
       url.search = new URLSearchParams({
         fmt: "json",
-        query:
-          (kind === "artist" ? "artist" : "releasegroup") +
-          ':"' +
-          q.replace(/["\\]/g, "\\$&") +
-          '"',
-        limit: String(limit),
+        query: searchQuery(kind, q),
+        limit: String(kind === "artist" ? limit : 20),
       }).toString();
-      return read(url, kind);
+      return read(url, kind, undefined, q).then((items) =>
+        items.slice(0, limit),
+      );
     },
     async lookup(kind: MusicKind, id: string) {
       const url = new URL("https://musicbrainz.org/ws/2/" + kind + "/" + id);

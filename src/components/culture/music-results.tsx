@@ -24,13 +24,7 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
           <p role="status">No matches. Try another spelling.</p>
         ) : (
           <ul className="divide-y divide-foreground/20">
-            {(artist
-              ? items
-              : [...items].sort(
-                  (a, b) =>
-                    Number(b.type === "Album") - Number(a.type === "Album"),
-                )
-            ).map((item) => {
+            {items.map((item) => {
               const open = selected === item.id;
               return (
                 <li key={item.id}>

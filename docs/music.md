@@ -15,3 +15,7 @@ The optional data.item.edition represents one valid release from the returned li
 Both lookups hold one shared request slot and respect the one-second spacing. Identical concurrent expansions share the same work. Empty media indicates no tracks. A temporary release failure sets tracklistUnavailable, keeps the group visible, and skips caching that partial result so Retry details can fetch again. No playback or listening data is requested.
 
 The browser loads a lazy HTTPS [Cover Art Archive front thumbnail](https://musicbrainz.org/doc/Cover_Art_Archive/API) directly using the validated edition MBID, then tries a separately labeled release-group thumbnail on failure. No referrer is sent. The archive can redirect to Internet Archive. No image is proxied or stored by Nerdo. Artwork is not CC0 and may be copyrighted. This local preview makes no public release or rights-clearance decision.
+
+## Album search relevance
+
+For a single word of 6–16 ASCII letters, one MusicBrainz query includes the literal title and up to 11 quoted two-word variants with at least three letters per word. Only exact space-insensitive matches or titles containing the original compact spelling survive that expansion. Other queries use the literal phrase. Album searches rank up to 20 real candidates before applying the requested limit. Exact titles ignoring case and whitespace come first, then Album type within each tier. Among exact albums, a larger release count wins. Ties retain provider order. Artist queries and edition selection are unchanged.

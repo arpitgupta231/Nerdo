@@ -225,3 +225,84 @@ it("breaks edition ties by MBID and ignores a mismatched release response", asyn
     tracklistUnavailable: true,
   });
 });
+it.each(["kissland", "Kiss Land"])(
+  "ranks normalized album matches before other release groups for %s",
+  async (q) => {
+    const row = (
+      n: number,
+      title: string,
+      artist: string,
+      type: string,
+      count: number,
+      date: string,
+    ) => ({
+      id: "a74b1b7f-71a5-4011-9441-d0b5e412271" + n,
+      title,
+      "artist-credit": [{ name: artist }],
+      "primary-type": type,
+      count,
+      "first-release-date": date,
+    });
+    const rows = [
+      row(1, "Kissland", "Emit", "Album", 1, "2026-03-27"),
+      row(2, "Before Kiss Land", "The Weeknd", "Album", 8, "2013"),
+      row(3, "Kiss Land", "The Weeknd", "Single", 30, "2013-05-17"),
+      row(4, "Kiss Land", "The Weeknd", "Album", 12, "2013-09-09"),
+      row(5, "Kissland Nights", "Artist", "Album", 50, "2016"),
+      row(6, "Kissland", "Other", "Album", 1, "2015"),
+    ];
+    const f = vi.fn(async (url: RequestInfo | URL) => {
+      expect(String(url)).toContain("/release-group?");
+      return Response.json({ "release-groups": rows });
+    });
+    const api = createMusicBrainz(f);
+    const first = await api.search("release-group", q, 1);
+    expect(first).toMatchObject([
+      {
+        name: "Kiss Land",
+        artistCredit: "The Weeknd",
+        type: "Album",
+        firstReleaseDate: "2013-09-09",
+      },
+    ]);
+    const all = await api.search("release-group", q, 10);
+    expect(all.slice(0, 4).map((item) => item.artistCredit)).toEqual([
+      "The Weeknd",
+      "Emit",
+      "Other",
+      "The Weeknd",
+    ]);
+    expect(all[3].type).toBe("Single");
+    expect(f).toHaveBeenCalledTimes(1);
+    const url = new URL(String(f.mock.calls[0][0]));
+    expect(url.searchParams.get("query")?.toLowerCase()).toContain(
+      'releasegroup:"kiss land"',
+    );
+  },
+);
+it("limits split phrases to compact words and keeps artist searches literal", async () => {
+  const queries: string[] = [];
+  let time = 0;
+  const api = createMusicBrainz(
+    async (url) => {
+      time += 1100;
+      queries.push(new URL(String(url)).searchParams.get("query")!);
+      return Response.json({ "release-groups": [], artists: [] });
+    },
+    () => time,
+  );
+  for (const q of [
+    "moonlight",
+    "abcdefghijklmnop",
+    'a" OR *:*',
+    "abcdefghijklmnopq",
+  ]) {
+    expect(await api.search("release-group", q, 10)).toEqual([]);
+  }
+  await api.search("artist", "moonlight", 10);
+  expect(queries[0]).toContain('releasegroup:"moon light"');
+  expect(queries[1].split(" OR ")).toHaveLength(12);
+  expect(queries[2]).toBe(String.raw`releasegroup:"a\" OR *:*"`);
+  expect(queries[3]).not.toContain(" OR ");
+  expect(queries[4]).toBe('artist:"moonlight"');
+});
