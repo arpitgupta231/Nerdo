@@ -11,9 +11,11 @@ Nerdo aims to help people express who they are through culture and eventually me
 
 ## Roadmap
 
-Phases 1 and 2 are approved. Phase 2 covers movie and TV discovery, half-star ratings, private spoiler-aware reviews, favourites, watchlists, collections, diary entries and deterministic taste profiles. Only rating summaries are public. Later phases are proposals.
+Phases 1 and 2 are complete. Phase 3 Expression is approved for local development and testing. Phase 2 covers movie and TV discovery, half-star ratings, private spoiler-aware reviews, favourites, watchlists, collections, diary entries and deterministic taste profiles. Only rating summaries are public. Later phases are proposals.
 
-Spotify, MusicBrainz, Cover Art Archive, Letterboxd and Moctale integrations are on hold. Music providers, compatibility matching and social features require separate approval.
+MusicBrainz catalogue lookups and Cover Art Archive thumbnails are implemented for Discover. Spotify Recently Played remains a disabled-by-default private local prototype. No additional provider access, artwork distribution, hosted migration or release is approved. Letterboxd and Moctale remain on hold.
+
+Expression requires explicit participation and new posts. Only opted-in handles and voluntarily shared content enter the member space. Library, diary, reviews and Taste stay private. No automatic sharing. Matching, communities and messaging remain out of scope.
 
 | Phase                 | Scope                                             | Exit criteria                                                           |
 | --------------------- | ------------------------------------------------- | ----------------------------------------------------------------------- |
