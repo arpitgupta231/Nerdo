@@ -46,8 +46,12 @@ export function Catalogue(props: Query) {
             aria-label={prompt}
             name="q"
             maxLength={music ? 100 : 120}
-            minLength={music ? 2 : undefined}
-            required={music}
+            pattern={music ? String.raw`\s*|.{2,}` : undefined}
+            title={
+              music
+                ? "Enter at least two characters or clear the search."
+                : undefined
+            }
             key={q}
             defaultValue={q}
             placeholder={prompt}

@@ -15,3 +15,27 @@ it.each([
   expect(html).toContain("TV shows");
   expect(html).not.toContain("trending</");
 });
+
+it.each(["artist", "release-group"])(
+  "allows blank %s searches to reset results",
+  async (kind) => {
+    for (const q of ["", " ", "   "]) {
+      const html = renderToStaticMarkup(
+        await Page({ searchParams: Promise.resolve({ kind, q }) }),
+      );
+      const input = html.match(/<input[^>]*type="search"[^>]*>/)?.[0] ?? "";
+      expect(input).toContain('value=""');
+      expect(input).not.toMatch(/\b(required|minlength)\b/i);
+      const pattern = new RegExp(
+        "^(?:" + input.match(/pattern="([^"]+)"/)?.[1] + ")$",
+        "u",
+      );
+      expect(pattern.test(q)).toBe(true);
+      expect(pattern.test("a")).toBe(false);
+      expect(pattern.test("ab")).toBe(true);
+      expect(html).toContain("Enter at least two characters");
+      expect(html).not.toContain("Results for");
+      expect(html).not.toContain("Loading");
+    }
+  },
+);
