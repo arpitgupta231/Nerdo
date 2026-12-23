@@ -30,15 +30,23 @@ async function handle(request: Request) {
     if (!key) return new Response(null, { status: 401, headers });
     if (!post)
       return go(
-        (await finish(key, client, params)) ? "/spotify" : "/spotify?failed=1",
+        (await finish(key, client, params))
+          ? "/spotify"
+          : params.get("error") === "access_denied"
+            ? "/spotify?failed=denied"
+            : "/spotify?failed=1",
       );
     if (action === "connect") return go(await start(key, client));
     if (action === "disconnect") {
       disconnect(key);
-      return go("/spotify");
+      return go("/spotify?disconnected=1");
     }
-    if (action === "recent")
-      return Response.json(await listenHistory(key), { headers });
+    if (action === "recent") {
+      const tracks = await listenHistory(key);
+      return tracks
+        ? Response.json(tracks, { headers })
+        : new Response(null, { status: 401, headers });
+    }
     return new Response(null, { status: 400, headers });
   } catch {
     return post && action === "recent"

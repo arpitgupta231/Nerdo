@@ -7,16 +7,30 @@ type Entry = { until: number } & (
   { state: string; verifier: string } | { token: string }
 );
 const runtime = globalThis as typeof globalThis & {
+  spotifyTimers?: Map<string, NodeJS.Timeout>;
   nerdoSpotify?: Map<string, Entry>;
 };
 const entries = (runtime.nerdoSpotify ??= new Map<string, Entry>());
+const host = new URL(origin).host;
+const timers = (runtime.spotifyTimers ??= new Map<string, NodeJS.Timeout>());
+function store(key: string, value: Entry) {
+  disconnect(key);
+  entries.set(key, value);
+  const timer = setTimeout(
+    () => {
+      if (entries.get(key) === value) disconnect(key);
+    },
+    Math.max(0, value.until - Date.now()),
+  );
+  timers.set(key, timer.unref());
+}
 export function localClient(headers: Headers) {
   if (
     process.env.NODE_ENV !== "development" ||
-    headers.get("host") !== "127.0.0.1:3000" ||
+    headers.get("host") !== host ||
     headers.has("authorization") ||
     headers.has("forwarded") ||
-    ![null, "127.0.0.1:3000"].includes(headers.get("x-forwarded-host")) ||
+    ![null, host].includes(headers.get("x-forwarded-host")) ||
     ![null, "127.0.0.1", "::ffff:127.0.0.1"].includes(
       headers.get("x-forwarded-for"),
     ) ||
@@ -43,18 +57,18 @@ export async function session() {
   return user.id + ":" + claims.session_id;
 }
 function current(key: string) {
-  for (const [id, v] of entries) if (v.until <= Date.now()) entries.delete(id);
+  for (const [id, v] of entries) if (v.until <= Date.now()) disconnect(id);
   return entries.get(key);
 }
-export function connected(key: string) {
+export function connectedUntil(key: string) {
   const v = current(key);
-  return !!v && "token" in v;
+  return v && "token" in v ? v.until : undefined;
 }
 export async function start(key: string, client: string) {
   const { url, state, verifier } = await authorize(client);
   current(key);
   if (entries.size >= 128 && !entries.has(key)) throw new Error("Busy");
-  entries.set(key, { state, verifier, until: Date.now() + 600000 });
+  store(key, { state, verifier, until: Date.now() + 600000 });
   return url;
 }
 export async function finish(
@@ -77,20 +91,23 @@ export async function finish(
     if (params.has("error") || params.getAll("code").length !== 1) return false;
     const grant = await exchange(client, params, v.state, v.verifier);
     if (current(key) !== pending) return false;
-    entries.set(key, grant);
+    store(key, grant);
     return true;
   } finally {
-    if (entries.get(key) === pending) entries.delete(key);
+    if (entries.get(key) === pending) disconnect(key);
   }
 }
 export function disconnect(key: string) {
+  clearTimeout(timers.get(key));
+  timers.delete(key);
   entries.delete(key);
 }
 export async function listenHistory(key: string) {
   const v = current(key);
-  if (!v || !("token" in v)) throw new Error("Disconnected");
+  if (!v || !("token" in v)) return null;
   const tracks = await recent(v.token);
-  if (current(key) !== v) throw new Error("Disconnected");
+  if (current(key) !== v) return null;
+  if (!tracks) disconnect(key);
   return tracks;
 }
 export { origin };

@@ -1,13 +1,23 @@
-# Local Spotify preview
+# Private Spotify preview
 
-Use a dedicated local development process only. In your own Spotify developer app, enable Web API and save the exact redirect URI `http://127.0.0.1:3000/spotify/local`. Use an account already allowed by Spotify. No client secret is needed. Leave existing servers alone. When port 3000 is free, in a fresh PowerShell session at the project root run
+My profile → Private Spotify opens `/spotify`. It is disabled outside local development, without a client ID, or on a mismatched host. A completed Nerdo profile is required. The login return path allows the page only, never the callback.
+
+## Local setup after account-owner approval
+
+Use a separate local checkout with its own Next build directory and authorized local Supabase configuration. Leave port 3000 and existing environment files alone. Review the app and allowed account privately in Spotify for Developers. The app needs Web API access and the exact redirect `http://127.0.0.1:45733/spotify/local`. Use the numeric loopback address throughout. No client secret is needed.
+
+In a fresh PowerShell session in that checkout run
 
 ```powershell
 $env:SPOTIFY_CLIENT_ID = Read-Host 'Spotify client ID'
-$env:APP_ORIGIN = 'http://127.0.0.1:3000'
-npm run dev -- --hostname 127.0.0.1 --port 3000
+$env:APP_ORIGIN = 'http://127.0.0.1:45733'
+npm run dev -- --hostname 127.0.0.1 --port 45733
 ```
 
-With existing Supabase settings, sign in at http://127.0.0.1:3000/login with an existing member account. Open http://127.0.0.1:3000/spotify, connect, approve user-read-recently-played and load recent plays. Use the same browser and IP throughout. Never forward the port or share callback URLs, traces or logs.
+Sign in to Nerdo at http://127.0.0.1:45733/login. Choose Connect Spotify and review permission to read recently played tracks (`user-read-recently-played` only). Approve only for an authorized test account. Choose Load recent plays to request up to ten tracks. Do not forward ports or share callback URLs, traces or logs. Close the dedicated process and shell after testing. The original loopback port 3000 remains supported when free with its own matching redirect and origin.
 
-The local form posts connect, recent or disconnect to /spotify/local via the action query parameter. GET handles only the OAuth callback. State and PKCE expire after ten minutes. The process keeps at most 128 pending or connected sessions, drops expired entries on access and never persists refresh tokens or plays. Disconnect clears local access. Remove the app in Spotify account settings to revoke consent. Restarting the process loses connections.
+## Data boundaries
+
+Same-origin forms post connect, recent and disconnect to `/spotify/local`. GET handles the authorization code callback. PKCE and state bind to the initiating Nerdo member and login session for ten minutes. The process holds at most 128 sessions. It discards refresh tokens, limits access to an hour, and removes access on expiry, disconnect, provider rejection or restart. No playlist changes, playback, history database, analytics, derived profiles or publishing. The browser receives track names, artists and Spotify IDs for links only. Disconnect clears this session. [Remove Nerdo from Spotify apps](https://www.spotify.com/account/apps/) to revoke the grant at Spotify.
+
+See the [Personal developer policy](https://developer.spotify.com/personal/documentation/policy), [Recently Played endpoint](https://developer.spotify.com/personal/documentation/web-api/reference/get-recently-played) and [December changes](https://developer.spotify.com/business/documentation/web-api/references/changes/december-2026). The black Spotify logo is from the [official media kit](https://newsroom.spotify.com/media-kit/logo-and-brand-assets/) for provider attribution only.

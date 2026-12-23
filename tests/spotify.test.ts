@@ -1,5 +1,6 @@
 import { it, expect, vi, afterEach } from "vitest";
 import { GET, POST } from "@/app/spotify/local/route";
+import { destination } from "@/lib/return-route";
 import { origin } from "@/modules/spotify";
 const auth = vi.hoisted(() => ({ session: "first", member: true }));
 vi.mock("@/lib/supabase/client", () => ({
@@ -16,7 +17,7 @@ vi.mock("@/modules/profile-repository", () => ({
   findProfile: async () => auth.member,
 }));
 const url = origin + "/spotify/local";
-const headers = { host: "127.0.0.1:3000", origin };
+const headers = { host: new URL(origin).host, origin };
 const post = (action: string, h = headers) =>
   POST(new Request(url + "?action=" + action, { method: "POST", headers: h }));
 afterEach(() => {
@@ -89,7 +90,57 @@ it("binds PKCE to one session, consumes state once and disconnects", async () =>
   expect(f.mock.calls[1][0]).toBe(
     "https://api.spotify.com/v1/me/player/recently-played?limit=10",
   );
-  await post("disconnect");
-  expect((await post("recent")).ok).toBe(false);
+  expect((await post("disconnect")).headers.get("location")).toBe(
+    "/spotify?disconnected=1",
+  );
+  expect((await post("recent")).status).toBe(401);
   expect(f).toHaveBeenCalledTimes(2);
+});
+
+it("allows only the private page as a login return", () => {
+  expect(destination("/spotify")).toBe("/spotify");
+  expect(destination("/spotify/local")).toBeUndefined();
+  expect(destination("/spotify?code=example")).toBeUndefined();
+});
+it("handles declined consent without exchanging a code", async () => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("SPOTIFY_CLIENT_ID", "fixture");
+  const f = vi.fn();
+  vi.stubGlobal("fetch", f);
+  const q = new URL((await post("connect")).headers.get("location")!)
+    .searchParams;
+  const r = await GET(
+    new Request(url + "?error=access_denied&state=" + q.get("state"), {
+      headers,
+    }),
+  );
+  expect(r.headers.get("location")).toBe("/spotify?failed=denied");
+  expect(f).not.toHaveBeenCalled();
+  expect((await post("recent")).status).toBe(401);
+});
+it("retains access during an outage but drops a revoked session", async () => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("SPOTIFY_CLIENT_ID", "fixture");
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        access_token: "fixture",
+        token_type: "Bearer",
+        expires_in: 3600,
+        scope: "user-read-recently-played",
+      }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(new Response(null, { status: 401 }));
+  vi.stubGlobal("fetch", f);
+  const q = new URL((await post("connect")).headers.get("location")!)
+    .searchParams;
+  await GET(
+    new Request(url + "?code=example&state=" + q.get("state"), { headers }),
+  );
+  expect((await post("recent")).status).toBe(503);
+  expect((await post("recent")).status).toBe(401);
+  expect((await post("recent")).status).toBe(401);
+  expect(f).toHaveBeenCalledTimes(3);
 });

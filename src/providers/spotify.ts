@@ -1,7 +1,10 @@
 import "server-only";
 import * as oauth from "oauth4webapi";
 import { z } from "zod";
-export const origin = "http://127.0.0.1:3000";
+export const origin =
+  process.env.APP_ORIGIN === "http://127.0.0.1:45733"
+    ? process.env.APP_ORIGIN
+    : "http://127.0.0.1:3000";
 const redirect = origin + "/spotify/local";
 const scope = "user-read-recently-played";
 const server = {
@@ -71,6 +74,7 @@ export async function recent(token: string) {
       signal: AbortSignal.timeout(8000),
     },
   );
+  if (response.status === 401) return null;
   if (!response.ok) throw new Error("Unavailable");
   return z
     .object({ items: z.array(z.object({ track: track.nullable() })).max(10) })
