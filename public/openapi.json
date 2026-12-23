@@ -1724,6 +1724,21 @@
           },
           "edition": {
             "$ref": "#/components/schemas/MusicEdition"
+          },
+          "area": {
+            "type": "string",
+            "nullable": true,
+            "description": "Artist detail only, when supplied by MusicBrainz."
+          },
+          "beginArea": {
+            "type": "string",
+            "nullable": true,
+            "description": "Artist detail only, when supplied by MusicBrainz."
+          },
+          "sortName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Artist detail only, when supplied by MusicBrainz."
           }
         },
         "required": [

@@ -1,8 +1,9 @@
 ﻿"use client";
 import Image from "next/image";
 import { useState } from "react";
-import { Disc3 } from "lucide-react";
-import { mbid, type MusicItem } from "@/modules/music-contract";
+import { Remote } from "./remote";
+import { Disc3, Mic2 } from "lucide-react";
+import { mbid, type MusicItem, type MusicKind } from "@/modules/music-contract";
 import { Button } from "@/components/ui/button";
 
 function Cover({ item }: { item: MusicItem }) {
@@ -15,7 +16,7 @@ function Cover({ item }: { item: MusicItem }) {
   ];
   const source = sources[attempt];
   return (
-    <figure className="w-40 max-w-full shrink-0 sm:w-48">
+    <figure className="w-48 max-w-full shrink-0 sm:w-52 lg:w-64">
       <div className="grid aspect-square place-items-center overflow-hidden rounded-xl border-2 bg-foreground/5">
         {source ? (
           <Image
@@ -52,6 +53,69 @@ function duration(ms: number) {
   const seconds = Math.round(ms / 1000);
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
+export function MusicDetailPage({ kind, id }: { kind: MusicKind; id: string }) {
+  const label = kind === "artist" ? "Artist" : "Album";
+  return (
+    <Remote<{ item: MusicItem }>
+      path={"music/catalog?" + new URLSearchParams({ kind, id })}
+      missing={
+        <div role="status" className="space-y-3">
+          <h1 className="text-4xl">{label} not found</h1>
+          <p>We couldn’t find this entry. Try another search in Discover.</p>
+        </div>
+      }
+    >
+      {({ item }, retry) => <MusicDetails item={item} retry={retry} />}
+    </Remote>
+  );
+}
+
+function Artist({ item }: { item: MusicItem }) {
+  const country = item.country
+    ? new Intl.DisplayNames(["en"], { type: "region" }).of(item.country)
+    : null;
+  const facts = [
+    ["Artist type", item.type],
+    ["Country", country],
+    ["Area", item.area !== country ? item.area : null],
+    [item.type === "Person" ? "Birth area" : "Formation area", item.beginArea],
+    ["Sort name", item.sortName !== item.name ? item.sortName : null],
+  ].filter(([, value]) => value);
+  return (
+    <section className="space-y-8 wrap-anywhere">
+      <header className="flex flex-wrap items-center gap-5">
+        <div className="grid size-16 shrink-0 place-items-center rounded-full border-2 bg-primary shadow-[4px_4px_0_var(--foreground)] sm:size-24">
+          <Mic2 aria-hidden className="size-1/2" />
+        </div>
+        <div className="min-w-0 flex-1 basis-52">
+          <p className="text-sm font-bold tracking-widest uppercase">Artist</p>
+          <h1 className="mt-2 text-5xl sm:text-7xl">{item.name}</h1>
+          {item.disambiguation && (
+            <p className="mt-3 text-lg">{item.disambiguation}</p>
+          )}
+        </div>
+      </header>
+      {facts.length ? (
+        <dl className="grid gap-5 rounded-2xl border-2 bg-white p-5 shadow-[4px_4px_0_var(--foreground)] sm:grid-cols-2 sm:p-8">
+          {facts.map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-sm font-semibold text-muted-foreground">
+                {label}
+              </dt>
+              <dd className="mt-1 font-display text-2xl font-bold tracking-tight">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p>No additional artist information is available yet.</p>
+      )}
+      <p className="text-sm text-muted-foreground">Artist data · MusicBrainz</p>
+    </section>
+  );
+}
+
 export function MusicDetails({
   item,
   retry,
@@ -60,29 +124,16 @@ export function MusicDetails({
   retry: () => void;
 }) {
   const edition = item.edition;
-  if (item.kind === "artist")
-    return (
-      <div className="space-y-1 pt-3 pb-5 pl-13 wrap-anywhere">
-        <h3 className="text-xl font-bold">{item.name}</h3>
-        <p>
-          {[item.type, item.country, item.disambiguation]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        <p className="text-sm text-muted-foreground">Source · MusicBrainz</p>
-      </div>
-    );
+  if (item.kind === "artist") return <Artist item={item} />;
   return (
     <section
       aria-label={item.name + " details"}
-      className="mt-3 mb-6 flex flex-col gap-6 rounded-2xl border-2 bg-white p-4 wrap-anywhere sm:flex-row sm:p-6"
+      className="flex flex-col gap-6 wrap-anywhere sm:flex-row sm:gap-10"
     >
       <Cover item={item} />
       <div className="min-w-0 grow">
-        <h3 className="font-display text-3xl font-bold tracking-tight">
-          {item.name}
-        </h3>
-        <p className="mt-1 font-bold">
+        <h1 className="text-5xl sm:text-6xl">{item.name}</h1>
+        <p className="mt-3 text-xl font-bold">
           {item.artistCredit ?? "Artist unknown"}
         </p>
         <p className="text-sm text-muted-foreground">
@@ -94,9 +145,9 @@ export function MusicDetails({
             .filter(Boolean)
             .join(" · ")}
         </p>
-        <h4 className="mt-6 text-sm font-bold tracking-wide uppercase">
+        <h2 className="mt-6 text-lg font-bold tracking-tight">
           Representative edition
-        </h4>
+        </h2>
         {edition ? (
           <>
             <p className="mt-1">
@@ -116,8 +167,11 @@ export function MusicDetails({
               </div>
             ) : edition.media.length ? (
               edition.media.map((m) => (
-                <div key={m.position} className="mt-5">
-                  <h5 className="border-b-2 pb-2 font-bold">
+                <div
+                  key={m.position}
+                  className="mt-6 rounded-2xl border-2 bg-white p-4 shadow-[4px_4px_0_var(--foreground)] sm:p-6"
+                >
+                  <h3 className="border-b-2 pb-2 font-display text-xl font-bold">
                     {[
                       edition.media.length > 1
                         ? "Medium " + m.position
@@ -126,7 +180,7 @@ export function MusicDetails({
                     ]
                       .filter(Boolean)
                       .join(" · ")}
-                  </h5>
+                  </h3>
                   <ol className="divide-y divide-foreground/15">
                     {m.tracks.map((t, i) => (
                       <li

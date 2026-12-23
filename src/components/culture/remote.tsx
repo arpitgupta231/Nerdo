@@ -35,9 +35,11 @@ const message = (error: unknown) =>
 
 export function Remote<T>({
   path,
+  missing,
   children,
 }: {
   path: string;
+  missing?: ReactNode;
   children: (value: T, refresh: () => void) => ReactNode;
 }) {
   const [retry, setRetry] = useState(0);
@@ -45,6 +47,7 @@ export function Remote<T>({
     <Load
       key={path + ":" + retry}
       path={path}
+      missing={missing}
       refresh={() => setRetry((n) => n + 1)}
     >
       {children}
@@ -54,10 +57,12 @@ export function Remote<T>({
 
 function Load<T>({
   path,
+  missing,
   refresh,
   children,
 }: {
   path: string;
+  missing?: ReactNode;
   refresh: () => void;
   children: (value: T, refresh: () => void) => ReactNode;
 }) {
@@ -79,6 +84,8 @@ function Load<T>({
     );
   if ("data" in result) return children(result.data, refresh);
   const error = result.error;
+  if (missing && error instanceof RequestError && error.status === 404)
+    return missing;
   if (
     error instanceof RequestError &&
     (error.status === 401 ||

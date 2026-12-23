@@ -6,13 +6,15 @@ One local server process shares one MusicBrainz request per second across search
 
 Discover includes Artists and Albums (MusicBrainz release groups). A busy 503 with a short Retry-After (1-5 seconds) also allows one retry after the specified delay. Run the opt-in live route check in PowerShell with `$env:MUSICBRAINZ_LIVE=1; npm test -- tests/music-live.test.ts`.
 
-## Expanded results
+## Detail pages
 
-Artist details stay in Discover and use MusicBrainz name, type, country and disambiguation when present. Album searches still return summaries only. Opening one row requests its [release group](https://musicbrainz.org/doc/MusicBrainz_API) with artist credits and releases. The title, artist credit, primary type and first release date describe the group.
+Discover links to /catalog/music/artist/{mbid} and /catalog/music/album/{mbid}. Both accept a direct visit without a search. The optional q parameter only rebuilds a local Discover link for the same category. Search rows load summaries with no detail prefetch. Invalid paths return 404. A missing provider record returns API 404 and an in-page not-found message. Temporary errors offer a retry.
+
+Artist pages show the MusicBrainz name, type, country, area, begin area, sort name and disambiguation when supplied. Album pages request the [release group](https://musicbrainz.org/doc/MusicBrainz_API) with artist credits and releases. The title, artist credit, primary type and first release date describe the group.
 
 The optional data.item.edition represents one valid release from the returned list, which may be incomplete. Prefer Official status, then the earliest supplied date in ISO string order (undated last, a year alone sorts before specific dates in that year), then ascending release MBID. This is not a claim about the first pressing. One release lookup requests recordings and artist credits. The panel uses edition title, status, date and country, medium position and format, and each track's printed number, title and durationMs. Recording title and duration fill missing track fields. Other edition tracklists can differ.
 
-Both lookups hold one shared request slot and respect the one-second spacing. Identical concurrent expansions share the same work. Empty media indicates no tracks. A temporary release failure sets tracklistUnavailable, keeps the group visible, and skips caching that partial result so Retry details can fetch again. No playback or listening data is requested.
+Both lookups hold one shared request slot and respect the one-second spacing. Identical concurrent lookups share the same work. Empty media indicates no tracks. A temporary release failure sets tracklistUnavailable, keeps the group visible, and skips caching that partial result so Retry details can fetch again. No playback or listening data is requested.
 
 The browser loads a lazy HTTPS [Cover Art Archive front thumbnail](https://musicbrainz.org/doc/Cover_Art_Archive/API) directly using the validated edition MBID, then tries a separately labeled release-group thumbnail on failure. No referrer is sent. The archive can redirect to Internet Archive. No image is proxied or stored by Nerdo. Artwork is not CC0 and may be copyrighted. This local preview makes no public release or rights-clearance decision.
 

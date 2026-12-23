@@ -96,7 +96,7 @@ it("holds the aggregate slot through one gateway retry", async () => {
   await vi.advanceTimersByTimeAsync(50);
   expect(await result).toEqual([]);
   expect(f).toHaveBeenCalledTimes(2);
-  await expect(api.lookup("artist", id)).rejects.toMatchObject({
+  await expect(api.search("artist", "Another", 10)).rejects.toMatchObject({
     reason: "busy",
   });
 });
@@ -305,4 +305,30 @@ it("limits split phrases to compact words and keeps artist searches literal", as
   expect(queries[2]).toBe(String.raw`releasegroup:"a\" OR *:*"`);
   expect(queries[3]).not.toContain(" OR ");
   expect(queries[4]).toBe('artist:"moonlight"');
+});
+it("paces artist details after search and extracts only supported location metadata", async () => {
+  vi.useFakeTimers();
+  const artist = {
+    id,
+    name: "Artist",
+    area: { name: "Canada" },
+    "begin-area": { name: "Toronto" },
+    "sort-name": "Artist, The",
+  };
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ artists: [artist] }))
+    .mockResolvedValueOnce(Response.json(artist));
+  const api = createMusicBrainz(f);
+  expect((await api.search("artist", "Artist", 10))[0].area).toBeUndefined();
+  const pending = api.lookup("artist", id);
+  await vi.advanceTimersByTimeAsync(999);
+  expect(f).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(await pending).toMatchObject({
+    area: "Canada",
+    beginArea: "Toronto",
+    sortName: "Artist, The",
+  });
+  expect(f).toHaveBeenCalledTimes(2);
 });

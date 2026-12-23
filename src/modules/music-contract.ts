@@ -4,6 +4,9 @@ export const musicKind = z.enum(["artist", "release-group"]);
 export type MusicKind = z.infer<typeof musicKind>;
 export const mbid = z.uuid().transform((value) => value.toLowerCase());
 export type MusicItem = {
+  area?: string | null;
+  beginArea?: string | null;
+  sortName?: string | null;
   edition?: MusicEdition;
   provider: "musicbrainz";
   id: string;

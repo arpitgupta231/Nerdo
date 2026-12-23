@@ -10,12 +10,16 @@ export class MusicBrainzError extends Error {
 }
 
 const text = z.string().trim().min(1).max(2000);
+const area = z.object({ name: text });
 const entity = z.object({
   id: mbid,
   name: z.unknown().optional(),
   title: z.unknown().optional(),
   disambiguation: z.unknown().optional(),
   type: z.unknown().optional(),
+  area: z.unknown().optional(),
+  "begin-area": z.unknown().optional(),
+  "sort-name": z.unknown().optional(),
   country: z.unknown().optional(),
   "primary-type": z.unknown().optional(),
   "first-release-date": z.unknown().optional(),
@@ -26,7 +30,7 @@ function optional(value: unknown) {
   return text.safeParse(value).data ?? null;
 }
 
-function normalize(kind: MusicKind, data: unknown): MusicItem {
+function normalize(kind: MusicKind, data: unknown, detail = false): MusicItem {
   const raw = entity.parse(data);
   const artist = kind === "artist";
   const credits = z
@@ -34,6 +38,13 @@ function normalize(kind: MusicKind, data: unknown): MusicItem {
     .max(100)
     .safeParse(raw["artist-credit"]).data;
   return {
+    ...(artist && detail
+      ? {
+          area: area.safeParse(raw.area).data?.name ?? null,
+          beginArea: area.safeParse(raw["begin-area"]).data?.name ?? null,
+          sortName: optional(raw["sort-name"]),
+        }
+      : {}),
     provider: "musicbrainz",
     id: raw.id,
     kind,
@@ -185,7 +196,7 @@ export function createMusicBrainz(
     try {
       if (lookup) {
         // MusicBrainz may resolve a merged MBID to its canonical replacement.
-        const item = normalize(kind, payload);
+        const item = normalize(kind, payload, true);
         const edition =
           kind === "release-group" ? representative(payload) : undefined;
         if (edition) {
@@ -252,10 +263,7 @@ export function createMusicBrainz(
     const pending = active.get(key);
     if (pending) return pending;
     const start = now();
-    if (
-      (start < nextStart && !(lookup && kind === "release-group")) ||
-      active.size >= 1
-    )
+    if ((start < nextStart && !lookup) || active.size >= 1)
       throw new MusicBrainzError("busy");
 
     const result = load(url, kind, lookup, query);

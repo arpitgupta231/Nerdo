@@ -1,11 +1,9 @@
 ﻿"use client";
-import { useState } from "react";
+import Link from "next/link";
 import type { MusicItem, MusicKind } from "@/modules/music-contract";
-import { MusicDetails } from "./music-details";
 import { Remote } from "./remote";
-import { Disc3, Mic2, ChevronDown } from "lucide-react";
+import { Disc3, Mic2, ChevronRight } from "lucide-react";
 export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
-  const [selected, select] = useState<string>();
   const artist = kind === "artist";
   const Icon = artist ? Mic2 : Disc3;
   if (q.length < 2)
@@ -25,13 +23,18 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
         ) : (
           <ul className="divide-y divide-foreground/20">
             {items.map((item) => {
-              const open = selected === item.id;
               return (
                 <li key={item.id}>
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => select(open ? undefined : item.id)}
+                  <Link
+                    prefetch={false}
+                    href={
+                      "/catalog/music/" +
+                      (artist ? "artist" : "album") +
+                      "/" +
+                      item.id +
+                      "?" +
+                      new URLSearchParams({ q })
+                    }
                     className="flex w-full cursor-pointer items-center gap-4 rounded-lg py-4 text-left hover:bg-foreground/5 focus-visible:outline-2"
                   >
                     <Icon
@@ -52,23 +55,8 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
-                    <ChevronDown
-                      aria-hidden
-                      className={open ? "shrink-0 rotate-180" : "shrink-0"}
-                    />
-                  </button>
-                  {open && (
-                    <Remote<{ item: MusicItem }>
-                      path={
-                        "music/catalog?" +
-                        new URLSearchParams({ kind, id: item.id })
-                      }
-                    >
-                      {({ item }, retry) => (
-                        <MusicDetails item={item} retry={retry} />
-                      )}
-                    </Remote>
-                  )}
+                    <ChevronRight aria-hidden className="shrink-0" />
+                  </Link>
                 </li>
               );
             })}
