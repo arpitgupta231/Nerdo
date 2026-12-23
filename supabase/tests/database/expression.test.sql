@@ -46,6 +46,8 @@ begin
  if exists(select from expression.members where id=b) or exists(select from expression.comments where post=p) or exists(select from expression.hearts where post=p) then raise exception 'reverse block'; end if;
  begin insert into expression.follows(target) values(b); raise exception 'blocked follow'; exception when insufficient_privilege then null; end;
  perform set_config('request.jwt.claim.sub',staff::text,true);
+ if exists(select id from expression.reports) then raise exception 'staff before participation'; end if;
+ insert into expression.members(handle) values('test3');
  update expression.reports set decision='hide' where excerpt='hello' and decision is null;
  if not found then raise exception 'staff'; end if;
  perform set_config('request.jwt.claim.sub',b::text,true);
@@ -53,6 +55,27 @@ begin
  if exists(select from expression.posts where author=a) or exists(select from expression.follows where target=a) then raise exception 'moderation or stale ties'; end if;
 end $$;
 reset role;
+insert into expression.moderators values ('10000000-0000-4000-8000-000000000001'),('10000000-0000-4000-8000-000000000002');
+set local role authenticated;
+do $$
+declare target uuid;
+begin
+ perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+ insert into expression.posts(body,audience) values('review test','members') returning id into target;
+ perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+ insert into expression.reports(post,reason) values(target,'fixture');
+ update expression.reports set decision='dismiss' where excerpt='review test';
+ if found then raise exception 'review by reporter'; end if;
+ perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+ update expression.reports set decision='dismiss' where excerpt='review test';
+ if found then raise exception 'review by subject'; end if;
+end $$;
+reset role;
+delete from auth.users where id='10000000-0000-4000-8000-000000000003';
+do $$ begin
+ if not exists(select from expression.reports where excerpt='hello' and decision='hide' and reviewed_by is null)
+ then raise exception 'lost decision after staff deletion'; end if;
+end $$;
 select pass('Expression audience, block and moderation boundaries');
 select * from finish();
 rollback;
