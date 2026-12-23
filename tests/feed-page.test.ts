@@ -62,3 +62,14 @@ it("keeps a catalogue attachment through login without accepting return URLs", (
   expect(destination(target)).toBe(target);
   expect(destination("/feed?next=https://example.com")).toBeUndefined();
 });
+
+it("marks the personal feed as current", () => {
+  const html = renderToStaticMarkup(
+    createElement(MemberFeed, {
+      data: { ...empty, joined: true },
+      handle: "luna",
+      query: { member: me },
+    }),
+  );
+  expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>My posts/);
+});

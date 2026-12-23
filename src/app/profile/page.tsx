@@ -36,7 +36,7 @@ export default async function Profile({
         <p className="text-lg whitespace-pre-wrap">{profile.bio}</p>
       )}
       <nav
-        className="flex justify-center gap-6 font-bold underline underline-offset-4"
+        className="flex justify-center gap-6 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center font-bold underline underline-offset-4"
         aria-label="My culture"
       >
         <Link href="/taste">My taste</Link>

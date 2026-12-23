@@ -168,22 +168,37 @@ export function MemberFeed({
             </Button>
           </section>
         ) : (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-            <aside className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-1">
+          <div className="grid items-start gap-3 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <aside className="min-w-0 lg:space-y-3 lg:col-start-2 lg:row-start-1">
               <details
                 key={query.q ?? "directory"}
                 open={!!query.q}
-                className={card}
+                className={card + " max-lg:py-1"}
               >
                 <summary className="min-h-11 cursor-pointer py-2 font-display text-xl font-bold">
                   Find members
                 </summary>
-                <form action="/feed" className="flex gap-2 py-2">
+                <form
+                  action="/feed"
+                  className="flex gap-2 py-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    router.push(
+                      "/feed?" +
+                        new URLSearchParams({
+                          ...link,
+                          q: String(new FormData(e.currentTarget).get("q")),
+                        }),
+                    );
+                  }}
+                >
                   <input
                     className={field}
                     aria-label="Search handles"
                     name="q"
                     placeholder="Handle"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     maxLength={24}
                     pattern="[a-z0-9_]+"
                     required
@@ -193,7 +208,7 @@ export function MemberFeed({
                     Find
                   </Button>
                 </form>
-                <div className="divide-y">
+                <div className="max-h-40 divide-y overflow-y-auto px-2 py-1 lg:max-h-96">
                   {data.people.map(person)}
                   {!data.people.length && <p>No matching members.</p>}
                 </div>
@@ -230,8 +245,10 @@ export function MemberFeed({
                 </button>
               </details>
               {data.staff && (
-                <section className={card}>
-                  <h2 className="text-2xl">Reports</h2>
+                <details className={card}>
+                  <summary className="min-h-11 cursor-pointer py-2 font-display text-xl font-bold">
+                    Reports ({data.reports.length})
+                  </summary>
                   {!data.reports.length && <p>Queue clear.</p>}
                   {data.reports.map((r) => (
                     <div className="space-y-2 border-t py-3" key={r.id}>
@@ -252,7 +269,7 @@ export function MemberFeed({
                       </div>
                     </div>
                   ))}
-                </section>
+                </details>
               )}
             </aside>
             <section className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-1">
@@ -348,7 +365,14 @@ export function MemberFeed({
                 >
                   Following
                 </Link>
-                <Link className={action} href={member(data.me)}>
+                <Link
+                  className={
+                    action +
+                    " aria-[current]:underline decoration-primary decoration-4"
+                  }
+                  aria-current={query.member === data.me ? "page" : undefined}
+                  href={member(data.me)}
+                >
                   My posts
                 </Link>
               </nav>
