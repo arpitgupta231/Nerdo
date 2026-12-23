@@ -1,6 +1,7 @@
 ﻿"use client";
 import { useState } from "react";
 import type { MusicItem, MusicKind } from "@/modules/music-contract";
+import { MusicDetails } from "./music-details";
 import { Remote } from "./remote";
 import { Disc3, Mic2, ChevronDown } from "lucide-react";
 export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
@@ -69,28 +70,8 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
                         new URLSearchParams({ kind, id: item.id })
                       }
                     >
-                      {({ item: d }) => (
-                        <div className="space-y-2 pt-3 pb-5 pl-13 wrap-anywhere">
-                          <p>
-                            {[
-                              d.artistCredit,
-                              d.firstReleaseDate,
-                              d.type,
-                              d.country,
-                              d.disambiguation,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                          <a
-                            className="font-bold underline underline-offset-4"
-                            href={
-                              "https://musicbrainz.org/" + kind + "/" + d.id
-                            }
-                          >
-                            View {d.name} on MusicBrainz
-                          </a>
-                        </div>
+                      {({ item }, retry) => (
+                        <MusicDetails item={item} retry={retry} />
                       )}
                     </Remote>
                   )}

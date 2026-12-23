@@ -1721,6 +1721,9 @@
           "disambiguation": {
             "type": "string",
             "nullable": true
+          },
+          "edition": {
+            "$ref": "#/components/schemas/MusicEdition"
           }
         },
         "required": [
@@ -1733,6 +1736,82 @@
           "artistCredit",
           "firstReleaseDate",
           "disambiguation"
+        ]
+      },
+      "MusicEdition": {
+        "description": "One representative release, present only on release-group details when a valid edition is known. Empty media with tracklistUnavailable indicates a temporary provider failure.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "nullable": true
+          },
+          "tracklistUnavailable": {
+            "type": "boolean"
+          },
+          "media": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "format": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "tracks": {
+                  "type": "array",
+                  "maxItems": 500,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "number": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "durationMs": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "nullable": true
+                      }
+                    },
+                    "required": ["number", "title", "durationMs"]
+                  }
+                }
+              },
+              "required": ["position", "format", "tracks"]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "country",
+          "date",
+          "tracklistUnavailable",
+          "media"
         ]
       }
     }

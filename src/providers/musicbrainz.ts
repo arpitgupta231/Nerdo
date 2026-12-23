@@ -1,4 +1,5 @@
 import "server-only";
+import { representative, mediaFor } from "./music-edition";
 import { z } from "zod";
 import { mbid, type MusicItem, type MusicKind } from "@/modules/music-contract";
 
@@ -70,17 +71,21 @@ export function createMusicBrainz(
   const cache = new Map<string, { until: number; items: MusicItem[] }>();
   const active = new Map<string, Promise<MusicItem[]>>();
 
-  async function load(
+  async function fetchJson(
     url: URL,
-    kind: MusicKind,
-    lookup?: string,
+    lookup: boolean,
     retry = true,
-  ): Promise<MusicItem[]> {
+  ): Promise<unknown> {
     async function retryOnce(delay = 1100) {
       await new Promise((resolve) => setTimeout(resolve, delay));
-      nextStart = now() + 1000;
-      return load(url, kind, lookup, false);
+      return fetchJson(url, lookup, false);
     }
+    // The active slot stays reserved across both lookups and any retry.
+    while (now() < nextStart)
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.ceil(nextStart - now())),
+      );
+    nextStart = now() + 1000;
     let response: Response;
     try {
       response = await fetcher(url, {
@@ -116,10 +121,44 @@ export function createMusicBrainz(
       );
     }
     try {
-      const payload: unknown = await response.json();
+      return await response.json();
+    } catch (error) {
+      throw new MusicBrainzError(
+        error instanceof SyntaxError ? "invalid" : "unavailable",
+      );
+    }
+  }
+  async function load(
+    url: URL,
+    kind: MusicKind,
+    lookup?: string,
+  ): Promise<MusicItem[]> {
+    const payload = await fetchJson(url, !!lookup);
+    try {
       if (lookup) {
         // MusicBrainz may resolve a merged MBID to its canonical replacement.
-        return [normalize(kind, payload)];
+        const item = normalize(kind, payload);
+        const edition =
+          kind === "release-group" ? representative(payload) : undefined;
+        if (edition) {
+          item.edition = edition;
+          const release = new URL(
+            "https://musicbrainz.org/ws/2/release/" + edition.id,
+          );
+          release.searchParams.set("fmt", "json");
+          release.searchParams.set("inc", "recordings+artist-credits");
+          try {
+            edition.media = mediaFor(
+              await fetchJson(release, true),
+              edition.id,
+            );
+          } catch (error) {
+            edition.tracklistUnavailable = !(
+              error instanceof MusicBrainzError && error.reason === "missing"
+            );
+          }
+        }
+        return [item];
       }
       const batch = z
         .object({
@@ -156,13 +195,17 @@ export function createMusicBrainz(
     const pending = active.get(key);
     if (pending) return pending;
     const start = now();
-    if (start < nextStart || active.size >= 1)
+    if (
+      (start < nextStart && !(lookup && kind === "release-group")) ||
+      active.size >= 1
+    )
       throw new MusicBrainzError("busy");
-    nextStart = start + 1000;
+
     const result = load(url, kind, lookup);
     active.set(key, result);
     try {
       const items = await result;
+      if (items[0]?.edition?.tracklistUnavailable) return items;
       cache.set(key, { until: now() + 5 * 60_000, items });
       if (cache.size > 128) cache.delete(cache.keys().next().value!);
       return items;
@@ -190,7 +233,7 @@ export function createMusicBrainz(
       const url = new URL("https://musicbrainz.org/ws/2/" + kind + "/" + id);
       url.searchParams.set("fmt", "json");
       if (kind === "release-group")
-        url.searchParams.set("inc", "artist-credits");
+        url.searchParams.set("inc", "artist-credits+releases");
       const [result] = await read(url, kind, id);
       return result;
     },

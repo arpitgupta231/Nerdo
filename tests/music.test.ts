@@ -53,7 +53,7 @@ it("shares one budget and caches across route requests", async () => {
   expect(f.mock.calls[1][0].href).toBe(
     "https://musicbrainz.org/ws/2/release-group/" +
       id +
-      "?fmt=json&inc=artist-credits",
+      "?fmt=json&inc=artist-credits%2Breleases",
   );
 });
 it("expires and evicts successful searches", async () => {
@@ -98,5 +98,130 @@ it("holds the aggregate slot through one gateway retry", async () => {
   expect(f).toHaveBeenCalledTimes(2);
   await expect(api.lookup("artist", id)).rejects.toMatchObject({
     reason: "busy",
+  });
+});
+
+const releaseId = "b1392450-e666-3926-a536-22c65f834433";
+const album = {
+  id,
+  title: "Example",
+  releases: [
+    { id, title: "Unofficial", status: "Bootleg", date: "1990" },
+    { id: "../invalid", title: "Bad", status: "Official", date: "1991" },
+    { id, title: "Later", status: "Official", date: "2020" },
+    {
+      id: releaseId,
+      title: "First",
+      status: "Official",
+      date: "1997-05-21",
+      country: "GB",
+    },
+  ],
+};
+it("coalesces both album lookups, spaces starts and caches one edition", async () => {
+  vi.useFakeTimers();
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(album))
+    .mockResolvedValueOnce(
+      Response.json({
+        id: releaseId,
+        media: [
+          {
+            position: 1,
+            format: "CD",
+            tracks: [
+              { number: "A1", title: "Song", length: 123000 },
+              { number: "A2", recording: { title: "Unknown length" } },
+            ],
+          },
+        ],
+      }),
+    );
+  const api = createMusicBrainz(fetcher);
+  const lookup = () => api.lookup("release-group", id);
+  const result = Promise.all([lookup(), lookup()]);
+  await vi.advanceTimersByTimeAsync(999);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1);
+  const [first, second] = await result;
+  expect(first).toEqual(second);
+  expect(first.edition).toMatchObject({
+    id: releaseId,
+    title: "First",
+    tracklistUnavailable: false,
+    media: [
+      {
+        format: "CD",
+        tracks: [
+          { number: "A1", title: "Song", durationMs: 123000 },
+          { title: "Unknown length", durationMs: null },
+        ],
+      },
+    ],
+  });
+  expect(fetcher.mock.calls[1][0].href).toBe(
+    "https://musicbrainz.org/ws/2/release/" +
+      releaseId +
+      "?fmt=json&inc=recordings%2Bartist-credits",
+  );
+  expect(await lookup()).toEqual(first);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+it("retains group metadata on a failed edition request and allows another attempt", async () => {
+  let time = 0;
+  const f = vi.fn(async (url: URL | RequestInfo) => {
+    time += 1100;
+    return String(url).includes("/release/")
+      ? new Response(null, { status: 503 })
+      : Response.json(album);
+  });
+  const api = createMusicBrainz(f, () => time);
+  for (let i = 0; i < 2; i++)
+    expect(await api.lookup("release-group", id)).toMatchObject({
+      name: "Example",
+      edition: { media: [], tracklistUnavailable: true },
+    });
+  expect(f).toHaveBeenCalledTimes(4);
+});
+it("never follows release links from search or invalid identifiers", async () => {
+  let time = 0;
+  const f = vi.fn(async () => {
+    time += 1100;
+    return Response.json({
+      "release-groups": [album],
+      ...album,
+      releases: [{ id: "bad", title: "bad" }],
+    });
+  });
+  const api = createMusicBrainz(f, () => time);
+  expect(
+    (await api.search("release-group", "Example", 10))[0].edition,
+  ).toBeUndefined();
+  expect((await api.lookup("release-group", id)).edition).toBeUndefined();
+  expect(f).toHaveBeenCalledTimes(2);
+});
+it("breaks edition ties by MBID and ignores a mismatched release response", async () => {
+  let time = 0;
+  const releases = [releaseId, id].map((key) => ({
+    id: key,
+    title: "Same date",
+    status: "Official",
+    date: "1997",
+  }));
+  const f = vi.fn(async (url: URL | RequestInfo) => {
+    time += 1100;
+    return String(url).includes("/release/")
+      ? Response.json({ id: releaseId, media: [] })
+      : Response.json({ ...album, releases });
+  });
+  const item = await createMusicBrainz(f, () => time).lookup(
+    "release-group",
+    id,
+  );
+  expect(item.edition).toMatchObject({
+    id,
+    media: [],
+    tracklistUnavailable: true,
   });
 });
