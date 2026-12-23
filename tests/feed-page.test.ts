@@ -14,6 +14,7 @@ const empty: Feed = {
   staff: false,
   posts: [],
   more: false,
+  moreReports: false,
   reports: [],
 };
 function render(data: Feed) {
@@ -44,6 +45,7 @@ it("defaults to private and renders only internal catalogue links and safe text"
         music_id: me,
         music_kind: "album",
         audience: "private",
+        moreReplies: false,
         comments: [],
         commentCount: 0,
         hearts: 0,

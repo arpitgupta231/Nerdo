@@ -12,16 +12,27 @@ export const attachment = z.strictObject({
   kind: z.enum(["title", "album", "artist"]),
   id,
 });
-export const feedQuery = z.strictObject({
-  q: z
-    .string()
-    .regex(/^[a-z0-9_]{1,24}$/)
-    .optional(),
-  member: id.optional(),
-  following: z.literal("yes").optional(),
-  before: z.iso.datetime().optional(),
-  last: id.optional(),
-});
+export const feedQuery = z
+  .strictObject({
+    q: z
+      .string()
+      .regex(/^[a-z0-9_]{1,24}$/)
+      .optional(),
+    member: id.optional(),
+    following: z.literal("yes").optional(),
+    olderReply: id.optional(),
+    before: z.iso
+      .datetime()
+      .refine((v) => !v.startsWith("0000-"))
+      .optional(),
+    last: id.optional(),
+  })
+  .refine(
+    (q) =>
+      !!q.before === !!q.last &&
+      !(q.member && q.following) &&
+      (!q.olderReply || Object.keys(q).length === 1),
+  );
 export const command = z.union([
   z.strictObject({ action: z.enum(["join", "leave"]) }),
   z.strictObject({
@@ -74,6 +85,7 @@ export const feedData = z.object({
   staff: z.boolean(),
   people: z.array(person),
   blocks: z.array(id),
+  moreReports: z.boolean(),
   reports: z.array(z.object({ id, reason: z.string(), excerpt: z.string() })),
   posts: z.array(
     entry.extend({
@@ -85,6 +97,7 @@ export const feedData = z.object({
       title_id: id.nullable(),
       music_id: id.nullable(),
       music_kind: z.enum(["album", "artist"]).nullable(),
+      moreReplies: z.boolean(),
       comments: z.array(entry),
       commentCount: z.number(),
     }),

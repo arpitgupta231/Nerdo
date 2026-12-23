@@ -1168,7 +1168,7 @@
     "/feed": {
       "get": {
         "operationId": "getFeed",
-        "summary": "Opt-in directory and newest ten visible posts. Supply before and last together.",
+        "summary": "Opt-in directory and newest ten visible posts. Supply before and last together using the returned UTC millisecond timestamp, or olderReply alone with the last visible reply ID for a single thread.",
         "security": [
           {
             "browser": []
@@ -1230,6 +1230,9 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           }
+                        },
+                        "moreReports": {
+                          "type": "boolean"
                         },
                         "reports": {
                           "type": "array",
@@ -1307,6 +1310,9 @@
                                 "type": "string",
                                 "enum": ["album", "artist"]
                               },
+                              "moreReplies": {
+                                "type": "boolean"
+                              },
                               "comments": {
                                 "type": "array",
                                 "items": {
@@ -1355,6 +1361,7 @@
                               "title_id",
                               "music_id",
                               "music_kind",
+                              "moreReplies",
                               "comments",
                               "commentCount"
                             ],
@@ -1371,6 +1378,7 @@
                         "staff",
                         "people",
                         "blocks",
+                        "moreReports",
                         "reports",
                         "posts",
                         "more"
@@ -1419,6 +1427,15 @@
             "schema": {
               "type": "string",
               "enum": ["yes"]
+            }
+          },
+          {
+            "in": "query",
+            "name": "olderReply",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           },
           {

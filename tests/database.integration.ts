@@ -1,3 +1,4 @@
+import { timeline, writeFeed } from "@/modules/feed-repository";
 import { expect, it } from "vitest";
 import { asViewer } from "@/lib/database";
 import { findProfile } from "@/modules/profile-repository";
@@ -125,6 +126,55 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       for (const uid of ids)
         await db.$executeRaw`delete from auth.users where id=${uid}::uuid`;
       await db.$executeRaw`delete from public.catalog_titles where id=${id}::uuid`;
+      await db.$disconnect();
+    }
+  },
+);
+
+it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
+  "pages equal-time posts and replies without exposing blocked threads",
+  async () => {
+    const db = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url.href }),
+    });
+    const author = crypto.randomUUID(),
+      reader = crypto.randomUUID();
+    try {
+      for (const uid of [author, reader]) {
+        await db.$executeRaw`insert into auth.users(id) values (${uid}::uuid)`;
+        await db.$executeRaw`insert into public.profiles(id,username,display_name) values (${uid}::uuid,${"qa_" + uid.slice(0, 8)} ,'Fixture')`;
+        await writeFeed(uid, { action: "join" });
+      }
+      await db.$executeRaw`insert into expression.posts(author,body,audience,created) select ${author}::uuid,'Fixture '||n,'members',statement_timestamp() from generate_series(1,12) n`;
+      const first = await timeline(reader, { member: author });
+      expect(first.more).toBe(true);
+      const tail = first.posts.at(-1)!;
+      const next = await timeline(reader, {
+        member: author,
+        before: tail.created,
+        last: tail.id,
+      });
+      expect(next.more).toBe(false);
+      expect(
+        new Set([...first.posts, ...next.posts].map((p) => p.id)).size,
+      ).toBe(12);
+      const post = first.posts[0].id;
+      await db.$executeRaw`insert into expression.comments(author,post,body,created) select ${author}::uuid,${post}::uuid,'Reply '||n,statement_timestamp() from generate_series(1,31)n`;
+      const thread = (await timeline(reader, { member: author })).posts[0];
+      expect(thread.moreReplies).toBe(true);
+      expect(thread.comments).toHaveLength(30);
+      const olderReply = thread.comments.at(-1)!.id;
+      const older = (await timeline(reader, { olderReply })).posts;
+      expect(older).toHaveLength(1);
+      expect(older[0].comments).toHaveLength(1);
+      expect(older[0].moreReplies).toBe(false);
+      expect(thread.comments.map((c) => c.id)).not.toContain(
+        older[0].comments[0].id,
+      );
+      await writeFeed(author, { action: "block", id: reader });
+      expect((await timeline(reader, { olderReply })).posts).toEqual([]);
+    } finally {
+      await db.$executeRaw`delete from auth.users where id in (${author}::uuid,${reader}::uuid)`;
       await db.$disconnect();
     }
   },

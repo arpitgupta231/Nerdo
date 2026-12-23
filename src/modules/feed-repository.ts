@@ -2,6 +2,19 @@ import { asViewer } from "@/lib/database";
 import { ApiError } from "@/lib/api/http";
 import type { Command, Feed, Query } from "./feed-contract";
 
+// Check before calling a provider. The eventual write is independently protected by RLS.
+export function participates(me: string) {
+  return asViewer(
+    me,
+    async (db) =>
+      (
+        await db.$queryRaw<
+          { joined: boolean }[]
+        >`select exists(select from expression.members where id=auth.uid()) joined`
+      )[0].joined,
+  );
+}
+
 export function timeline(me: string, q: Query) {
   return asViewer(me, async (db) => {
     const [state] = await db.$queryRaw<
@@ -13,6 +26,7 @@ export function timeline(me: string, q: Query) {
       posts: [],
       people: [],
       reports: [],
+      moreReports: false,
       blocks: [],
       more: false,
     };
@@ -21,7 +35,7 @@ export function timeline(me: string, q: Query) {
     result.people = await db.$queryRaw<
       Feed["people"]
     >`select m.id,m.handle, f.target is not null following,expression.mutual(m.id) mutual
- from expression.members m left join expression.follows f on f.target=m.id
+ from expression.members m left join expression.follows f on f.owner=auth.uid() and f.target=m.id
  where (${member}::uuid is null or m.id=${member}::uuid) and strpos(m.handle,${q.q ?? ""})>0
  order by following desc,m.handle limit 20`;
     result.blocks = (
@@ -29,23 +43,40 @@ export function timeline(me: string, q: Query) {
         { target: string }[]
       >`select target from expression.blocks order by target`
     ).map((b) => b.target);
-    if (state.staff)
-      result.reports = await db.$queryRaw<
+    if (state.staff) {
+      const reports = await db.$queryRaw<
         Feed["reports"]
-      >`select id,reason,excerpt from expression.reports where decision is null order by created limit 20`;
-    const rows = await db.$queryRaw<Feed["posts"]>`
+      >`select id,reason,excerpt from expression.reports where decision is null order by created,id limit 21`;
+      result.reports = reports.slice(0, 20);
+      result.moreReports = reports.length > 20;
+    }
+    const older = q.olderReply ?? null;
+    const rows = await db.$queryRaw<
+      Omit<Feed["posts"][number], "moreReplies">[]
+    >`
  select p.id,p.body,p.author,p.audience,p.title_id,t.title,p.music_id,p.music_kind,m.handle,
  to_char(p.created at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') created,
  (select count(*)::int from expression.hearts where post=p.id) hearts,
  exists(select from expression.hearts where post=p.id and author=auth.uid()) liked,
  (select count(*)::int from expression.comments where post=p.id) "commentCount",
- (select coalesce(json_agg(c),'[]') from (select r.id,r.author,r.body,u.handle from expression.comments r join expression.members u on u.id=r.author where r.post=p.id order by r.created desc,r.id desc limit 30)c) comments
+ (select coalesce(json_agg(c),'[]') from (select r.id,r.author,r.body,u.handle from expression.comments r join expression.members u on u.id=r.author
+  where r.post=p.id and (${older}::uuid is null or (r.created,r.id)<(select created,id from expression.comments where id=${older}::uuid))
+  order by r.created desc,r.id desc limit 31)c) comments
  from expression.posts p join expression.members m on m.id=p.author left join public.catalog_titles t on t.id=p.title_id
- where (${member}::uuid is null or p.author=${member}::uuid)
- and (${!q.following} or p.author=auth.uid() or exists(select from expression.follows where target=p.author))
+ where (${older}::uuid is null or p.id=(select post from expression.comments where id=${older}::uuid))
+ and (${member}::uuid is null or p.author=${member}::uuid)
+ and (${!q.following} or p.author=auth.uid() or exists(select from expression.follows where owner=auth.uid() and target=p.author))
  and (${q.before ?? null}::timestamptz is null or (p.created,p.id)<(${q.before ?? null}::timestamptz,${q.last ?? null}::uuid))
  order by p.created desc,p.id desc limit 11`;
-    return { ...result, posts: rows.slice(0, 10), more: rows.length > 10 };
+    return {
+      ...result,
+      posts: rows.slice(0, 10).map((p) => ({
+        ...p,
+        comments: p.comments.slice(0, 30),
+        moreReplies: p.comments.length > 30,
+      })),
+      more: rows.length > 10,
+    };
   });
 }
 

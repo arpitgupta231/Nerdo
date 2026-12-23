@@ -13,12 +13,7 @@ export default async function Page({
   const { kind, id, ...filters } = await searchParams;
   const att = attachment.safeParse({ kind, id });
   const parsed = feedQuery.safeParse(filters);
-  if (
-    !parsed.success ||
-    !!parsed.data.before !== !!parsed.data.last ||
-    ((kind || id) && !att.success)
-  )
-    notFound();
+  if (!parsed.success || ((kind || id) && !att.success)) notFound();
   const viewer = await getViewer();
   const params = new URLSearchParams(parsed.data);
   const url =

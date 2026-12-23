@@ -43,6 +43,23 @@ it("reports a Postgres permission failure without exposing database details", as
   await expect(asViewer("owner", async () => null)).rejects.toMatchObject({
     status: 403,
     code: "forbidden",
-    message: "Profile change refused.",
+    message: "This action is not allowed.",
+  });
+});
+
+it("maps stale foreign keys to a safe conflict", async () => {
+  vi.stubEnv("DATABASE_URL", "postgresql://localhost/nerdo");
+  vi.stubGlobal("nerdoDb", undefined);
+  vi.stubGlobal("nerdoDbUrl", undefined);
+  transact.mockRejectedValueOnce(
+    Object.assign(new Error("private"), {
+      code: "P2010",
+      meta: { driverAdapterError: { cause: { originalCode: "23503" } } },
+    }),
+  );
+  await expect(asViewer("owner", async () => null)).rejects.toMatchObject({
+    status: 409,
+    code: "conflict",
+    message: "This record is no longer available.",
   });
 });

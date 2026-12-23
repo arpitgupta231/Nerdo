@@ -60,13 +60,19 @@ export async function asViewer<T>(
       } | null
     )?.meta?.driverAdapterError?.cause;
     if (code === "P1010" || cause?.originalCode === "42501")
-      throw new ApiError(403, "forbidden", "Profile change refused.");
+      throw new ApiError(403, "forbidden", "This action is not allowed.");
+    if (code === "P2003" || cause?.originalCode === "23503")
+      throw new ApiError(
+        409,
+        "conflict",
+        "This record is no longer available.",
+      );
     // Do not expose Prisma diagnostics, SQL or connection details to Next.js.
     console.error(
-      "Profile database operation failed",
+      "Member database operation failed",
       typeof code === "string" && /^P\d{4}$/.test(code) ? code : "unknown",
     );
-    throw new ApiError(503, "unavailable", "Profile database unavailable.");
+    throw new ApiError(503, "unavailable", "Member database unavailable.");
   }
 }
 

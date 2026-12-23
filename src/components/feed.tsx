@@ -247,7 +247,8 @@ export function MemberFeed({
               {data.staff && (
                 <details className={card}>
                   <summary className="min-h-11 cursor-pointer py-2 font-display text-xl font-bold">
-                    Reports ({data.reports.length})
+                    Reports ({data.reports.length}
+                    {data.moreReports ? "+" : ""})
                   </summary>
                   {!data.reports.length && <p>Queue clear.</p>}
                   {data.reports.map((r) => (
@@ -273,7 +274,7 @@ export function MemberFeed({
               )}
             </aside>
             <section className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-1">
-              {!query.member && !query.before && (
+              {!query.member && !query.olderReply && !query.before && (
                 <form
                   key={link?.id ?? "text"}
                   className={card + " space-y-3"}
@@ -349,7 +350,9 @@ export function MemberFeed({
                     " aria-[current]:underline decoration-primary decoration-4"
                   }
                   aria-current={
-                    !query.following && !query.member ? "page" : undefined
+                    !query.olderReply && !query.following && !query.member
+                      ? "page"
+                      : undefined
                   }
                   href="/feed"
                 >
@@ -504,7 +507,13 @@ export function MemberFeed({
                       later.
                     </p>
                   )}
-                  {p.commentCount > 30 && <p>Latest 30 replies</p>}
+                  {query.olderReply ? (
+                    <Link className={action} href="/feed">
+                      Back to latest posts
+                    </Link>
+                  ) : (
+                    p.moreReplies && <p>Latest 30 replies</p>
+                  )}
                   {p.comments.map((c) => (
                     <div key={c.id} className="border-l-4 border-primary pl-3">
                       <Link className={action} href={member(c.author)}>
@@ -525,6 +534,14 @@ export function MemberFeed({
                       )}
                     </div>
                   ))}
+                  {p.moreReplies && (
+                    <Link
+                      className={action}
+                      href={"/feed?olderReply=" + p.comments.at(-1)!.id}
+                    >
+                      Older replies
+                    </Link>
+                  )}
                   <form
                     className="flex flex-wrap gap-2"
                     onSubmit={(e) => {
