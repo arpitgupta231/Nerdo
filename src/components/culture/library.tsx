@@ -1,4 +1,5 @@
 "use client";
+import { useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -63,11 +64,11 @@ export function Library({
           </Link>
         ))}
       </nav>
-      <Remote<LibraryPage> path={"library?" + query(page)}>
-        {(data, refresh) =>
-          current === "collections" ? (
-            <Collections collections={data.collections} refresh={refresh} />
-          ) : (
+      {current === "collections" ? (
+        <CollectionPanel path={"library?" + query(page)} />
+      ) : (
+        <Remote<LibraryPage> path={"library?" + query(page)}>
+          {(data, refresh) => (
             <Shelf
               data={data}
               href={href}
@@ -75,23 +76,68 @@ export function Library({
               collectionId={collectionId}
               refresh={refresh}
             />
-          )
-        }
-      </Remote>
+          )}
+        </Remote>
+      )}
     </section>
+  );
+}
+
+function CollectionPanel({ path }: { path: string }) {
+  // Remote remounts its children on refresh. Keep announcements and the focus target outside it.
+  const { send, pending, status } = useLibraryAction();
+  const target = useRef<string | null>(null);
+  return (
+    <>
+      {status}
+      <Remote<LibraryPage> path={path}>
+        {({ collections }, refresh) => (
+          <Collections
+            collections={collections}
+            send={send}
+            pending={pending}
+            refresh={(id) => {
+              target.current = id ?? "";
+              refresh();
+            }}
+            restoreFocus={(element) => {
+              if (!element || target.current === null) return;
+              const id = target.current;
+              target.current = null;
+              if (document.activeElement !== document.body) return;
+              const summary = id
+                ? element.querySelector<HTMLElement>(
+                    `summary[data-collection="${CSS.escape(id)}"]`,
+                  )
+                : null;
+              (summary ?? element.querySelector("input"))?.focus();
+            }}
+          />
+        )}
+      </Remote>
+    </>
   );
 }
 
 function Collections({
   collections,
   refresh,
+  send,
+  pending,
+  restoreFocus,
 }: {
   collections: Collection[];
-  refresh: () => void;
+  refresh: (id?: string) => void;
+  send: ReturnType<typeof useLibraryAction>["send"];
+  pending: boolean;
+  restoreFocus: (element: HTMLFieldSetElement | null) => void;
 }) {
-  const { send, pending, status } = useLibraryAction();
   return (
-    <fieldset disabled={pending} className="min-w-0 space-y-5">
+    <fieldset
+      ref={restoreFocus}
+      disabled={pending}
+      className="min-w-0 space-y-5"
+    >
       <form
         className="flex max-w-lg gap-2"
         onSubmit={(e) => {
@@ -100,7 +146,7 @@ function Collections({
             "/collections",
             "POST",
             { name: new FormData(e.currentTarget).get("name") },
-            refresh,
+            () => refresh(),
           );
         }}
       >
@@ -114,7 +160,6 @@ function Collections({
         />
         <Button>Create</Button>
       </form>
-      {status}
       {!collections.length && (
         <p>
           No collections yet. Create one above, then add titles from Discover.
@@ -135,29 +180,34 @@ function Collections({
               </Link>
             </h2>
             <details className="mt-4">
-              <summary className="min-h-11 cursor-pointer py-2 font-bold">
-                Manage
+              <summary
+                data-collection={id}
+                className="min-h-11 cursor-pointer py-2 font-bold"
+              >
+                Manage<span className="sr-only"> {name}</span>
               </summary>
               <form
-                className="space-y-3"
+                className="mt-2 space-y-3"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void send(
                     "/collections",
                     "PATCH",
                     { id, name: new FormData(e.currentTarget).get("name") },
-                    refresh,
+                    () => refresh(id),
                   );
                 }}
               >
                 <Input
                   name="name"
-                  aria-label="New name"
+                  aria-label={`New name for ${name}`}
                   defaultValue={name}
                   maxLength={80}
                   required
                 />
-                <Button size="sm">Rename</Button>
+                <Button size="sm">
+                  Rename<span className="sr-only"> {name}</span>
+                </Button>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -168,10 +218,12 @@ function Collections({
                         "Delete this collection? Your ratings and diary will stay.",
                       )
                     )
-                      void send("/collections", "DELETE", { id }, refresh);
+                      void send("/collections", "DELETE", { id }, () =>
+                        refresh(),
+                      );
                   }}
                 >
-                  Delete
+                  Delete<span className="sr-only"> {name}</span>
                 </Button>
               </form>
             </details>

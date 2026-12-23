@@ -63,7 +63,10 @@ export function Catalogue(props: Query) {
         </form>
       </div>
       <div className="my-7 flex flex-wrap items-center justify-between gap-3 border-y border-foreground/30 py-3">
-        <nav aria-label="Catalogue type" className="flex flex-wrap gap-1">
+        <nav
+          aria-label="Catalogue type"
+          className="grid w-full grid-cols-2 gap-2 min-[405px]:flex min-[405px]:w-auto min-[405px]:flex-wrap min-[405px]:gap-1"
+        >
           {Object.keys(labels).map((k) => (
             <Link
               key={k}

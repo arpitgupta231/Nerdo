@@ -11,11 +11,16 @@ export default async function Spotify({
   const key = enabled ? await session().catch(() => undefined) : undefined;
   const active = key && connected(key);
   return (
-    <main className="mx-auto max-w-xl space-y-6 px-5 py-12">
+    <section
+      aria-labelledby="spotify-heading"
+      className="mx-auto w-full max-w-xl space-y-6"
+    >
       <p className="text-sm font-bold uppercase tracking-widest">
         Spotify · Private preview
       </p>
-      <h1 className="text-4xl font-bold">Recently played</h1>
+      <h1 id="spotify-heading" className="text-4xl font-bold">
+        Recently played
+      </h1>
       <p>
         See your last 10 plays on demand. Nerdo keeps no listening history and
         leaves your Taste profile unchanged.
@@ -52,6 +57,6 @@ export default async function Spotify({
           </p>
         </>
       )}
-    </main>
+    </section>
   );
 }
