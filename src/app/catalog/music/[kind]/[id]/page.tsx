@@ -39,12 +39,6 @@ export default async function Page({ params, searchParams }: Props) {
         Back to Discover
       </Link>
       <MusicDetailPage kind={kind} id={key.data} />
-      <Link
-        className="inline-flex min-h-11 items-center font-bold underline"
-        href={"/feed?kind=" + segment + "&id=" + key.data}
-      >
-        Write a post
-      </Link>
     </article>
   );
 }

@@ -22,13 +22,20 @@ export function Poster({ title }: { title: Title }) {
   );
 }
 
-export function Meta({ title }: { title: Title }) {
+export function Meta({
+  title,
+  labelAverage = false,
+}: {
+  title: Title;
+  labelAverage?: boolean;
+}) {
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-muted-foreground">
       {title.kind === "tv" ? "TV" : "Movie"}
       {title.date && " · " + title.date.slice(0, 4)}
       {title.average !== null && (
         <span className="inline-flex items-center gap-1" title="Nerdo average">
+          {labelAverage && "Nerdo average"}
           <Star size={15} className="fill-primary" aria-label="Nerdo rating" />
           {title.average.toFixed(1)}
         </span>
@@ -77,4 +84,4 @@ export function Pager({
   );
 }
 export const pill =
-  "inline-flex items-center justify-center rounded-full px-4 min-h-11 font-bold text-sm border-2 border-transparent hover:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:text-background";
+  "inline-flex items-center justify-center rounded-full px-4 min-h-11 font-bold text-sm border-2 border-foreground/25 hover:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:text-background";

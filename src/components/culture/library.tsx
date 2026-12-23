@@ -51,7 +51,7 @@ export function Library({
       </div>
       <nav
         aria-label="My library"
-        className="my-6 flex flex-wrap gap-1 border-y border-foreground/30 py-3"
+        className="my-6 grid grid-cols-2 gap-1 min-[375px]:grid-cols-3 sm:flex sm:flex-wrap border-y border-foreground/30 py-3"
       >
         {views.map((v) => (
           <Link
@@ -211,6 +211,7 @@ function Collections({
                 <Button
                   size="sm"
                   variant="ghost"
+                  className="text-destructive underline underline-offset-4"
                   type="button"
                   onClick={() => {
                     if (
@@ -297,7 +298,7 @@ function Shelf({
                     {title.title}
                   </Link>
                 </h2>
-                <Meta title={title} />
+                <Meta title={title} labelAverage />
                 {rating !== null && (
                   <p className="font-bold">My rating · {rating} / 5</p>
                 )}

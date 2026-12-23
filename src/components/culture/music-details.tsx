@@ -1,4 +1,5 @@
 ﻿"use client";
+import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { Remote } from "./remote";
@@ -65,7 +66,23 @@ export function MusicDetailPage({ kind, id }: { kind: MusicKind; id: string }) {
         </div>
       }
     >
-      {({ item }, retry) => <MusicDetails item={item} retry={retry} />}
+      {({ item }, retry) => (
+        <>
+          <MusicDetails item={item} retry={retry} />
+          <Link
+            prefetch={false}
+            className="inline-flex min-h-11 items-center font-bold underline"
+            href={
+              "/feed?kind=" +
+              (kind === "artist" ? "artist" : "album") +
+              "&id=" +
+              item.id
+            }
+          >
+            Write a post
+          </Link>
+        </>
+      )}
     </Remote>
   );
 }

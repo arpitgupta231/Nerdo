@@ -79,7 +79,7 @@ export function Catalogue(props: Query) {
           ))}
         </nav>
         {music ? (
-          <span className="text-sm font-bold">MusicBrainz</span>
+          <span className="text-sm font-bold">Source ? MusicBrainz</span>
         ) : (
           <nav aria-label="Discover" className="flex flex-wrap gap-4">
             {["trending", "popular", "upcoming"].map((s) => (

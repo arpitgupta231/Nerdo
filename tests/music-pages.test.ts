@@ -52,6 +52,7 @@ it.each([
     );
     expect(page).toContain('href="/catalog?kind=' + kind + '&amp;q=a+%26+b"');
     expect(page).toContain("<h1");
+    expect(page).toContain("/feed?kind=" + segment + "&amp;id=" + id);
     expect(page).toContain(
       segment === "album"
         ? "Representative edition"

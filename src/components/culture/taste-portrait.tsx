@@ -188,7 +188,7 @@ export function TastePortrait({
             />
           </div>
           <details className="rounded-2xl border-2 p-4">
-            <summary className="cursor-pointer font-bold">
+            <summary className="-my-2 min-h-11 cursor-pointer py-2 font-bold">
               How Nerdo reads your library
             </summary>
             <p className="mt-2 max-w-prose text-sm">
@@ -205,7 +205,7 @@ export function TastePortrait({
           </details>
           <nav
             aria-label="Explore your library"
-            className="flex flex-wrap gap-x-6 gap-y-2 border-t-2 pt-4 text-sm font-bold"
+            className="flex flex-wrap gap-x-6 gap-y-1 border-t-2 pt-2 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center text-sm font-bold"
           >
             <Link
               className="underline underline-offset-4"
