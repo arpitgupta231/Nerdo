@@ -301,7 +301,7 @@ it("limits split phrases to compact words and keeps artist searches literal", as
   }
   await api.search("artist", "moonlight", 10);
   expect(queries[0]).toContain('releasegroup:"moon light"');
-  expect(queries[1].split(" OR ")).toHaveLength(12);
+  expect(queries[1].split(" OR ")).toHaveLength(14);
   expect(queries[2]).toBe(String.raw`releasegroup:"a\" OR *:*"`);
   expect(queries[3]).not.toContain(" OR ");
   expect(queries[4]).toBe('artist:"moonlight"');
@@ -332,3 +332,34 @@ it("paces artist details after search and extracts only supported location metad
   });
   expect(f).toHaveBeenCalledTimes(2);
 });
+
+it.each([
+  ["inrainbows", "In Rainbows"],
+  ["Blonde", "Blonde"],
+  ["The Wall", "The Wall"],
+])(
+  "finds %s beyond the first provider page without additional calls",
+  async (q, title) => {
+    const rows = Array.from({ length: 43 }, (_, i) => ({
+      id: "a74b1b7f-71a5-4011-9441-" + String(i).padStart(12, "0"),
+      title: i === 42 ? title : title + " extra",
+      "primary-type": "Album",
+    }));
+    const fetcher = vi.fn(async (url: URL | RequestInfo) => {
+      const params = new URL(String(url)).searchParams;
+      expect(params.get("query")?.toLowerCase()).toContain(
+        'releasegroup:"' + title.toLowerCase() + '"',
+      );
+      return Response.json({
+        "release-groups": rows.slice(0, Number(params.get("limit"))),
+      });
+    });
+    const items = await createMusicBrainz(fetcher).search(
+      "release-group",
+      q,
+      1,
+    );
+    expect(items.map((item) => item.name)).toEqual([title]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  },
+);

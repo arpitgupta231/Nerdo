@@ -73,6 +73,7 @@ function normalize(kind: MusicKind, data: unknown, detail = false): MusicItem {
   };
 }
 
+const groupCandidateLimit = 100;
 const compactWord = /^[a-zA-Z]{6,16}$/;
 const releaseCount = z.object({ count: z.number().int().nonnegative() });
 
@@ -82,7 +83,7 @@ function searchQuery(kind: MusicKind, q: string) {
   if (kind === "artist") return "artist:" + phrase;
   const terms = ["releasegroup:" + phrase];
   if (compactWord.test(q)) {
-    for (let i = 3; i <= q.length - 3; i++) {
+    for (let i = 2; i <= q.length - 2; i++) {
       terms.push('releasegroup:"' + q.slice(0, i) + " " + q.slice(i) + '"');
     }
   }
@@ -223,7 +224,7 @@ export function createMusicBrainz(
         .object({
           [kind === "artist" ? "artists" : "release-groups"]: z
             .array(z.unknown())
-            .max(20),
+            .max(kind === "artist" ? 20 : groupCandidateLimit),
         })
         .parse(payload);
       const rows = Object.values(batch)[0];
@@ -286,7 +287,7 @@ export function createMusicBrainz(
       url.search = new URLSearchParams({
         fmt: "json",
         query: searchQuery(kind, q),
-        limit: String(kind === "artist" ? limit : 20),
+        limit: String(kind === "artist" ? limit : groupCandidateLimit),
       }).toString();
       return read(url, kind, undefined, q).then((items) =>
         items.slice(0, limit),
