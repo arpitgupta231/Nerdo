@@ -139,7 +139,7 @@ function Collections({
       className="min-w-0 space-y-5"
     >
       <form
-        className="flex max-w-lg gap-2"
+        className="flex max-w-lg flex-col gap-2 min-[390px]:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
           void send(

@@ -38,3 +38,16 @@ Chrome 159 via Playwright exercised the isolated Next.js development copy at 320
 The fixture used an isolated component page and intercepted requests with in-memory data. No accounts, hosted writes or Spotify authorization were involved. New Playwright screenshots are in `%TEMP%\nerdo-fixed-7e8a542a-57cf-40af-9be5-cf62726fc59f\png` as `discover-320.png`, `collections-375-fixture.png` and `spotify-disabled-375.png`. The Collections screenshot includes the working copy’s independent card styling.
 
 The browser checks also passed with the selectively staged Library file, excluding unrelated card styles. Formatting, lint, typecheck and the production build passed. Vitest passed 87 tests and skipped two opt-in live tests. Docker was unavailable for Supabase integration checks.
+
+## Final visual review
+
+Astra reviewed 16 fresh Chrome 159 / Playwright PNGs, then recaptured the eight affected views after **one repair cycle**. The 320px collection prompt clipped, so the form stacks below 390px. Expanded music details now start 12px below the focused row. The second inspection found no remaining clipping, horizontal overflow or focus collisions. Text hierarchy and spacing held across the matrix.
+
+| View             | 320 × 720    | 390 × 844   | 768 × 1024  | 1440 × 900    |
+| ---------------- | ------------ | ----------- | ----------- | ------------- |
+| Discover         | 2 × 2        | 2 × 2       | One row     | One row       |
+| Collections      | Stacked form | Inline form | Two columns | Three columns |
+| Taste            | Stacked      | Stacked     | Two columns | Two columns   |
+| Spotify disabled | Clear        | Clear       | Clear       | Clear         |
+
+Visual sign-off covers these Chrome captures only. Skydive sign-off was unavailable. Discover used fixture results, Collections and Taste used synthetic previews, and Spotify stayed disabled. No signed-in or live provider checks were repeated.

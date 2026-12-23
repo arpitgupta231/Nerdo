@@ -70,7 +70,7 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
                       }
                     >
                       {({ item: d }) => (
-                        <div className="space-y-2 pb-5 pl-13 wrap-anywhere">
+                        <div className="space-y-2 pt-3 pb-5 pl-13 wrap-anywhere">
                           <p>
                             {[
                               d.artistCredit,
