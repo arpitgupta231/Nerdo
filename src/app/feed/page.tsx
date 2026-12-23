@@ -1,0 +1,36 @@
+import { notFound, redirect } from "next/navigation";
+import { via } from "@/lib/return-route";
+import { getViewer } from "@/modules/viewer";
+import { readFeed } from "@/modules/feed";
+import { attachment, feedQuery } from "@/modules/feed-contract";
+import { MemberFeed } from "@/components/feed";
+export const metadata = { title: "Member feed" };
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[]>>;
+}) {
+  const { kind, id, ...filters } = await searchParams;
+  const att = attachment.safeParse({ kind, id });
+  const parsed = feedQuery.safeParse(filters);
+  if (
+    !parsed.success ||
+    !!parsed.data.before !== !!parsed.data.last ||
+    ((kind || id) && !att.success)
+  )
+    notFound();
+  const viewer = await getViewer();
+  const params = new URLSearchParams(parsed.data);
+  const url =
+    "/feed" + (att.success ? "?" + new URLSearchParams(att.data) : "");
+  if (!viewer) redirect(via("/login", url));
+  if (!viewer.profile) redirect(via("/onboarding", url));
+  return (
+    <MemberFeed
+      data={await readFeed(viewer.id, params)}
+      handle={viewer.profile.username}
+      query={parsed.data}
+      attachment={att.data}
+    />
+  );
+}

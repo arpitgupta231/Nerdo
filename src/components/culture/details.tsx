@@ -58,6 +58,12 @@ function DetailsBody({ title }: { title: Title }) {
               <h1 className="text-4xl wrap-anywhere sm:text-6xl">
                 {title.title}
               </h1>
+              <Link
+                className="inline-flex min-h-11 items-center font-bold underline"
+                href={"/feed?kind=title&id=" + id}
+              >
+                Write a post
+              </Link>
               <p className="font-semibold text-muted-foreground">
                 {title.genres.join(" · ")}
               </p>

@@ -74,9 +74,10 @@ function Links() {
     <>
       <nav
         aria-label="Explore"
-        className="order-last flex w-full justify-center gap-6 pt-3 sm:order-none sm:w-auto sm:pt-0"
+        className="order-last flex w-full justify-center gap-3 pt-3 sm:gap-5 sm:order-none sm:w-auto sm:pt-0"
       >
         {link("/catalog", "Discover")}
+        {link("/feed", "Feed")}
         {link("/library", "Library")}
         {link("/taste", "Taste")}
       </nav>

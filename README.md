@@ -1,6 +1,6 @@
 # Nerdo
 
-A culture-driven social network in development. Phase 2 adds movies, TV and private cultural profiles.
+A culture-driven social network in development. Phase 3 adds an opt-in [member feed](docs/expression.md) for local testing.
 
 ## Local setup
 

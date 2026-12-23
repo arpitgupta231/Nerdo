@@ -31,5 +31,6 @@ export const config = {
     "/profile/:path*",
     "/library/:path*",
     "/taste",
+    "/feed",
   ],
 };

@@ -7,17 +7,23 @@ export function destination(value: unknown) {
   )
     return;
   const path = value.split("?")[0];
-  if (!/^\/(catalog(\/[0-9a-f-]{36})?|library|taste|profile\/edit)$/.test(path))
+  if (
+    !/^\/(catalog(\/[0-9a-f-]{36})?|feed|library|taste|profile\/edit)$/.test(
+      path,
+    )
+  )
     return;
   const query = new URLSearchParams(value.slice(path.length + 1));
   const allowed =
-    path === "/catalog"
-      ? ["kind", "section", "q", "page"]
-      : path === "/library"
-        ? ["view", "collectionId", "page"]
-        : path.startsWith("/catalog/")
-          ? ["from"]
-          : [];
+    path === "/feed"
+      ? ["kind", "id"]
+      : path === "/catalog"
+        ? ["kind", "section", "q", "page"]
+        : path === "/library"
+          ? ["view", "collectionId", "page"]
+          : path.startsWith("/catalog/")
+            ? ["from"]
+            : [];
   for (const key of query.keys())
     if (!allowed.includes(key) || query.getAll(key).length !== 1) return;
   return path + (query.size ? "?" + query : "");
