@@ -1,0 +1,96 @@
+import { z } from "zod";
+const id = z.uuid();
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine((value) => !value.includes("\0"));
+export const audience = z.enum(["private", "mutuals", "members"]);
+export const attachment = z.strictObject({
+  kind: z.enum(["title", "album", "artist"]),
+  id,
+});
+export const feedQuery = z.strictObject({
+  q: z
+    .string()
+    .regex(/^[a-z0-9_]{1,24}$/)
+    .optional(),
+  member: id.optional(),
+  following: z.literal("yes").optional(),
+  before: z.iso.datetime().optional(),
+  last: id.optional(),
+});
+export const command = z.union([
+  z.strictObject({ action: z.enum(["join", "leave"]) }),
+  z.strictObject({
+    action: z.enum([
+      "follow",
+      "unfollow",
+      "block",
+      "unblock",
+      "heart",
+      "unheart",
+      "delete",
+      "removeComment",
+    ]),
+    id,
+  }),
+  z.strictObject({
+    action: z.literal("post"),
+    body: text(1500),
+    audience,
+    attachment: attachment.optional(),
+  }),
+  z.strictObject({ action: z.literal("audience"), id, audience }),
+  z.strictObject({ action: z.literal("comment"), id, body: text(500) }),
+  z.strictObject({
+    action: z.enum(["report", "reportComment"]),
+    id,
+    reason: text(300),
+  }),
+  z.strictObject({
+    action: z.literal("review"),
+    id,
+    decision: z.enum(["hide", "dismiss"]),
+  }),
+]);
+const person = z.object({
+  id,
+  handle: z.string(),
+  following: z.boolean(),
+  mutual: z.boolean(),
+});
+const entry = z.object({
+  id,
+  author: id,
+  handle: z.string(),
+  body: z.string(),
+});
+export const feedData = z.object({
+  me: id,
+  joined: z.boolean(),
+  staff: z.boolean(),
+  people: z.array(person),
+  blocks: z.array(id),
+  reports: z.array(z.object({ id, reason: z.string(), excerpt: z.string() })),
+  posts: z.array(
+    entry.extend({
+      created: z.string(),
+      audience,
+      hearts: z.number(),
+      liked: z.boolean(),
+      title: z.string().nullable(),
+      title_id: id.nullable(),
+      music_id: id.nullable(),
+      music_kind: z.enum(["album", "artist"]).nullable(),
+      comments: z.array(entry),
+      commentCount: z.number(),
+    }),
+  ),
+  more: z.boolean(),
+});
+export type Feed = z.infer<typeof feedData>;
+export type Command = z.infer<typeof command>;
+export type Query = z.infer<typeof feedQuery>;

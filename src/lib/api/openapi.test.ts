@@ -10,6 +10,7 @@ it("validates the published OpenAPI contract", async () => {
     "/auth/signup",
     "/catalog",
     "/catalog/{id}",
+    "/feed",
     "/library",
     "/library/collections",
     "/library/diary",
