@@ -61,7 +61,7 @@ function normalize(kind: MusicKind, data: unknown): MusicItem {
   };
 }
 
-// A single prototype server process shares one upstream budget. No retries or unbounded queue.
+// A single prototype server process shares one upstream budget. Retries hold the same active slot.
 export function createMusicBrainz(
   fetcher: typeof fetch = (...args) => fetch(...args),
   now = () => performance.now(),
@@ -70,23 +70,43 @@ export function createMusicBrainz(
   const cache = new Map<string, { until: number; items: MusicItem[] }>();
   const active = new Map<string, Promise<MusicItem[]>>();
 
-  async function load(url: URL, kind: MusicKind, lookup?: string) {
+  async function load(
+    url: URL,
+    kind: MusicKind,
+    lookup?: string,
+    retry = true,
+  ): Promise<MusicItem[]> {
+    async function retryOnce(delay = 1100) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      nextStart = now() + 1000;
+      return load(url, kind, lookup, false);
+    }
     let response: Response;
     try {
       response = await fetcher(url, {
-        cache: "no-store",
+        cache: "default",
         redirect: "error",
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(12000),
         headers: {
           Accept: "application/json",
           "User-Agent": "Nerdo/0.1.0 (https://github.com/arpitgupta231/Nerdo)",
         },
       });
     } catch {
+      if (retry) return retryOnce();
       throw new MusicBrainzError("unavailable");
     }
     if (!response.ok) {
       await response.body?.cancel().catch(() => {});
+      if (
+        retry &&
+        [502, 504].includes(response.status) &&
+        !response.headers.has("retry-after")
+      )
+        return retryOnce();
+      const wait = response.headers.get("retry-after");
+      if (retry && response.status === 503 && wait && /^[1-5]$/.test(wait))
+        return retryOnce(Number(wait) * 1000 + 200);
       if (lookup && response.status === 404)
         throw new MusicBrainzError("missing");
       throw new MusicBrainzError(
@@ -157,7 +177,11 @@ export function createMusicBrainz(
       // Plain text: do not expose the provider's query language.
       url.search = new URLSearchParams({
         fmt: "json",
-        query: '"' + q.replace(/["\\]/g, "\\$&") + '"',
+        query:
+          (kind === "artist" ? "artist" : "releasegroup") +
+          ':"' +
+          q.replace(/["\\]/g, "\\$&") +
+          '"',
         limit: String(limit),
       }).toString();
       return read(url, kind);

@@ -80,3 +80,23 @@ it.each([
     ),
   ).rejects.toMatchObject({ reason, message: reason });
 });
+it("holds the aggregate slot through one gateway retry", async () => {
+  vi.useFakeTimers();
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 504 }))
+    .mockResolvedValueOnce(Response.json({ artists: [] }));
+  const api = createMusicBrainz(f);
+  const result = api.search("artist", "Radiohead", 10);
+  await vi.advanceTimersByTimeAsync(1050);
+  expect(f).toHaveBeenCalledTimes(1);
+  await expect(api.lookup("artist", id)).rejects.toMatchObject({
+    reason: "busy",
+  });
+  await vi.advanceTimersByTimeAsync(50);
+  expect(await result).toEqual([]);
+  expect(f).toHaveBeenCalledTimes(2);
+  await expect(api.lookup("artist", id)).rejects.toMatchObject({
+    reason: "busy",
+  });
+});
