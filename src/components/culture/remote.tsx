@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { via } from "@/lib/return-route";
 import Link from "next/link";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 class RequestError extends Error {
@@ -36,10 +37,12 @@ const message = (error: unknown) =>
 export function Remote<T>({
   path,
   missing,
+  loading,
   children,
 }: {
   path: string;
   missing?: ReactNode;
+  loading?: ReactNode;
   children: (value: T, refresh: () => void) => ReactNode;
 }) {
   const [retry, setRetry] = useState(0);
@@ -48,6 +51,7 @@ export function Remote<T>({
       key={path + ":" + retry}
       path={path}
       missing={missing}
+      loading={loading}
       refresh={() => setRetry((n) => n + 1)}
     >
       {children}
@@ -58,11 +62,13 @@ export function Remote<T>({
 function Load<T>({
   path,
   missing,
+  loading,
   refresh,
   children,
 }: {
   path: string;
   missing?: ReactNode;
+  loading?: ReactNode;
   refresh: () => void;
   children: (value: T, refresh: () => void) => ReactNode;
 }) {
@@ -78,9 +84,11 @@ function Load<T>({
   }, [path]);
   if (!result)
     return (
-      <p role="status" className="py-10 text-center font-bold">
-        Loading…
-      </p>
+      loading ?? (
+        <p role="status" className="py-10 text-center font-bold">
+          Loading…
+        </p>
+      )
     );
   if ("data" in result) return children(result.data, refresh);
   const error = result.error;
@@ -108,9 +116,14 @@ function Load<T>({
     );
   }
   return (
-    <div className="space-y-4 py-8">
-      <p role="alert">{message(error)}</p>
-      <Button onClick={refresh}>Try again</Button>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-destructive py-2 pl-4">
+      <p role="alert" className="max-w-prose wrap-anywhere font-semibold">
+        {message(error)}
+      </p>
+      <Button variant="outline" size="sm" onClick={refresh}>
+        <RefreshCw aria-hidden />
+        Try again
+      </Button>
     </div>
   );
 }

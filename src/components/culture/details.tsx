@@ -11,14 +11,30 @@ import { Personal } from "./personal";
 
 export function TitleDetails({ id, back }: { id: string; back: string }) {
   return (
-    <article className="space-y-6">
+    <article className="mb-auto w-full space-y-6">
       <Link
         href={back}
-        className="inline-flex min-h-11 items-center gap-2 font-bold hover:underline"
+        className="inline-flex min-h-11 items-center gap-2 font-bold underline-offset-4 hover:underline"
       >
-        <ArrowLeft aria-hidden size={18} /> Discover
+        <ArrowLeft aria-hidden size={18} />{" "}
+        {new URLSearchParams(back.split("?")[1]).get("q")
+          ? "Back to results"
+          : "Back to Discover"}
       </Link>
-      <Remote<Title> path={"catalog/" + id}>
+      <Remote<Title>
+        loading={
+          <p role="status" className="py-8 font-bold">
+            Loading title details…
+          </p>
+        }
+        missing={
+          <section className="space-y-3">
+            <h1 className="text-4xl">Title not found</h1>
+            <p>Go back to Discover to look for another title.</p>
+          </section>
+        }
+        path={"catalog/" + id}
+      >
         {(title) => <DetailsBody title={title} />}
       </Remote>
     </article>
@@ -58,13 +74,7 @@ function DetailsBody({ title }: { title: Title }) {
               <h1 className="text-4xl wrap-anywhere sm:text-6xl">
                 {title.title}
               </h1>
-              <Link
-                prefetch={false}
-                className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
-                href={"/feed?kind=title&id=" + id}
-              >
-                Write a post
-              </Link>
+
               <p className="font-semibold text-muted-foreground">
                 {title.genres.join(" · ")}
               </p>
@@ -81,8 +91,23 @@ function DetailsBody({ title }: { title: Title }) {
                     " Nerdo " +
                     (aggregate.ratingCount === 1 ? "rating" : "ratings")}
               </p>
+              <Link
+                prefetch={false}
+                className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+                href={"/feed?kind=title&id=" + id}
+              >
+                Write a post
+              </Link>
             </div>
           </div>
+          {(title.overview?.length > 160 || title.cast.length > 4) && (
+            <a
+              className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 md:hidden"
+              href="#my-library"
+            >
+              Jump to my library ↓
+            </a>
+          )}
           <p className="max-w-prose text-lg leading-relaxed">
             {title.overview || "No synopsis available."}
           </p>
@@ -99,7 +124,11 @@ function DetailsBody({ title }: { title: Title }) {
             </section>
           )}
         </div>
-        <aside className="min-w-0 rounded-3xl border-2 border-foreground bg-white px-4 py-2 shadow-[4px_4px_0_var(--foreground)] sm:px-5">
+        <aside
+          id="my-library"
+          tabIndex={-1}
+          className="min-w-0 scroll-mt-4 border-y-2 py-3"
+        >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-2xl">My library</h2>
             <Link

@@ -1,11 +1,12 @@
 "use client";
 import { MusicResults } from "./music-results";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import type { Title } from "@/modules/culture-types";
 import { Remote } from "./remote";
 import { Poster, Meta, Pager, pill } from "./title";
-import { Button } from "@/components/ui/button";
+import { accent, quietInk } from "@/components/ui/editorial-styles";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
 type Query = { kind: string; section: string; q: string; page: number };
@@ -26,12 +27,13 @@ export function Catalogue(props: Query) {
     artist: "Artists",
     "release-group": "Albums",
   };
+  const Heading = q ? "h3" : "h2";
   const prompt = "Search " + labels[kind].toLowerCase();
   const href = (change: Partial<Query>) =>
     "/catalog?" + query({ ...props, page: 1, ...change });
   return (
-    <section>
-      <div className="flex flex-wrap items-end justify-between gap-6">
+    <section className="mb-auto w-full">
+      <div className="flex flex-wrap items-end justify-between gap-4 sm:gap-6">
         <h1 className="text-6xl sm:text-7xl">
           Discover<span className="text-primary">.</span>
         </h1>
@@ -55,14 +57,18 @@ export function Catalogue(props: Query) {
             key={q}
             defaultValue={q}
             placeholder={prompt}
-            className="min-w-0 rounded-full"
+            className="min-w-0 rounded-full border border-foreground/60"
           />
-          <Button aria-label="Search" type="submit">
+          <button
+            className={cn(accent, "size-12 shrink-0 px-0")}
+            aria-label="Search"
+            type="submit"
+          >
             <Search />
-          </Button>
+          </button>
         </form>
       </div>
-      <div className="my-7 flex flex-wrap items-center justify-between gap-3 border-y border-foreground/30 py-3">
+      <div className="my-4 flex flex-wrap sm:my-7 items-center justify-between gap-3 border-y border-foreground/30 py-3">
         <nav
           aria-label="Catalogue type"
           className="grid w-full grid-cols-2 gap-2 min-[405px]:flex min-[405px]:w-auto min-[405px]:flex-wrap min-[405px]:gap-1"
@@ -85,7 +91,7 @@ export function Catalogue(props: Query) {
             {["trending", "popular", "upcoming"].map((s) => (
               <Link
                 key={s}
-                className="min-h-11 py-2 font-bold capitalize decoration-primary decoration-4 underline-offset-8 hover:underline aria-[current=page]:underline"
+                className="inline-flex min-h-11 items-center py-2 font-bold capitalize text-muted-foreground aria-[current=page]:text-foreground decoration-foreground decoration-4 underline-offset-8 hover:underline aria-[current=page]:underline"
                 href={href({ section: s, q: "" })}
                 aria-current={section === s ? "page" : undefined}
               >
@@ -95,19 +101,60 @@ export function Catalogue(props: Query) {
           </nav>
         )}
       </div>
-      {q && <h2 className="mb-6 text-3xl wrap-anywhere">Results for “{q}”</h2>}
+      {q && (
+        <div className="mb-2 flex flex-wrap sm:mb-6 items-center justify-between gap-x-4">
+          <h2 className="min-w-0 text-3xl wrap-anywhere">Results for “{q}”</h2>
+          <Link href={"/catalog?kind=" + kind} className={quietInk}>
+            <X size={16} aria-hidden />
+            Clear search
+          </Link>
+        </div>
+      )}
       {music ? (
         <MusicResults key={kind + q} kind={kind} q={q} />
       ) : (
         <Remote<{ items: Title[]; page: number; pages: number }>
+          loading={
+            <div role="status">
+              <p className="mb-4 text-sm font-semibold text-muted-foreground">
+                Loading {labels[kind].toLowerCase()}…
+              </p>
+              <div
+                aria-hidden
+                className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+              >
+                {Array.from({ length: 5 }, (_, i) => (
+                  <div
+                    key={i}
+                    className={cn(
+                      "aspect-[2/3] rounded-xl bg-foreground/10",
+                      [
+                        "",
+                        "",
+                        "hidden sm:block",
+                        "hidden md:block",
+                        "hidden lg:block",
+                      ][i],
+                    )}
+                  />
+                ))}
+              </div>
+            </div>
+          }
           path={"catalog?" + query(props)}
         >
           {({ items, page, pages }) => (
             <>
               {items.length === 0 ? (
-                <p role="status" className="py-12 text-center">
-                  No titles found. Try a different search or switch between
-                  movies and TV.
+                <p
+                  role="status"
+                  className="max-w-prose py-1 text-base sm:py-4 sm:text-lg text-muted-foreground"
+                >
+                  {page > 1 && page > pages
+                    ? "There are no more titles on this page."
+                    : q
+                      ? "No titles found. Try another spelling or switch between movies and TV."
+                      : "No titles here yet. Try another section above."}
                 </p>
               ) : (
                 <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
@@ -120,12 +167,12 @@ export function Catalogue(props: Query) {
                           "?from=" +
                           encodeURIComponent("/catalog?" + query(props))
                         }
-                        className="block transition-transform hover:-translate-y-1"
+                        className="group block rounded-xl"
                       >
                         <Poster title={title} />
-                        <h3 className="mt-4 font-display text-lg leading-tight font-bold tracking-tight wrap-anywhere">
+                        <Heading className="mt-4 font-display text-lg leading-tight font-bold tracking-tight wrap-anywhere underline-offset-4 group-hover:underline">
                           {title.title}
-                        </h3>
+                        </Heading>
                         <Meta title={title} />
                       </Link>
                     </li>

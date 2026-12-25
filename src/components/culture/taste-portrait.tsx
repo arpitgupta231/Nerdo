@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { accent } from "@/components/ui/editorial-styles";
+import { ArrowUpRight } from "lucide-react";
 import type { buildTastePortrait, TasteInsight } from "@/modules/taste";
 
 type Portrait = ReturnType<typeof buildTastePortrait>;
@@ -44,7 +45,7 @@ function Connections({
   empty: string;
 }) {
   return (
-    <section className="min-w-0 rounded-3xl border-2 bg-white p-5 shadow-[4px_4px_0_var(--foreground)] sm:p-6">
+    <section className="min-w-0 border-t-2 pt-5">
       <h2 className="mb-5 text-3xl">{heading}</h2>
       {items.length ? (
         <ul className="divide-y-2">
@@ -149,7 +150,7 @@ export function TastePortrait({
 }) {
   const { titleCount, genres, directors } = portrait;
   return (
-    <article className="mx-auto w-full max-w-4xl space-y-7">
+    <article className="mx-auto mb-auto w-full max-w-4xl space-y-7">
       <header className="space-y-3">
         <p className="font-bold wrap-anywhere">@{username} · Only you</p>
         <h1 className="text-5xl sm:text-7xl">
@@ -162,16 +163,16 @@ export function TastePortrait({
         )}
       </header>
       {titleCount === 0 ? (
-        <section className="space-y-4 rounded-3xl border-2 bg-white p-6">
+        <section className="space-y-4 border-t-2 pt-6">
           <h2 className="text-3xl">What did you watch last?</h2>
           <p className="max-w-prose">
             Rate it, favourite it, or log a viewing. As your library grows,
             you’ll see which genres and directors keep turning up, and which
             titles connect them.
           </p>
-          <Button asChild>
-            <Link href="/catalog">Find a title</Link>
-          </Button>
+          <Link className={accent} href="/catalog">
+            Find a title <ArrowUpRight aria-hidden size={18} />
+          </Link>
         </section>
       ) : (
         <>
@@ -187,7 +188,7 @@ export function TastePortrait({
               empty="No director pattern to show yet. A title needs a director credit and a positive signal from your library to appear here."
             />
           </div>
-          <details className="rounded-2xl border-2 p-4">
+          <details className="border-t border-foreground/30 py-3">
             <summary className="-my-2 min-h-11 cursor-pointer py-2 font-bold">
               How Nerdo reads your library
             </summary>
@@ -205,7 +206,7 @@ export function TastePortrait({
           </details>
           <nav
             aria-label="Explore your library"
-            className="flex flex-wrap gap-x-6 gap-y-1 border-t-2 pt-2 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center text-sm font-bold"
+            className="flex flex-wrap gap-x-6 gap-y-1 border-t border-foreground/30 pt-2 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center text-sm font-bold"
           >
             <Link
               className="underline underline-offset-4"

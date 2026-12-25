@@ -33,4 +33,19 @@ it("announces a completed empty movie search", () => {
     }),
   );
   expect(html).toMatch(/role="status"[^>]*>No titles found/);
+  expect(html).toContain('href="/catalog?kind=movie"');
+  expect(html).toContain("Clear search");
+});
+
+it("keeps a TV browse page distinct from an empty search", () => {
+  const html = renderToStaticMarkup(
+    createElement(Catalogue, {
+      kind: "tv",
+      section: "popular",
+      page: 1,
+      q: "",
+    }),
+  );
+  expect(html).toContain("No titles here yet.");
+  expect(html).not.toContain("Clear search");
 });
