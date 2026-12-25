@@ -2,7 +2,13 @@
 
 import { destination, via } from "@/lib/return-route";
 import Link from "next/link";
-import { useState, type ReactNode, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type FormEvent,
+} from "react";
 import { Button } from "@/components/ui/button";
 
 type Action = "login" | "signup" | "logout" | "save";
@@ -11,16 +17,23 @@ export function AccountForm({
   returnTo,
   action,
   label,
+  fullWidth = true,
   children,
 }: {
   returnTo?: string;
   action: Action;
   label: string;
+  fullWidth?: boolean;
   children?: ReactNode;
 }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const confirmRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (confirm) confirmRef.current?.focus();
+  }, [confirm]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,7 +86,12 @@ export function AccountForm({
 
   if (confirm)
     return (
-      <div role="status" className="space-y-5">
+      <div
+        ref={confirmRef}
+        tabIndex={-1}
+        role="status"
+        className="space-y-5 outline-none"
+      >
         <p>
           Check your inbox for a confirmation link before logging in. If you
           already have an account, log in directly.
@@ -85,8 +103,17 @@ export function AccountForm({
     );
 
   return (
-    <form className="space-y-5" onSubmit={submit} method="post">
-      {children}
+    <form
+      className={fullWidth ? "space-y-5" : "shrink-0"}
+      onSubmit={submit}
+      method="post"
+      aria-busy={pending}
+    >
+      {children && (
+        <fieldset disabled={pending} className="min-w-0 space-y-5">
+          {children}
+        </fieldset>
+      )}
       {error && (
         <p className="font-semibold text-destructive" role="alert">
           {error}
@@ -96,7 +123,7 @@ export function AccountForm({
         type="submit"
         disabled={pending}
         variant={action === "logout" ? "ghost" : "default"}
-        className="w-full"
+        className={fullWidth ? "w-full" : "-mx-3 px-3"}
       >
         {pending ? "Please wait…" : label}
       </Button>

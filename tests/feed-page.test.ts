@@ -79,3 +79,47 @@ it("marks the personal feed as current", () => {
   );
   expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>My posts/);
 });
+
+it("uses conflict-safe destructive classes, avoids outer fieldset, and keeps olderReply contract valid", () => {
+  const other = "10000000-0000-4000-8000-000000000002";
+  const reply = "10000000-0000-4000-8000-000000000003";
+  const html = renderToStaticMarkup(
+    createElement(MemberFeed, {
+      data: {
+        ...empty,
+        joined: true,
+        people: [{ id: other, handle: "mira", following: true, mutual: true }],
+        posts: [
+          {
+            author: other,
+            handle: "mira",
+            id: me,
+            created: "2026-12-24T00:00:00.000Z",
+            body: "Film note",
+            title_id: me,
+            title: null,
+            music_id: null,
+            music_kind: null,
+            audience: "members",
+            moreReplies: true,
+            comments: [
+              { id: reply, author: me, handle: "luna", body: "Reply text" },
+            ],
+            commentCount: 2,
+            hearts: 1,
+            liked: false,
+          },
+        ],
+      },
+      handle: "luna",
+      query: { olderReply: reply },
+    }),
+  );
+  expect(html).not.toMatch(/<fieldset disabled/);
+  expect(html).toContain('aria-label="Unfollow @mira"');
+  expect(html).toContain("1 like");
+  expect(html).not.toContain("1 likes");
+  expect(html).not.toContain("Album");
+  expect(html).toContain("Title");
+  expect(html).toContain('href="/feed?olderReply=' + reply + '"');
+});

@@ -1,10 +1,11 @@
 import { destination, via } from "@/lib/return-route";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Pencil } from "lucide-react";
+import { ArrowUpRight, Pencil } from "lucide-react";
 import { getViewer } from "@/modules/viewer";
 import { AccountForm } from "@/components/account-form";
-import { Button } from "@/components/ui/button";
+import { Monogram, Rule } from "@/components/ui/editorial";
+import { accent } from "@/components/ui/editorial-styles";
 
 export const metadata = { title: "My profile" };
 export default async function Profile({
@@ -18,43 +19,135 @@ export default async function Profile({
   const { profile } = viewer;
   if (!profile) redirect(via("/onboarding", target));
   if (target) redirect(target);
+
+  const cultureLinks = [
+    {
+      href: "/library",
+      title: "Library",
+      description: "Your private diary, watchlist, ratings and collections",
+    },
+    {
+      href: "/taste",
+      title: "My taste",
+      description: "Genres and directors drawn from titles in your library",
+    },
+    {
+      href: "/feed?member=" + viewer.id,
+      title: "My posts",
+      description: "Writing you’ve chosen to share on the member feed",
+    },
+  ];
+
   return (
-    <section className="mx-auto w-full max-w-md space-y-6 text-center wrap-anywhere">
-      <div
-        aria-hidden="true"
-        className="mx-auto grid size-24 -rotate-6 place-items-center rounded-full border-2 bg-[#ffcb36] font-display text-5xl font-bold shadow-[4px_4px_0_var(--foreground)]"
-      >
-        {Array.from(profile.display_name)[0]?.toUpperCase()}
-      </div>
-      <div>
-        <h1 className="text-5xl">{profile.display_name}</h1>
-        <p className="mt-2 font-semibold text-muted-foreground">
-          @{profile.username}
-        </p>
-      </div>
-      {profile.bio && (
-        <p className="text-lg whitespace-pre-wrap">{profile.bio}</p>
-      )}
-      <nav
-        className="flex flex-wrap justify-center gap-x-5 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center font-bold underline underline-offset-4"
-        aria-label="My culture"
-      >
-        <Link href="/taste">My taste</Link>
-        <Link href="/library">My diary</Link>
-        <Link href="/spotify" prefetch={false}>
-          Private Spotify
-        </Link>
+    <section className="mx-auto mb-auto w-full max-w-3xl wrap-anywhere">
+      <header className="pb-7">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-start gap-4 sm:gap-5">
+            <Monogram
+              handle={profile.display_name}
+              className="size-16 border border-foreground/15 text-3xl sm:size-20 sm:text-4xl"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+                My profile
+              </p>
+              <h1 className="mt-1 text-3xl min-[390px]:text-4xl sm:text-5xl">
+                {profile.display_name}
+              </h1>
+              <p className="mt-1.5 text-sm font-semibold text-muted-foreground sm:text-base">
+                @{profile.username}
+              </p>
+            </div>
+          </div>
+          <Link href="/profile/edit" className={accent + " w-fit shrink-0"}>
+            <Pencil size={16} aria-hidden="true" />
+            Edit profile
+          </Link>
+        </div>
+        {profile.bio && (
+          <p className="mt-5 max-w-prose text-base leading-relaxed whitespace-pre-wrap text-foreground/90 sm:text-[17px]">
+            {profile.bio}
+          </p>
+        )}
+      </header>
+
+      <Rule />
+
+      <nav aria-label="My culture" className="py-5">
+        <h2 className="mb-2 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+          Your space
+        </h2>
+        <ul className="divide-y divide-foreground/15">
+          {cultureLinks.map(({ href, title, description }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="group flex min-h-14 items-center justify-between gap-4 py-3.5 transition-colors hover:bg-foreground/[0.03]"
+              >
+                <span className="min-w-0">
+                  <span className="block font-display text-xl font-bold tracking-tight group-hover:underline group-hover:underline-offset-4">
+                    {title}
+                  </span>
+                  <span className="block text-sm text-muted-foreground">
+                    {description}
+                  </span>
+                </span>
+                <ArrowUpRight
+                  size={18}
+                  aria-hidden="true"
+                  className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
-      <Button asChild>
-        <Link href="/profile/edit">
-          <Pencil aria-hidden="true" />
-          Edit profile
-        </Link>
-      </Button>
-      <div className="border-t border-foreground/25 pt-5 text-muted-foreground">
-        <p className="text-sm">{viewer.email}</p>
-        <AccountForm action="logout" label="Log out" />
-      </div>
+
+      <Rule />
+
+      <section aria-labelledby="account-heading" className="py-5">
+        <h2
+          id="account-heading"
+          className="mb-3 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase"
+        >
+          Account
+        </h2>
+        <div className="divide-y divide-foreground/15">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-muted-foreground">
+                Signed in as
+              </p>
+              <p className="font-semibold">{viewer.email}</p>
+            </div>
+            <AccountForm action="logout" label="Log out" fullWidth={false} />
+          </div>
+          <Link
+            href="/spotify"
+            prefetch={false}
+            className="group flex min-h-14 items-center justify-between gap-4 py-3.5 transition-colors hover:bg-foreground/[0.03]"
+          >
+            <span className="min-w-0">
+              <span className="flex flex-wrap items-baseline gap-x-2">
+                <span className="font-display text-lg font-bold tracking-tight group-hover:underline group-hover:underline-offset-4">
+                  Private Spotify
+                </span>
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Local preview
+                </span>
+              </span>
+              <span className="block text-sm text-muted-foreground">
+                Recently played on demand — not stored or added to Taste
+              </span>
+            </span>
+            <ArrowUpRight
+              size={18}
+              aria-hidden="true"
+              className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+            />
+          </Link>
+        </div>
+      </section>
     </section>
   );
 }

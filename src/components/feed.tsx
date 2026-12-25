@@ -23,7 +23,10 @@ import {
   Rule,
   Sheet,
   quiet,
+  quietInk,
+  quietDanger,
   accent,
+  danger,
   paperField,
 } from "./ui/editorial";
 import type { Feed, Command, Query, attachment } from "@/modules/feed-contract";
@@ -64,8 +67,8 @@ export function Audience({
   return (
     <label
       className={
-        quiet +
-        " relative text-foreground focus-within:outline-2 focus-within:outline-offset-2"
+        quietInk +
+        " relative has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-[#2252ae] has-[:focus-visible]:outline-offset-4"
       }
     >
       {value === "private" ? (
@@ -95,24 +98,34 @@ function Reference({ post: p }: { post: Post }) {
   const id = p.title_id ?? p.music_id;
   if (!id) return null;
   const Icon = p.music_kind ? Disc3 : Clapperboard;
+  const fallback =
+    p.music_kind === "artist"
+      ? "Artist"
+      : p.music_kind === "album"
+        ? "Album"
+        : "Title";
   return (
     <Link
       href={catalog(p.music_kind ?? "title", id)}
       prefetch={false}
-      className="group mt-1 mb-2 inline-flex max-w-full items-center gap-2.5 font-display text-xl font-bold tracking-tight sm:text-2xl"
+      className="group mt-1 mb-2 inline-flex max-w-full items-start gap-2.5 py-1.5 font-display text-xl leading-snug font-bold tracking-tight sm:text-2xl"
     >
       <span
         className={
-          "grid size-8 shrink-0 place-items-center rounded-md " +
+          "mt-0.5 grid size-8 shrink-0 place-items-center rounded-md " +
           (p.music_kind ? "bg-[#c8dcd5]" : "bg-[#ffda91]")
         }
       >
         <Icon size={18} />
       </span>
-      <span className="group-hover:underline">
-        {p.title ?? (p.music_kind === "artist" ? "Artist" : "Album")}
+      <span className="min-w-0 group-hover:underline">
+        {p.title ?? fallback}
+        <ArrowUpRight
+          aria-hidden="true"
+          className="ml-1 inline-block align-[-0.12em] text-muted-foreground"
+          size={17}
+        />
       </span>
-      <ArrowUpRight className="shrink-0 text-muted-foreground" size={17} />
     </Link>
   );
 }
@@ -126,13 +139,24 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
   const [draft, setDraft] = useState("");
   const [audience, setAudience] = useState<Post["audience"]>("private");
   const focus = useRef<HTMLElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
   const last = data.posts.at(-1);
   const profile = query.member ? data.people[0] : null;
-  function open(title: string, id?: string, audience?: Post["audience"]) {
-    if (!panel)
-      focus.current = document.activeElement?.closest("[role=menu]")
-        ? focus.current
-        : (document.activeElement as HTMLElement);
+  function open(
+    title: string,
+    id?: string,
+    audience?: Post["audience"],
+    trigger?: HTMLElement | null,
+  ) {
+    if (!panel) {
+      const candidate =
+        trigger ??
+        (document.activeElement?.closest("[role=menu]")
+          ? focus.current
+          : (document.activeElement as HTMLElement | null));
+      focus.current =
+        candidate && candidate !== document.body ? candidate : null;
+    }
     setError("");
     setPanel({ title, id, audience });
   }
@@ -194,7 +218,9 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
         </Link>
         {p.id !== data.me && (
           <button
-            className={quiet + " shrink-0 text-foreground"}
+            className={quietInk + " shrink-0"}
+            disabled={busy}
+            aria-label={(p.following ? "Unfollow @" : "Follow @") + p.handle}
             onClick={() =>
               send({ action: p.following ? "unfollow" : "follow", id: p.id })
             }
@@ -229,6 +255,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
           spellCheck={false}
           defaultValue={query.q}
           pattern="[A-Za-z0-9_]*"
+          title="Use letters, numbers or underscores without @."
           maxLength={24}
           className={paperField + " pr-11 text-sm"}
           aria-label="Search handles"
@@ -241,17 +268,19 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
           <Search size={18} />
         </button>
       </form>
-      <div className="max-h-[42dvh] overflow-y-auto px-1">
+      <div className="max-h-[42dvh] overflow-y-auto px-2 py-2">
         {people.map(person)}
         {!people.length && (
-          <p className="py-4 text-sm">No other members found.</p>
+          <p className="py-4 text-sm text-muted-foreground">
+            No other members found.
+          </p>
         )}
       </div>
     </div>
   );
   const status = (
     <p
-      role="status"
+      role={error ? "alert" : "status"}
       className={
         "text-sm font-semibold empty:hidden " +
         (error ? "text-destructive" : "text-muted-foreground")
@@ -261,13 +290,28 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
     </p>
   );
   const privacy = (
-    <button className={quiet} onClick={() => open("Privacy & blocks")}>
+    <button
+      className={quiet}
+      onClick={(e) =>
+        open("Privacy & blocks", undefined, undefined, e.currentTarget)
+      }
+    >
       <Settings2 size={17} />
       Privacy & blocks
     </button>
   );
   const replyCursor = query.olderReply;
   const id = panel?.id ?? "";
+  const destructiveCopy =
+    panel?.title === "Leave feed"
+      ? "Delete your posts, comments, reactions and follows? Your library and blocks stay intact."
+      : panel?.title === "Block member"
+        ? "Remove both follows and hide each other’s posts, replies and reactions?"
+        : panel?.title === "Delete post"
+          ? "Delete this post and all replies?"
+          : panel?.title === "Delete reply"
+            ? "Delete this reply?"
+            : undefined;
   return (
     <div
       className="mx-auto -mt-4 mb-auto w-full max-w-5xl wrap-anywhere sm:-mt-6"
@@ -277,7 +321,11 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
       }}
     >
       <header className="flex flex-wrap items-center justify-between gap-2 pb-3 lg:mr-[22rem]">
-        <h1 className="text-[2.75rem] max-[375px]:text-4xl sm:text-6xl">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-[2.75rem] outline-none max-[375px]:text-4xl sm:text-6xl"
+        >
           Feed<span className="text-primary">.</span>
         </h1>
         {data.joined && (
@@ -285,20 +333,29 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
             <button
               className={quiet + " lg:hidden"}
               aria-label="Find members"
-              onClick={() => open("Find members")}
+              onClick={(e) =>
+                open("Find members", undefined, undefined, e.currentTarget)
+              }
             >
               <UsersRound size={17} className="max-[375px]:hidden" />
               Members
             </button>
             {data.staff && (
-              <button className={quiet} onClick={() => open("Reports")}>
+              <button
+                className={quiet}
+                onClick={(e) =>
+                  open("Reports", undefined, undefined, e.currentTarget)
+                }
+              >
                 Reports ({data.reports.length}
                 {data.moreReports ? "+" : ""})
               </button>
             )}
             <button
               className={accent + " max-[375px]:px-3"}
-              onClick={() => open("New post")}
+              onClick={(e) =>
+                open("New post", undefined, undefined, e.currentTarget)
+              }
             >
               <PenLine size={17} className="max-[375px]:hidden" />
               {draft ? "Draft" : "New post"}
@@ -306,17 +363,21 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
           </div>
         )}
       </header>
-      {!panel && status}
-      <fieldset disabled={busy} className="min-w-0">
+      <div className="min-h-0 empty:hidden pb-2">{!panel ? status : null}</div>
+      <div aria-busy={busy} className="min-w-0">
         {!data.joined ? (
-          <section className="max-w-lg space-y-5 border-t pt-6">
+          <section className="max-w-lg space-y-5 border-t border-foreground/20 pt-6">
             <h2 className="text-3xl">Join the conversation</h2>
-            <p>
+            <p className="leading-relaxed text-foreground/90">
               Joining lists @{handle} in the member directory. Your library,
               reviews, diary and Taste stay private. You choose what to post and
               who can see it.
             </p>
-            <button className={accent} onClick={() => send({ action: "join" })}>
+            <button
+              className={accent}
+              disabled={busy}
+              onClick={() => send({ action: "join" })}
+            >
               Join member feed
             </button>
           </section>
@@ -348,19 +409,32 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
               </nav>
               {query.member &&
                 (profile ? (
-                  <div className="border-b border-black/15 py-3">
-                    {person(profile)}
+                  <div className="flex flex-col gap-1 border-b border-foreground/20 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-4">
+                    <div className="min-w-0 flex-1">{person(profile)}</div>
                     {profile.id !== data.me && (
                       <button
-                        className={quiet + " text-destructive"}
-                        onClick={() => open("Block member", profile.id)}
+                        className={quietDanger + " w-fit shrink-0"}
+                        disabled={busy}
+                        onClick={(e) =>
+                          open(
+                            "Block member",
+                            profile.id,
+                            undefined,
+                            e.currentTarget,
+                          )
+                        }
                       >
                         Block member
                       </button>
                     )}
                   </div>
                 ) : (
-                  <p>Member unavailable.</p>
+                  <div className="space-y-2 border-b border-foreground/20 py-6">
+                    <p className="text-muted-foreground">Member unavailable.</p>
+                    <Link className={quietInk} href="/feed">
+                      Back to latest
+                    </Link>
+                  </div>
                 ))}
               {(link || draft) && (
                 <div className="my-4 flex items-center gap-2 rounded-xl border border-foreground/15 bg-white/60 px-3 py-2 sm:px-4">
@@ -399,7 +473,13 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
               )}
               {!data.posts.length && (
                 <p className="py-10 text-muted-foreground">
-                  No posts to show here yet.
+                  {query.following
+                    ? "No posts from people you follow yet."
+                    : query.member === data.me
+                      ? "You haven’t shared any posts yet."
+                      : query.member
+                        ? "No visible posts from this member yet."
+                        : "No posts to show here yet."}
                 </p>
               )}
               {data.posts.map((p) => (
@@ -413,7 +493,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                       <h2 className="min-w-0 text-lg tracking-tight">
                         <Link
                           href={member(p.author)}
-                          className="hover:underline"
+                          className="inline-flex min-h-7 items-center hover:underline"
                         >
                           @{p.handle}
                         </Link>
@@ -463,14 +543,18 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                     <Collapsible.Root defaultOpen={!!replyCursor}>
                       <div className="mt-1 flex items-center gap-6">
                         <button
-                          className={quiet + " aria-pressed:text-[#af3818]"}
+                          className={
+                            quiet +
+                            " aria-pressed:text-destructive aria-pressed:hover:text-destructive"
+                          }
+                          disabled={busy}
                           aria-pressed={p.liked}
                           aria-label={
                             "Like post by @" +
                             p.handle +
                             ", " +
                             p.hearts +
-                            " likes"
+                            (p.hearts === 1 ? " like" : " likes")
                           }
                           onClick={() =>
                             send({
@@ -516,12 +600,21 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                           <input
                             aria-label={"Reply to @" + p.handle}
                             required
+                            disabled={busy}
                             maxLength={500}
                             className={paperField}
                             placeholder="Add a reply"
                             name="reply"
                           />
-                          <button className={quiet}>Send</button>
+                          <button
+                            disabled={busy}
+                            className={
+                              quietInk +
+                              " shrink-0 rounded-lg border border-foreground/30 px-4 hover:border-foreground hover:no-underline"
+                            }
+                          >
+                            Send
+                          </button>
                         </form>
                         {p.comments.map((c) => (
                           <div
@@ -600,16 +693,21 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
             <div className="lg:hidden">{privacy}</div>
           </div>
         )}
-      </fieldset>
+      </div>
       {panel && (
         <Sheet
-          key={panel.title}
           title={panel.title}
+          description={destructiveCopy}
           close={() => {
             setPanel(null);
             setError("");
           }}
-          returnFocus={() => focus.current?.focus()}
+          returnFocus={() => {
+            const target = focus.current?.isConnected
+              ? focus.current
+              : headingRef.current;
+            target?.focus();
+          }}
         >
           {status}
           <fieldset className="min-w-0 space-y-4 wrap-anywhere" disabled={busy}>
@@ -636,6 +734,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   <Monogram handle={handle} small />@{handle}
                 </div>
                 <textarea
+                  autoFocus
                   required
                   maxLength={1500}
                   rows={5}
@@ -692,7 +791,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                 ))}
                 <Rule />
                 <button
-                  className={quiet + " text-destructive"}
+                  className={quietDanger}
                   onClick={() => open("Leave feed")}
                 >
                   Leave and erase activity
@@ -700,16 +799,28 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
               </>
             ) : panel.title === "Reports" ? (
               <>
-                {!data.reports.length && <p>Queue clear.</p>}
+                {!data.reports.length && (
+                  <p className="text-muted-foreground">Queue clear.</p>
+                )}
                 {data.reports.map((r) => (
-                  <div className="space-y-2 border-t py-3" key={r.id}>
-                    <blockquote>{r.excerpt}</blockquote>
-                    <p>Reason · {r.reason}</p>
+                  <div
+                    className="space-y-2 border-t border-foreground/20 py-3"
+                    key={r.id}
+                  >
+                    <blockquote className="border-l-2 border-foreground/30 pl-3 text-foreground/90">
+                      {r.excerpt}
+                    </blockquote>
+                    <p className="text-sm text-muted-foreground">
+                      Reason · {r.reason}
+                    </p>
                     <div className="flex gap-4">
                       {(["hide", "dismiss"] as const).map((decision) => (
                         <button
                           key={decision}
-                          className={quiet + " capitalize"}
+                          className={
+                            (decision === "hide" ? quietDanger : quietInk) +
+                            " capitalize"
+                          }
                           onClick={() =>
                             send({ action: "review", decision, id: r.id })
                           }
@@ -764,36 +875,35 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   });
                 }}
               >
-                <label>
+                <label className="block space-y-2 font-bold">
                   What should moderators review?
                   <textarea
-                    className={paperField}
+                    className={paperField + " font-normal"}
                     required
                     name="reason"
                     maxLength={300}
                   />
                 </label>
-                <p className="text-sm">
+                <p className="text-sm text-muted-foreground">
                   Moderators receive this text and your reason, even across
                   audience and block settings.
                 </p>
                 <button className={accent}>Send report</button>
               </form>
             ) : (
-              <>
-                <p>
-                  {panel.title === "Leave feed"
-                    ? "Delete your posts, comments, reactions and follows? Your library and blocks stay intact."
-                    : panel.title === "Block member"
-                      ? "Remove both follows and hide each other’s posts, replies and reactions?"
-                      : panel.title === "Delete post"
-                        ? "Delete this post and all replies?"
-                        : "Delete this reply?"}
-                </p>
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
                 <button
-                  className={
-                    accent + " bg-destructive text-white hover:bg-destructive"
-                  }
+                  type="button"
+                  className={quietInk}
+                  onClick={() => {
+                    setPanel(null);
+                    setError("");
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  className={danger}
                   onClick={() =>
                     send(
                       panel.title === "Leave feed"
@@ -812,7 +922,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                 >
                   {panel.title}
                 </button>
-              </>
+              </div>
             )}
           </fieldset>
         </Sheet>

@@ -59,7 +59,8 @@ function DetailsBody({ title }: { title: Title }) {
                 {title.title}
               </h1>
               <Link
-                className="inline-flex min-h-11 items-center font-bold underline"
+                prefetch={false}
+                className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
                 href={"/feed?kind=title&id=" + id}
               >
                 Write a post

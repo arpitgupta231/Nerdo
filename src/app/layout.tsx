@@ -23,7 +23,7 @@ export default function RootLayout({
         <SessionProvider>
           <a
             href="#main"
-            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:border-2 focus:border-foreground focus:bg-white focus:p-3 focus:font-bold focus:text-foreground"
           >
             Skip to content
           </a>

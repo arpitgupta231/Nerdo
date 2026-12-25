@@ -26,11 +26,11 @@ export async function AuthScreen({
     );
   return (
     <section className="mx-auto w-full max-w-sm">
-      <h1 className="mb-8 text-5xl">
+      <h1 className="mb-8 text-4xl sm:text-5xl">
         {signup ? "Join Nerdo." : "Welcome back."}
       </h1>
       {oauthFailed && (
-        <p role="alert" className="mb-4 text-destructive">
+        <p role="alert" className="mb-4 font-semibold text-destructive">
           Google sign-in didn’t finish. Try again or use email.
         </p>
       )}
@@ -40,38 +40,48 @@ export async function AuthScreen({
         action={signup ? "signup" : "login"}
         label={signup ? "Create account" : "Log in"}
       >
-        <label className="block space-y-2 font-bold">
-          Email
+        <div className="space-y-2">
+          <label htmlFor="auth-email" className="block font-bold">
+            Email
+          </label>
           <Input
+            id="auth-email"
             name="email"
             autoComplete="email"
             type="email"
             required
             maxLength={254}
           />
-        </label>
-        <label className="block space-y-2 font-bold">
-          Password
+        </div>
+        <div className="space-y-2">
+          <label htmlFor="auth-password" className="block font-bold">
+            Password
+          </label>
           <Input
+            id="auth-password"
             name="password"
             type="password"
             autoComplete={signup ? "new-password" : "current-password"}
             minLength={signup ? 8 : 1}
             maxLength={signup ? 72 : 1024}
+            aria-describedby={signup ? "auth-password-hint" : undefined}
             required
           />
           {signup && (
-            <span className="block text-sm font-medium text-muted-foreground">
+            <p
+              id="auth-password-hint"
+              className="text-sm font-medium text-muted-foreground"
+            >
               Use at least 8 characters.
-            </span>
+            </p>
           )}
-        </label>
+        </div>
       </AccountForm>
-      <p className="mt-8 text-center">
+      <p className="mt-6 text-center">
         {signup ? "Already a member?" : "New to Nerdo?"}{" "}
         <Link
           href={via(signup ? "/login" : "/signup", returnTo)}
-          className="font-bold underline underline-offset-4"
+          className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
         >
           {signup ? "Log in" : "Create an account"}
         </Link>

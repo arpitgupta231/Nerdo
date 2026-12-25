@@ -1,0 +1,57 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+import Profile from "@/app/profile/page";
+import { ProfileEditor } from "@/components/profile-editor";
+import { AuthScreen } from "@/components/auth-screen";
+
+const viewer = {
+  id: "10000000-0000-4000-8000-000000000001",
+  email: "member@example.test",
+  profile: {
+    display_name: "Aarav Sharma",
+    username: "aarav_frames",
+    bio: "Late-night rewatches.",
+  },
+};
+
+vi.mock("@/modules/viewer", () => ({
+  getViewer: vi.fn(async () => viewer),
+}));
+vi.mock("@/modules/google", () => ({
+  googleEnabled: vi.fn(async () => false),
+}));
+
+it("renders the editorial Profile page with culture, feed and account controls", async () => {
+  const html = renderToStaticMarkup(
+    await Profile({ searchParams: Promise.resolve({}) }),
+  );
+  expect(html).toContain("<h1");
+  expect(html).toContain("Aarav Sharma");
+  expect(html).toContain("@aarav_frames");
+  expect(html).toContain('href="/profile/edit"');
+  expect(html).toContain('href="/library"');
+  expect(html).toContain('href="/taste"');
+  expect(html).toContain('href="/feed?member=' + viewer.id + '"');
+  expect(html).toContain('href="/spotify"');
+  expect(html).toContain("member@example.test");
+  expect(html).toContain("Log out");
+  expect(html).not.toContain("<main");
+});
+
+it("wires ProfileEditor username helper text via aria-describedby", async () => {
+  const html = renderToStaticMarkup(await ProfileEditor({}));
+  expect(html).toContain('for="profile-username"');
+  expect(html).toContain('id="profile-username"');
+  expect(html).toContain('aria-describedby="profile-username-hint"');
+  expect(html).toContain('id="profile-username-hint"');
+});
+
+it("wires AuthScreen signup password hint via aria-describedby and accessible link", async () => {
+  const mod = await import("@/modules/viewer");
+  vi.mocked(mod.getViewer).mockResolvedValueOnce(null);
+  const html = renderToStaticMarkup(await AuthScreen({ signup: true }));
+  expect(html).toContain('for="auth-password"');
+  expect(html).toContain('aria-describedby="auth-password-hint"');
+  expect(html).toContain('id="auth-password-hint"');
+  expect(html).toContain("min-h-11");
+});

@@ -1,7 +1,7 @@
 ﻿"use client";
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Remote } from "./remote";
 import { Disc3, Mic2 } from "lucide-react";
 import { mbid, type MusicItem, type MusicKind } from "@/modules/music-contract";
@@ -67,27 +67,30 @@ export function MusicDetailPage({ kind, id }: { kind: MusicKind; id: string }) {
       }
     >
       {({ item }, retry) => (
-        <>
-          <MusicDetails item={item} retry={retry} />
-          <Link
-            prefetch={false}
-            className="inline-flex min-h-11 items-center font-bold underline"
-            href={
-              "/feed?kind=" +
-              (kind === "artist" ? "artist" : "album") +
-              "&id=" +
-              item.id
-            }
-          >
-            Write a post
-          </Link>
-        </>
+        <MusicDetails
+          item={item}
+          retry={retry}
+          action={
+            <Link
+              prefetch={false}
+              className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+              href={
+                "/feed?kind=" +
+                (kind === "artist" ? "artist" : "album") +
+                "&id=" +
+                item.id
+              }
+            >
+              Write a post
+            </Link>
+          }
+        />
       )}
     </Remote>
   );
 }
 
-function Artist({ item }: { item: MusicItem }) {
+function Artist({ item, action }: { item: MusicItem; action?: ReactNode }) {
   const country = item.country
     ? new Intl.DisplayNames(["en"], { type: "region" }).of(item.country)
     : null;
@@ -110,6 +113,7 @@ function Artist({ item }: { item: MusicItem }) {
           {item.disambiguation && (
             <p className="mt-1 text-base">{item.disambiguation}</p>
           )}
+          {action}
         </div>
       </header>
       {facts.length ? (
@@ -136,12 +140,14 @@ function Artist({ item }: { item: MusicItem }) {
 export function MusicDetails({
   item,
   retry,
+  action,
 }: {
   item: MusicItem;
   retry: () => void;
+  action?: ReactNode;
 }) {
   const edition = item.edition;
-  if (item.kind === "artist") return <Artist item={item} />;
+  if (item.kind === "artist") return <Artist item={item} action={action} />;
   return (
     <section aria-label={item.name + " details"} className="wrap-anywhere">
       <header className="flex items-start gap-3 sm:gap-5">
@@ -161,6 +167,7 @@ export function MusicDetails({
               .filter(Boolean)
               .join(" · ")}
           </p>
+          {action}
         </div>
       </header>
       <div>

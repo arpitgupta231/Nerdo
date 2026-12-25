@@ -4,37 +4,50 @@ import { Ellipsis, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export const quiet =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:underline underline-offset-4 disabled:opacity-50";
-export const accent =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-extrabold text-foreground hover:bg-[#ff865c] disabled:opacity-50";
-export const paperField =
-  "block min-h-11 min-w-0 w-full rounded-lg border border-foreground/30 bg-white/70 px-3 py-2 placeholder:text-muted-foreground focus:border-foreground";
-export function Rule() {
-  return <Separator.Root decorative className="h-px bg-foreground/20" />;
+export {
+  quiet,
+  quietInk,
+  quietDanger,
+  accent,
+  danger,
+  paperField,
+} from "./editorial-styles";
+
+export function Rule({ className }: { className?: string }) {
+  return (
+    <Separator.Root
+      decorative
+      className={cn("h-px bg-foreground/20", className)}
+    />
+  );
 }
 const colors = ["#ffc749", "#a5cdbc", "#ff9f79", "#c4b5e8", "#92c8da"];
 export function Monogram({
   handle,
   small = false,
+  className,
 }: {
   handle: string;
   small?: boolean;
+  className?: string;
 }) {
-  const seed = Array.from(handle).reduce(
+  const clean = handle.trim();
+  const seed = Array.from(clean).reduce(
     (a, c) => (a * 31 + c.charCodeAt(0)) | 0,
     0,
   );
+  const initial = Array.from(clean)[0]?.toUpperCase() ?? "?";
   return (
     <Avatar.Root
       aria-hidden
       className={cn(
         "inline-grid shrink-0 place-items-center rounded-full font-display font-bold uppercase",
         small ? "size-8 text-base" : "size-10 text-xl",
+        className,
       )}
       style={{ backgroundColor: colors[Math.abs(seed) % colors.length] }}
     >
-      <Avatar.Fallback>{handle[0]}</Avatar.Fallback>
+      <Avatar.Fallback>{initial}</Avatar.Fallback>
     </Avatar.Root>
   );
 }
@@ -49,7 +62,7 @@ export function Options({
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         aria-label={label}
-        className="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-black/5 data-[state=open]:bg-black/5"
+        className="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-black/5 hover:text-foreground data-[state=open]:bg-black/5 data-[state=open]:text-foreground"
       >
         <Ellipsis size={20} />
       </DropdownMenu.Trigger>
@@ -57,14 +70,14 @@ export function Options({
         <DropdownMenu.Content
           align="end"
           collisionPadding={14}
-          className="z-40 min-w-44 rounded-xl border border-black/15 bg-white p-1.5 shadow-lg"
+          className="z-40 min-w-44 rounded-xl border border-foreground/20 bg-white p-1.5 shadow-lg"
         >
           {items.map((i) => (
             <DropdownMenu.Item
               key={i.name}
               onSelect={i.choose}
               className={cn(
-                "flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-sm font-bold outline-none data-highlighted:bg-orange-100",
+                "flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-sm font-bold outline-none data-highlighted:bg-primary/25 data-highlighted:underline data-highlighted:underline-offset-4",
                 i.danger && "text-destructive",
               )}
             >
@@ -78,11 +91,13 @@ export function Options({
 }
 export function Sheet({
   title,
+  description,
   children,
   close,
   returnFocus,
 }: {
   title: string;
+  description?: string;
   children: ReactNode;
   close: () => void;
   returnFocus: () => void;
@@ -101,18 +116,23 @@ export function Sheet({
             e.preventDefault();
             returnFocus();
           }}
-          aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-1/2 space-y-4 overflow-y-auto rounded-2xl bg-background p-5 shadow-xl sm:p-7"
+          {...(!description ? { "aria-describedby": undefined } : {})}
+          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-1/2 space-y-4 overflow-y-auto rounded-2xl border border-foreground/15 bg-background p-5 shadow-xl sm:p-7"
         >
           <div className="flex items-center justify-between gap-3">
             <Dialog.Title className="text-3xl">{title}</Dialog.Title>
             <Dialog.Close
               aria-label="Close"
-              className="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-black/5"
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-black/5"
             >
               <X size={20} />
             </Dialog.Close>
           </div>
+          {description && (
+            <Dialog.Description className="text-sm leading-relaxed text-foreground/90">
+              {description}
+            </Dialog.Description>
+          )}
           {children}
         </Dialog.Content>
       </Dialog.Portal>
