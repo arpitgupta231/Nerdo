@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { via } from "@/lib/return-route";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -115,8 +115,17 @@ function Load<T>({
   );
 }
 
-export function useLibraryAction() {
+export function useLibraryAction({ customSuccessFocus = false } = {}) {
   const [pending, setPending] = useState(false);
+  const trigger = useRef<HTMLElement | null>(null);
+  const messageRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (pending || !trigger.current) return;
+    const control = trigger.current;
+    trigger.current = null;
+    if (document.activeElement !== document.body) return;
+    (control.isConnected ? control : messageRef.current)?.focus();
+  }, [pending]);
   const [failure, setFailure] = useState(false);
   const [notice, setNotice] = useState("");
   async function send<T>(
@@ -127,6 +136,9 @@ export function useLibraryAction() {
     success = "Saved",
   ) {
     if (pending) return;
+    const active = document.activeElement;
+    trigger.current =
+      active instanceof HTMLElement && active !== document.body ? active : null;
     setFailure(false);
     setPending(true);
     setNotice("");
@@ -136,6 +148,7 @@ export function useLibraryAction() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      if (customSuccessFocus) trigger.current = null;
       done(data);
       setNotice(success);
     } catch (error) {
@@ -150,9 +163,12 @@ export function useLibraryAction() {
     send,
     status: (
       <p
+        ref={messageRef}
+        tabIndex={-1}
         role={failure ? "alert" : "status"}
         className={
-          "text-sm font-semibold " + (failure ? "text-destructive" : "")
+          "text-sm font-semibold not-empty:mb-3 " +
+          (failure ? "text-destructive" : "")
         }
       >
         {pending ? "Saving…" : notice}

@@ -105,7 +105,7 @@ export function Catalogue(props: Query) {
           {({ items, page, pages }) => (
             <>
               {items.length === 0 ? (
-                <p className="py-12 text-center">
+                <p role="status" className="py-12 text-center">
                   No titles found. Try a different search or switch between
                   movies and TV.
                 </p>

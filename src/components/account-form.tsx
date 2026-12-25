@@ -3,6 +3,8 @@
 import { destination, via } from "@/lib/return-route";
 import Link from "next/link";
 import {
+  createContext,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -13,6 +15,19 @@ import { accent } from "./ui/editorial-styles";
 import { Button } from "@/components/ui/button";
 
 type Action = "login" | "signup" | "logout" | "save";
+
+const ProfilePending = createContext<((pending: boolean) => void) | null>(null);
+
+export function OnboardingForms({ children }: { children: ReactNode }) {
+  const [pending, setPending] = useState(false);
+  return (
+    <ProfilePending.Provider value={setPending}>
+      <fieldset className="min-w-0" disabled={pending}>
+        {children}
+      </fieldset>
+    </ProfilePending.Provider>
+  );
+}
 
 export function AccountForm({
   returnTo,
@@ -27,6 +42,7 @@ export function AccountForm({
   fullWidth?: boolean;
   children?: ReactNode;
 }) {
+  const setProfilePending = useContext(ProfilePending);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -49,6 +65,7 @@ export function AccountForm({
       return;
     }
     setPending(true);
+    setProfilePending?.(true);
     try {
       const save = action === "save";
       const response = await fetch(
@@ -83,6 +100,7 @@ export function AccountForm({
       setError("Couldn’t reach Nerdo. Check your connection and try again.");
     }
     setPending(false);
+    setProfilePending?.(false);
   }
 
   if (confirm)

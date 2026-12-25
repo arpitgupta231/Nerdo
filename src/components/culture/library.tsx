@@ -16,15 +16,21 @@ const views = [
   "reviews",
   "collections",
 ];
-export function Library({
-  view,
-  collectionId,
-  page,
-}: {
-  view: string;
-  collectionId: string;
-  page: number;
-}) {
+type LibraryProps = { view: string; collectionId: string; page: number };
+export function Library({ view, collectionId, page }: LibraryProps) {
+  return (
+    <LibraryView
+      key={view + ":" + collectionId}
+      view={view}
+      collectionId={collectionId}
+      page={page}
+    />
+  );
+}
+
+function LibraryView({ view, collectionId, page }: LibraryProps) {
+  const action = useLibraryAction();
+
   const tab =
     view === "collection"
       ? "collections"
@@ -67,17 +73,22 @@ export function Library({
       {current === "collections" ? (
         <CollectionPanel path={"library?" + query(page)} />
       ) : (
-        <Remote<LibraryPage> path={"library?" + query(page)}>
-          {(data, refresh) => (
-            <Shelf
-              data={data}
-              href={href}
-              view={current}
-              collectionId={collectionId}
-              refresh={refresh}
-            />
-          )}
-        </Remote>
+        <>
+          {action.status}
+          <Remote<LibraryPage> path={"library?" + query(page)}>
+            {(data, refresh) => (
+              <Shelf
+                data={data}
+                href={href}
+                view={current}
+                collectionId={collectionId}
+                send={action.send}
+                pending={action.pending}
+                refresh={refresh}
+              />
+            )}
+          </Remote>
+        </>
       )}
     </section>
   );
@@ -85,7 +96,9 @@ export function Library({
 
 function CollectionPanel({ path }: { path: string }) {
   // Remote remounts its children on refresh. Keep announcements and the focus target outside it.
-  const { send, pending, status } = useLibraryAction();
+  const { send, pending, status } = useLibraryAction({
+    customSuccessFocus: true,
+  });
   const target = useRef<string | null>(null);
   return (
     <>
@@ -241,14 +254,17 @@ function Shelf({
   collectionId,
   href,
   refresh,
+  send,
+  pending,
 }: {
   data: LibraryPage;
   view: string;
   collectionId: string;
   href: (n: number) => string;
   refresh: () => void;
+  send: ReturnType<typeof useLibraryAction>["send"];
+  pending: boolean;
 }) {
-  const { send, pending, status } = useLibraryAction();
   const router = useRouter();
   function removed() {
     if (items.length === 1 && page > 1) router.replace(href(page - 1));
@@ -270,7 +286,6 @@ function Shelf({
           to add it to your library.
         </p>
       )}
-      {status}
       <ul className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
         {items.map(
           ({ title, review, spoiler, rating, note, date, diaryId }) => (
@@ -322,7 +337,13 @@ function Shelf({
                     disabled={pending}
                     onClick={() => {
                       if (confirm("Delete this diary entry?"))
-                        void send("/diary", "DELETE", { id: diaryId }, removed);
+                        void send(
+                          "/diary",
+                          "DELETE",
+                          { id: diaryId },
+                          removed,
+                          "Diary entry deleted.",
+                        );
                     }}
                   >
                     Delete log
@@ -343,6 +364,7 @@ function Shelf({
                           included: false,
                         },
                         removed,
+                        "Title removed from collection.",
                       )
                     }
                   >
