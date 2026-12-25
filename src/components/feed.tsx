@@ -133,8 +133,11 @@ function Reference({ post: p }: { post: Post }) {
 export function MemberFeed({ data, handle, query, attachment: link }: Props) {
   const router = useRouter();
   const [busy, start] = useTransition();
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState<{
+    panel: Panel | null;
+    message: string;
+    error?: boolean;
+  } | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState("");
   const [audience, setAudience] = useState<Post["audience"]>("private");
@@ -157,13 +160,15 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
       focus.current =
         candidate && candidate !== document.body ? candidate : null;
     }
-    setError("");
+    setFeedback(null);
     setPanel({ title, id, audience });
   }
   function send(c: Command, done?: () => void) {
     if (busy) return;
-    setNotice("");
-    setError("");
+    setFeedback({ panel, message: "Saving…" });
+    function fail(message: string) {
+      setFeedback({ panel, message, error: true });
+    }
     start(async () => {
       try {
         const response = await fetch("/api/v1/feed", {
@@ -172,7 +177,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
           body: JSON.stringify(c),
         });
         if (!response.ok) {
-          setError(
+          fail(
             (await response.json()).error?.message ??
               "Could not save. Try again.",
           );
@@ -180,23 +185,30 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
         }
         done?.();
         if (c.action === "post") {
-          setDraft("");
-          setAudience("private");
+          // A reopened composer may already contain a different draft.
+          setDraft((current) => (current === c.body ? "" : current));
+          setAudience((current) =>
+            current === c.audience ? "private" : current,
+          );
         }
-        if (!["follow", "unfollow", "unblock", "review"].includes(c.action))
-          setPanel(null);
-        setNotice(
-          c.action.startsWith("report")
+        const keepOpen = ["follow", "unfollow", "unblock", "review"].includes(
+          c.action,
+        );
+        if (!keepOpen && panel)
+          setPanel((current) => (current === panel ? null : current));
+        setFeedback({
+          panel: keepOpen ? panel : null,
+          message: c.action.startsWith("report")
             ? "Sent for review."
             : c.action === "post"
               ? "Post saved."
               : "Saved.",
-        );
+        });
         if (["post", "block", "leave"].includes(c.action))
           router.replace("/feed");
         router.refresh();
       } catch {
-        setError("Could not confirm the change. Refresh before trying again.");
+        fail("Could not confirm the change. Refresh before trying again.");
       }
     });
   }
@@ -219,7 +231,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
         {p.id !== data.me && (
           <button
             className={quietInk + " shrink-0"}
-            disabled={busy}
+            aria-disabled={busy}
             aria-label={(p.following ? "Unfollow @" : "Follow @") + p.handle}
             onClick={() =>
               send({ action: p.following ? "unfollow" : "follow", id: p.id })
@@ -278,15 +290,15 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
       </div>
     </div>
   );
-  const status = (
+  const status = feedback && feedback.panel === panel && (
     <p
-      role={error ? "alert" : "status"}
+      role={feedback.error ? "alert" : "status"}
       className={
         "text-sm font-semibold empty:hidden " +
-        (error ? "text-destructive" : "text-muted-foreground")
+        (feedback.error ? "text-destructive" : "text-muted-foreground")
       }
     >
-      {busy ? "Saving…" : error || notice}
+      {feedback.message}
     </p>
   );
   const privacy = (
@@ -375,7 +387,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
             </p>
             <button
               className={accent}
-              disabled={busy}
+              aria-disabled={busy}
               onClick={() => send({ action: "join" })}
             >
               Join member feed
@@ -400,7 +412,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   <Link
                     key={String(name)}
                     aria-current={active ? "page" : undefined}
-                    className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-sm font-bold text-muted-foreground hover:text-foreground aria-[current]:border-primary aria-[current]:text-foreground sm:text-base"
+                    className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-sm font-bold text-muted-foreground hover:text-foreground aria-[current]:border-foreground aria-[current]:text-foreground sm:text-base"
                     href={String(url)}
                   >
                     {name}
@@ -414,7 +426,6 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                     {profile.id !== data.me && (
                       <button
                         className={quietDanger + " w-fit shrink-0"}
-                        disabled={busy}
                         onClick={(e) =>
                           open(
                             "Block member",
@@ -547,7 +558,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                             quiet +
                             " aria-pressed:text-destructive aria-pressed:hover:text-destructive"
                           }
-                          disabled={busy}
+                          aria-disabled={busy}
                           aria-pressed={p.liked}
                           aria-label={
                             "Like post by @" +
@@ -600,14 +611,14 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                           <input
                             aria-label={"Reply to @" + p.handle}
                             required
-                            disabled={busy}
+                            readOnly={busy}
                             maxLength={500}
                             className={paperField}
                             placeholder="Add a reply"
                             name="reply"
                           />
                           <button
-                            disabled={busy}
+                            aria-disabled={busy}
                             className={
                               quietInk +
                               " shrink-0 rounded-lg border border-foreground/30 px-4 hover:border-foreground hover:no-underline"
@@ -700,7 +711,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
           description={destructiveCopy}
           close={() => {
             setPanel(null);
-            setError("");
+            setFeedback(null);
           }}
           returnFocus={() => {
             const target = focus.current?.isConnected
@@ -710,7 +721,10 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
           }}
         >
           {status}
-          <fieldset className="min-w-0 space-y-4 wrap-anywhere" disabled={busy}>
+          <fieldset
+            className="min-w-0 space-y-4 wrap-anywhere"
+            aria-busy={busy}
+          >
             {panel.title === "Find members" ? (
               <>
                 {directory}
@@ -734,6 +748,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   <Monogram handle={handle} small />@{handle}
                 </div>
                 <textarea
+                  readOnly={busy && feedback?.panel === panel}
                   autoFocus
                   required
                   maxLength={1500}
@@ -762,7 +777,11 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                 <Rule />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Audience value={audience} change={setAudience} />
-                  <button className={accent} disabled={!draft.trim()}>
+                  <button
+                    className={accent}
+                    disabled={!draft.trim()}
+                    aria-disabled={busy}
+                  >
                     Post
                   </button>
                 </div>
@@ -782,6 +801,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                 </p>
                 {data.blocks.map((target) => (
                   <button
+                    aria-disabled={busy}
                     key={target}
                     className={quiet + " block"}
                     onClick={() => send({ action: "unblock", id: target })}
@@ -816,6 +836,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                     <div className="flex gap-4">
                       {(["hide", "dismiss"] as const).map((decision) => (
                         <button
+                          aria-disabled={busy}
                           key={decision}
                           className={
                             (decision === "hide" ? quietDanger : quietInk) +
@@ -858,7 +879,9 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                     </option>
                   ))}
                 </select>
-                <button className={accent}>Save audience</button>
+                <button className={accent} aria-disabled={busy}>
+                  Save audience
+                </button>
               </form>
             ) : panel.title.startsWith("Report") ? (
               <form
@@ -880,6 +903,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   <textarea
                     className={paperField + " font-normal"}
                     required
+                    readOnly={busy && feedback?.panel === panel}
                     name="reason"
                     maxLength={300}
                   />
@@ -888,7 +912,9 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   Moderators receive this text and your reason, even across
                   audience and block settings.
                 </p>
-                <button className={accent}>Send report</button>
+                <button className={accent} aria-disabled={busy}>
+                  Send report
+                </button>
               </form>
             ) : (
               <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
@@ -897,12 +923,13 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   className={quietInk}
                   onClick={() => {
                     setPanel(null);
-                    setError("");
+                    setFeedback(null);
                   }}
                 >
                   Cancel
                 </button>
                 <button
+                  aria-disabled={busy}
                   className={danger}
                   onClick={() =>
                     send(

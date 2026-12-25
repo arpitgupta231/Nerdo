@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type FormEvent,
 } from "react";
+import { accent } from "./ui/editorial-styles";
 import { Button } from "@/components/ui/button";
 
 type Action = "login" | "signup" | "logout" | "save";
@@ -86,12 +87,7 @@ export function AccountForm({
 
   if (confirm)
     return (
-      <div
-        ref={confirmRef}
-        tabIndex={-1}
-        role="status"
-        className="space-y-5 outline-none"
-      >
+      <div ref={confirmRef} tabIndex={-1} role="status" className="space-y-5">
         <p>
           Check your inbox for a confirmation link before logging in. If you
           already have an account, log in directly.
@@ -104,7 +100,7 @@ export function AccountForm({
 
   return (
     <form
-      className={fullWidth ? "space-y-5" : "shrink-0"}
+      className={fullWidth ? "space-y-5" : "min-w-0 max-w-full space-y-3"}
       onSubmit={submit}
       method="post"
       aria-busy={pending}
@@ -115,18 +111,27 @@ export function AccountForm({
         </fieldset>
       )}
       {error && (
-        <p className="font-semibold text-destructive" role="alert">
+        <p
+          className="wrap-anywhere font-semibold text-destructive"
+          role="alert"
+        >
           {error}
         </p>
       )}
-      <Button
-        type="submit"
-        disabled={pending}
-        variant={action === "logout" ? "ghost" : "default"}
-        className={fullWidth ? "w-full" : "-mx-3 px-3"}
-      >
-        {pending ? "Please wait…" : label}
-      </Button>
+      {action === "save" ? (
+        <button type="submit" disabled={pending} className={accent + " w-full"}>
+          {pending ? "Please wait…" : label}
+        </button>
+      ) : (
+        <Button
+          type="submit"
+          disabled={pending}
+          variant={action === "logout" ? "ghost" : "default"}
+          className={fullWidth ? "w-full" : "-mx-3 px-3"}
+        >
+          {pending ? "Please wait…" : label}
+        </Button>
+      )}
     </form>
   );
 }

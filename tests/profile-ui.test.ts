@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import Profile from "@/app/profile/page";
 import { ProfileEditor } from "@/components/profile-editor";
 import { AuthScreen } from "@/components/auth-screen";
+import { accent } from "@/components/ui/editorial-styles";
 
 const viewer = {
   id: "10000000-0000-4000-8000-000000000001",
@@ -35,7 +36,19 @@ it("renders the editorial Profile page with culture, feed and account controls",
   expect(html).toContain('href="/spotify"');
   expect(html).toContain("member@example.test");
   expect(html).toContain("Log out");
+  expect(html).toMatch(/<form class="[^"]*max-w-full[^"]*"/);
   expect(html).not.toContain("<main");
+});
+
+it("uses the full-width editorial submit action in both profile forms", async () => {
+  const { getViewer } = await import("@/modules/viewer");
+  for (const onboarding of [false, true]) {
+    if (onboarding)
+      vi.mocked(getViewer).mockResolvedValueOnce({ ...viewer, profile: null });
+    const html = renderToStaticMarkup(await ProfileEditor({ onboarding }));
+    const label = onboarding ? "Create profile" : "Save changes";
+    expect(html).toContain(`class="${accent} w-full">${label}</button>`);
+  }
 });
 
 it("wires ProfileEditor username helper text via aria-describedby", async () => {
