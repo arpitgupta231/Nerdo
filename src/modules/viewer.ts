@@ -19,6 +19,19 @@ export async function requireViewer(request?: Request): Promise<Viewer> {
   };
 }
 
+export async function requireMember(
+  request?: Request,
+): Promise<Viewer & { profile: Profile }> {
+  const viewer = await requireViewer(request);
+  if (!viewer.profile)
+    throw new ApiError(
+      403,
+      "onboarding_required",
+      "Complete your profile first.",
+    );
+  return { ...viewer, profile: viewer.profile };
+}
+
 export async function getViewer(): Promise<Viewer | null> {
   await connection();
   if (!configuration()) return null;

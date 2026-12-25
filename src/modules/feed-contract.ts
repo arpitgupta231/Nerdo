@@ -31,7 +31,10 @@ export const feedQuery = z
     (q) =>
       !!q.before === !!q.last &&
       !(q.member && q.following) &&
-      (!q.olderReply || Object.keys(q).length === 1),
+      (!q.olderReply ||
+        Object.entries(q).every(
+          ([key, value]) => key === "olderReply" || value === undefined,
+        )),
   );
 export const command = z.union([
   z.strictObject({ action: z.enum(["join", "leave"]) }),
@@ -91,7 +94,7 @@ export const feedData = z.object({
     entry.extend({
       created: z.string(),
       audience,
-      hearts: z.number(),
+      hearts: z.number().int(),
       liked: z.boolean(),
       title: z.string().nullable(),
       title_id: id.nullable(),
@@ -99,7 +102,7 @@ export const feedData = z.object({
       music_kind: z.enum(["album", "artist"]).nullable(),
       moreReplies: z.boolean(),
       comments: z.array(entry),
-      commentCount: z.number(),
+      commentCount: z.number().int(),
     }),
   ),
   more: z.boolean(),

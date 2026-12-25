@@ -15,14 +15,13 @@ export default async function Page({
   const parsed = feedQuery.safeParse(filters);
   if (!parsed.success || ((kind || id) && !att.success)) notFound();
   const viewer = await getViewer();
-  const params = new URLSearchParams(parsed.data);
   const url =
     "/feed" + (att.success ? "?" + new URLSearchParams(att.data) : "");
   if (!viewer) redirect(via("/login", url));
   if (!viewer.profile) redirect(via("/onboarding", url));
   return (
     <MemberFeed
-      data={await readFeed(viewer.id, params)}
+      data={await readFeed(viewer.id, parsed.data)}
       handle={viewer.profile.username}
       query={parsed.data}
       attachment={att.data}

@@ -10,6 +10,7 @@ it.each([
   "/library?next=/login",
   "/profile",
   "/catalog\n",
+  "/catalog/123456789012345678901234567890123456",
   ["/taste"],
 ])("rejects unsafe or ambiguous returns %j", (value) =>
   expect(destination(value)).toBeUndefined(),

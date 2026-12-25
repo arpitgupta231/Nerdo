@@ -1,17 +1,10 @@
 import { ApiError } from "@/lib/api/http";
-import { readMusicCatalog } from "./music-catalog";
+import { lookupMusic } from "./music-catalog";
 import { writeFeed, timeline, participates } from "./feed-repository";
-import { feedQuery, type Command } from "./feed-contract";
+import type { Command, Query } from "./feed-contract";
 
-export function readFeed(me: string, params: URLSearchParams) {
-  const parsed = feedQuery.safeParse(Object.fromEntries(params));
-  if (!parsed.success || new Set(params.keys()).size !== params.size)
-    throw new ApiError(
-      400,
-      "invalid_request",
-      "Check the feed filters and cursor.",
-    );
-  return timeline(me, parsed.data);
+export function readFeed(me: string, query: Query) {
+  return timeline(me, query);
 }
 export async function changeFeed(me: string, c: Command) {
   if (
@@ -28,15 +21,11 @@ export async function changeFeed(me: string, c: Command) {
         "participation_required",
         "Join the feed before posting.",
       );
-    const result = await readMusicCatalog(
-      new URLSearchParams({
-        kind: kind === "album" ? "release-group" : "artist",
-        id,
-      }),
+    const item = await lookupMusic(
+      kind === "album" ? "release-group" : "artist",
+      id,
     );
-    if (!result.item)
-      throw new ApiError(404, "not_found", "Music entry unavailable.");
-    return writeFeed(me, { ...c, attachment: { kind, id: result.item.id } });
+    return writeFeed(me, { ...c, attachment: { kind, id: item.id } });
   }
   return writeFeed(me, c);
 }

@@ -13,15 +13,48 @@ it("rejects ambiguous or invalid requests before fetch", async () => {
   vi.stubGlobal("fetch", f);
   for (const q of [
     "q=a",
+    "q=%20a%20",
+    "q=ab%00",
     "q=ab&q=cd",
+    "q=ab&limit=0",
+    "q=ab&limit=01",
     "q=ab&limit=21",
     "id=no",
+    "id=" + id + "&limit=1",
     "id=" + id + "&q=ab",
     "q=ab&extra=1",
   ])
     expect((await route("kind=artist&" + q)).status).toBe(400);
   expect(f).not.toHaveBeenCalled();
 });
+it.each([
+  ["missing", 404, "not_found"],
+  ["invalid", 502, "provider_error"],
+  ["unavailable", 503, "provider_unavailable"],
+  ["busy", 503, "provider_unavailable"],
+] as const)(
+  "maps MusicBrainzError %s to route HTTP %i (%s)",
+  async (reason, status, code) => {
+    vi.resetModules();
+    const { MusicBrainzError } = await import("@/providers/musicbrainz");
+    vi.doMock("@/providers/musicbrainz", () => ({
+      MusicBrainzError,
+      musicBrainz: {
+        lookup: vi.fn().mockRejectedValueOnce(new MusicBrainzError(reason)),
+        search: vi.fn(),
+      },
+    }));
+    const { GET: isolatedGet } =
+      await import("@/app/api/v1/music/catalog/route");
+    const res = await isolatedGet(
+      new Request("http://127.0.0.1/api/v1/music/catalog?kind=artist&id=" + id),
+    );
+    expect(res.status).toBe(status);
+    expect(await res.json()).toMatchObject({ error: { code } });
+    vi.doUnmock("@/providers/musicbrainz");
+    vi.resetModules();
+  },
+);
 it("shares one budget and caches across route requests", async () => {
   vi.useFakeTimers();
   const f = vi

@@ -1070,6 +1070,8 @@
     },
     "/music/catalog": {
       "get": {
+        "operationId": "getMusicCatalog",
+        "security": [],
         "summary": "Search MusicBrainz or look up one MBID",
         "description": "Supply exactly one of q or id. Only searches accept limit. No duplicate or extra parameters.",
         "parameters": [
@@ -1095,6 +1097,7 @@
             "name": "q",
             "in": "query",
             "required": false,
+            "description": "Trimmed before minLength validation. Control characters are rejected.",
             "schema": {
               "type": "string",
               "minLength": 2,
@@ -1105,6 +1108,7 @@
             "name": "limit",
             "in": "query",
             "required": false,
+            "description": "Unpadded integer between 1 and 20 (e.g. leading zeros and decimals are rejected).",
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -1130,7 +1134,8 @@
                               "$ref": "#/components/schemas/MusicItem"
                             }
                           },
-                          "required": ["item"]
+                          "required": ["item"],
+                          "additionalProperties": false
                         },
                         {
                           "type": "object",
@@ -1142,12 +1147,14 @@
                               }
                             }
                           },
-                          "required": ["items"]
+                          "required": ["items"],
+                          "additionalProperties": false
                         }
                       ]
                     }
                   },
-                  "required": ["data"]
+                  "required": ["data"],
+                  "additionalProperties": false
                 }
               }
             }
@@ -1277,14 +1284,15 @@
                                 "type": "string"
                               },
                               "created": {
-                                "type": "string"
+                                "type": "string",
+                                "format": "date-time"
                               },
                               "audience": {
                                 "type": "string",
                                 "enum": ["private", "mutuals", "members"]
                               },
                               "hearts": {
-                                "type": "number"
+                                "type": "integer"
                               },
                               "liked": {
                                 "type": "boolean"
@@ -1345,7 +1353,7 @@
                                 }
                               },
                               "commentCount": {
-                                "type": "number"
+                                "type": "integer"
                               }
                             },
                             "required": [
@@ -1441,10 +1449,11 @@
           {
             "in": "query",
             "name": "before",
+            "description": "UTC ISO 8601 timestamp excluding year 0000.",
             "schema": {
               "type": "string",
               "format": "date-time",
-              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              "pattern": "^(?!0000-)(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
             }
           },
           {
@@ -1556,6 +1565,7 @@
                       },
                       "body": {
                         "type": "string",
+                        "description": "Trimmed; NUL bytes are rejected.",
                         "minLength": 1,
                         "maxLength": 1500
                       },
@@ -1617,6 +1627,7 @@
                       },
                       "body": {
                         "type": "string",
+                        "description": "Trimmed; NUL bytes are rejected.",
                         "minLength": 1,
                         "maxLength": 500
                       }
@@ -1638,6 +1649,7 @@
                       },
                       "reason": {
                         "type": "string",
+                        "description": "Trimmed; NUL bytes are rejected.",
                         "minLength": 1,
                         "maxLength": 300
                       }
@@ -2258,7 +2270,8 @@
           "artistCredit",
           "firstReleaseDate",
           "disambiguation"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MusicEdition": {
         "description": "One representative release, present only on release-group details when a valid edition is known. Empty media with tracklistUnavailable indicates a temporary provider failure.",
@@ -2318,11 +2331,13 @@
                         "nullable": true
                       }
                     },
-                    "required": ["number", "title", "durationMs"]
+                    "required": ["number", "title", "durationMs"],
+                    "additionalProperties": false
                   }
                 }
               },
-              "required": ["position", "format", "tracks"]
+              "required": ["position", "format", "tracks"],
+              "additionalProperties": false
             }
           }
         },
@@ -2334,7 +2349,8 @@
           "date",
           "tracklistUnavailable",
           "media"
-        ]
+        ],
+        "additionalProperties": false
       }
     }
   }

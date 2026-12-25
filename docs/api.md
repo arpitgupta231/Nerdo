@@ -15,9 +15,9 @@ Web clients send same-origin requests and retain the full cookie jar. Session co
 | GET    | /me                      | Returns the verified ID, email and profile. A null profile means onboarding is pending.           |
 | PUT    | /me                      | Creates or replaces the signed-in user's profile. Send all three writable fields.                 |
 
-Use the Supabase Flutter SDK with the project's publishable key for mobile registration, confirmation, sign-in, token refresh and logout. Pass the current access token as `Authorization: Bearer <access_token>` on both /me operations. Explicit authorization takes precedence over cookies, including when the header is invalid. The web authentication routes manage cookies only. No refresh token belongs in a Nerdo JSON payload.
+Use the Supabase Flutter SDK with the project's publishable key for mobile registration, confirmation, sign-in, token refresh and logout. Pass the current access token as `Authorization: Bearer <access_token>` on protected v1 endpoints (`/me`, `/library`, `/taste` and `/feed`). Explicit authorization takes precedence over cookies, including when the header is invalid. The web authentication routes manage cookies only. No refresh token belongs in a Nerdo JSON payload.
 
-Google redirects to Supabase, which returns to the browser route `GET /auth/callback`. The server exchanges the authorization code for a cookie session. It redirects to /profile on success or /login with a generic failure flag. Return destinations are fixed. Native clients should use Supabase SDK OAuth and the same bearer flow as email users.
+Google redirects to Supabase, which returns to the browser route `GET /auth/callback`. The server exchanges the authorization code for a cookie session. It redirects to `/profile` (or a validated `returnTo` destination) on success, or `/login` with a generic failure flag. Native clients should use Supabase SDK OAuth and the same bearer flow as email users.
 
 ## Requests and responses
 
@@ -41,18 +41,18 @@ Example HTTP 409 response
 { "error": { "code": "username_taken", "message": "That username is taken." } }
 ```
 
-Branch on status and error code. Messages are for display and can change. Recover from a 401 on /me by refreshing the session once or signing in again. A 403 indicates a refused write, a 409 requires choosing another username, and a 429 calls for backoff. Correct invalid input (400), oversized requests (413) or unsupported media types (415) before retrying. Unexpected failures (500) and unavailable configuration or authentication (503) omit provider details.
+Branch on status and error code. Messages are for display and can change. Recover from a 401 by refreshing the session once or signing in again. A 403 indicates a refused write, pending onboarding (`onboarding_required`) or missing feed opt-in (`participation_required`). A 404 reports `not_found`, a 409 indicates a conflict such as `username_taken` or `conflict`, and a 429 calls for backoff. Correct invalid input (400), oversized requests (413) or unsupported media types (415) before retrying. Unexpected failures (500), upstream format errors (`502 provider_error`) and unavailable configuration, auth or providers (503) omit sensitive details.
 
 ## Contract checks
 
 Run `npm test` to validate the OpenAPI document and exercise request handling. The bearer tests replace the network transport and exercise the Supabase SDK without credentials. Before release, sign up two users against a configured project, verify email confirmation, refresh each session, check profile isolation, exercise duplicate usernames and verify logout. Test real bearer tokens independently of browser cookies.
 
-## Phase 2 endpoints
+## Phase 2 and 3 endpoints
 
-See [public catalogue](catalog-api.md), [private library](library-api.md) and [taste profile](taste.md). All use the same data and error envelopes.
+See [public catalogue](catalog-api.md), [private library](library-api.md), [taste profile](taste.md), [music discovery](music.md) (`/music/catalog`) and [member feed](expression.md) (`/feed`). All use the same data and error envelopes.
 
 ## Session errors and browser destinations
 
 Protected requests return 401 for missing, malformed or expired credentials. Throttling returns 429 and transport failures or temporary authentication outages return 503. Keep the session on transient errors and retry with backoff. Only a 403 with code `onboarding_required` should start onboarding.
 
-Browser login, signup and onboarding accept an optional relative `returnTo` limited to catalogue, title, library, taste and profile edit pages with recognized query keys. Google initiation stores this destination for ten minutes in an HTTP-only cookie and consumes it once at the fixed callback. The profile route rechecks membership before redirecting. External, ambiguous and auth-loop destinations fall back to the standard profile flow.
+Browser login, signup and onboarding accept an optional relative `returnTo` limited to catalogue, title, feed (with optional `kind`/`id`), library, taste, spotify and profile edit pages with recognized query keys. Google initiation stores this destination for ten minutes in an HTTP-only cookie and consumes it once at the fixed callback. The profile route rechecks membership before redirecting. External, ambiguous and auth-loop destinations fall back to the standard profile flow.

@@ -51,6 +51,75 @@ describe("request boundaries", () => {
       log.mockRestore();
     }
   });
+  it("accepts charset suffix and rejects invalid UTF-8, null body and cross-site fetch", async () => {
+    expect(
+      (
+        await send(
+          JSON.stringify(profile),
+          "https://nerdo.test",
+          "application/json; charset=utf-8",
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await handle(
+          new Request("https://nerdo.test/api/v1/me", {
+            method: "PUT",
+            headers: {
+              origin: "https://nerdo.test",
+              "Content-Type": "application/json",
+            },
+            body: new Uint8Array([0xff, 0xfe]),
+          }),
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await handle(
+          new Request("https://nerdo.test/api/v1/me", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await handle(
+          new Request("https://nerdo.test/api/v1/me", {
+            method: "PUT",
+            headers: {
+              "sec-fetch-site": "cross-site",
+              "Content-Type": "application/json",
+            },
+            body: "{}",
+          }),
+        )
+      ).status,
+    ).toBe(403);
+  });
+  it("maps unreadable request streams to 400 instead of 500", async () => {
+    const broken = new ReadableStream({
+      pull() {
+        throw new Error("stream aborted");
+      },
+    });
+    const response = await handle(
+      new Request("https://nerdo.test/api/v1/me", {
+        method: "PUT",
+        headers: {
+          origin: "https://nerdo.test",
+          "Content-Type": "application/json",
+        },
+        body: broken,
+        // @ts-expect-error Node Request requires duplex for stream bodies
+        duplex: "half",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
   it("bounds passwords by UTF-8 byte count", () => {
     const valid = (password: string) =>
       registration.safeParse({ email: "test@example.org", password }).success;

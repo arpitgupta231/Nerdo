@@ -31,17 +31,17 @@ export async function body<T>(
   if (!stream) throw invalid();
   const bytes = new Uint8Array(16384);
   let size = 0;
-  while (true) {
-    const chunk = await stream.read();
-    if (chunk.done) break;
-    if (size + chunk.value.length > bytes.length) {
-      await stream.cancel();
-      throw new ApiError(413, "payload_too_large", "Request exceeds 16 KiB.");
-    }
-    bytes.set(chunk.value, size);
-    size += chunk.value.length;
-  }
   try {
+    while (true) {
+      const chunk = await stream.read();
+      if (chunk.done) break;
+      if (size + chunk.value.length > bytes.length) {
+        await stream.cancel();
+        throw new ApiError(413, "payload_too_large", "Request exceeds 16 KiB.");
+      }
+      bytes.set(chunk.value, size);
+      size += chunk.value.length;
+    }
     return schema.parse(
       JSON.parse(
         new TextDecoder("utf8", { fatal: true }).decode(
@@ -49,7 +49,8 @@ export async function body<T>(
         ),
       ),
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
     throw invalid();
   }
 }
