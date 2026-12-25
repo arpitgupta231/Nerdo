@@ -10,7 +10,6 @@ import {
 import { via } from "@/lib/return-route";
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Button } from "./ui/button";
 
 type State = "guest" | "member" | "onboarding" | "unknown";
 const Session = createContext<State>("unknown");
@@ -115,32 +114,36 @@ function HeaderLinks({
     </>
   );
 }
-export function HomeActions() {
+
+export function HomeActions({ closing = false }: { closing?: boolean }) {
   const state = useContext(Session);
-  if (state === "guest")
-    return (
-      <>
-        <Button variant="outline" asChild>
-          <Link href="/signup">Join Nerdo</Link>
-        </Button>
-        <Button variant="ghost" asChild>
-          <Link href="/login">Log in</Link>
-        </Button>
-      </>
-    );
-  if (state === "unknown")
-    return (
-      <Button variant="outline" asChild>
-        <Link href="/profile">Account</Link>
-      </Button>
-    );
+  const [href, label] = {
+    guest: ["/signup", "Join Nerdo"],
+    member: ["/library", "My library"],
+    onboarding: ["/onboarding", "Finish your profile"],
+    unknown: ["/profile", "Account"],
+  }[state];
   return (
-    <Button variant="outline" asChild>
-      {state === "member" ? (
-        <Link href="/library">My library</Link>
-      ) : (
-        <Link href="/onboarding">Finish your profile</Link>
+    <>
+      <Link
+        href={href}
+        className={
+          "inline-flex min-h-12 items-center justify-center rounded-full px-5 font-extrabold " +
+          (closing
+            ? "bg-foreground text-background hover:underline"
+            : "border-2 max-[375px]:px-3 hover:bg-foreground hover:text-background")
+        }
+      >
+        {label}
+      </Link>
+      {closing && state === "guest" && (
+        <Link
+          href="/login"
+          className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 hover:decoration-2"
+        >
+          Log in
+        </Link>
       )}
-    </Button>
+    </>
   );
 }

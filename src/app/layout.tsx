@@ -3,13 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import icon from "./icon.svg";
-import { Attribution } from "@/components/attribution";
+import { SiteFooter } from "@/components/site-footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Nerdo — Your taste, your space", template: "%s | Nerdo" },
+  title: { default: "Nerdo — Your taste, on record", template: "%s | Nerdo" },
   description:
-    "Discover films and TV, keep a viewing diary and explore your taste.",
+    "Discover movies, TV shows and music, keep a viewing diary and explore your taste.",
 };
 
 export default function RootLayout({
@@ -45,11 +45,7 @@ export default function RootLayout({
             >
               {children}
             </main>
-            <footer className="flex flex-wrap justify-between gap-2 border-t border-foreground/25 py-6 text-sm font-semibold text-muted-foreground">
-              <span>© 2026 Nerdo</span>
-              <span>For the culturally curious.</span>
-              <Attribution />
-            </footer>
+            <SiteFooter />
           </div>
         </SessionProvider>
       </body>
