@@ -4,20 +4,33 @@ A culture-driven social network in development. Phase 3 adds an opt-in [member f
 
 ## Local setup
 
-Use Node 22.19+ and npm. Docker is required for local Supabase. For hosted development see [integrations](docs/integrations.md).
+Start in a clean checkout. Use Node **22.19.0 or newer** with npm. To match CI, choose the latest 22.x patch at or above that minimum. Check `node --version` and `npm --version` in the terminal that will run the app. Docker is only needed for the local Supabase stack.
 
-1. Run `npm ci` and `npx supabase start`. First startup applies migrations.
-2. Copy `.env.example` to `.env.local`. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and the server-only Postgres `DATABASE_URL` from `npx supabase status`. Use the key starting with `sb_publishable_`. Run `npm run db:check` to verify Prisma and RLS. Set `TMDB_ACCESS_TOKEN` for discovery and details.
-3. Run `npm run dev` and open [localhost:3000](http://localhost:3000).
-4. Register at /signup. Open the local inbox printed by the CLI, confirm your email and sign in at /login. Complete /onboarding, edit /profile and sign out.
+Run `npm ci` from the repository root. This installs the locked dependencies and generates the Prisma client. Run `npm run dev` and open [localhost:3000](http://localhost:3000). Without provider configuration you can inspect the public shell and build the app. Requests that require Supabase can return 503.
 
-5. Browse /catalog and open a movie or show. Sign in to rate, review or log a viewing. Check /library and /taste.
+### Full local setup
 
-Without Supabase settings the public UI and build work. Valid requests needing Supabase return 503.
+1. With Docker running, run `npx supabase start` from the clean checkout. First startup applies the checkout's migrations to the local stack.
+2. For a new setup, copy `.env.example` to `.env.local`. Use the local API URL, publishable key and Postgres URI from `npx supabase status` for `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and server-only `DATABASE_URL`. Keep the status output private. Movie and TV discovery also require `TMDB_ACCESS_TOKEN`. See [integrations](docs/integrations.md).
+3. Start the app with `npm run dev` after configuration. Register at `/signup`, confirm in the local inbox shown by the CLI and sign in at `/login`.
 
 ## Checks
 
-Run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. With the local stack running, run `npx supabase test db`. Use `npx supabase stop` when done.
+Run the [Foundation workflow](.github/workflows/ci.yml) application steps in order after `npm ci`. Use a checkout without a running dev process for the production build.
+
+```sh
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+After a successful build, run `npm start -- --hostname 127.0.0.1 --port 3100` for a local production preview at [127.0.0.1:3100](http://127.0.0.1:3100). Stop that preview with Ctrl+C.
+
+The database job is separate. With the disposable local stack running, run `npx supabase test db`, then `npm run db:check` with the matching local `DATABASE_URL`. An exported variable takes precedence over `.env.local`. Stop only your own stack with `npx supabase stop` when finished.
+
+See [release evidence and manual QA](docs/qa/release.md) before promoting a build.
 
 ## Project guide
 
