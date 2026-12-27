@@ -1,4 +1,6 @@
 "use client";
+import { topics } from "./community-topics";
+import { communities } from "@/modules/discovery-contract";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
@@ -43,12 +45,8 @@ type Props = {
   attachment?: z.infer<typeof attachment>;
 };
 const labels = { private: "Only me", mutuals: "Mutuals", members: "Members" };
-const topicNames = {
-  movie: "Movies",
-  tv: "TV shows",
-  album: "Albums",
-  artist: "Artists",
-};
+const actionStyle =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-foreground/[0.065] px-3.5 text-sm font-bold tabular-nums hover:bg-foreground/15";
 function member(id: string) {
   return "/feed?member=" + id;
 }
@@ -111,11 +109,11 @@ function Reference({ post: p }: { post: Post }) {
     <Link
       href={catalog(p.music_kind ?? "title", id)}
       prefetch={false}
-      className="group mt-1 mb-2 inline-flex max-w-full items-start gap-2.5 py-1.5 font-display text-xl leading-snug font-bold tracking-tight sm:text-2xl"
+      className="group mb-1 inline-flex max-w-full items-center gap-2 py-1 font-display text-lg leading-tight font-bold tracking-tight sm:text-xl"
     >
       <span
         className={
-          "mt-0.5 grid size-8 shrink-0 place-items-center rounded-md " +
+          "grid size-7 shrink-0 place-items-center rounded-lg " +
           (p.music_kind ? "bg-[#c8dcd5]" : "bg-[#ffda91]")
         }
       >
@@ -372,7 +370,7 @@ export function MemberFeed({
       <header
         className={
           "flex flex-wrap items-center justify-between gap-2 pb-3 " +
-          (personal ? "" : "lg:mr-[22rem]")
+          (personal ? "" : "lg:mr-[20rem]")
         }
       >
         {personal ? (
@@ -380,11 +378,7 @@ export function MemberFeed({
             My posts
           </h2>
         ) : (
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-[2.75rem] max-[375px]:text-4xl sm:text-6xl"
-          >
+          <h1 ref={headingRef} tabIndex={-1} className="text-4xl sm:text-5xl">
             Feed<span className="text-primary">.</span>
           </h1>
         )}
@@ -448,14 +442,14 @@ export function MemberFeed({
             className={
               personal
                 ? ""
-                : "grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-20"
+                : "grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-12"
             }
           >
             <section className="min-w-0">
               {!personal && (
                 <nav
                   aria-label="Feed filters"
-                  className="flex flex-wrap items-center gap-x-3 border-b border-foreground/25 max-[380px]:grid max-[380px]:grid-cols-2 max-[380px]:gap-x-2 max-[380px]:[&_a]:justify-center sm:gap-x-7"
+                  className="grid grid-cols-2 gap-1 rounded-2xl bg-foreground/[0.055] p-1 min-[440px]:flex"
                 >
                   {[
                     [
@@ -480,14 +474,14 @@ export function MemberFeed({
                     <Link
                       key={String(name)}
                       aria-current={active ? "page" : undefined}
-                      className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-sm font-bold text-muted-foreground hover:text-foreground aria-[current]:border-foreground aria-[current]:text-foreground sm:text-base"
+                      className="inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-sm font-bold hover:bg-foreground/10 aria-[current]:bg-foreground aria-[current]:text-background sm:px-4"
                       href={String(url)}
                     >
                       {name}
                     </Link>
                   ))}
                   <Link
-                    className="inline-flex min-h-11 items-center gap-1 text-sm font-bold hover:underline min-[380px]:ml-auto sm:text-base"
+                    className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl px-2 text-sm font-bold hover:bg-foreground/10 min-[440px]:ml-auto"
                     href="/communities"
                   >
                     Communities{" "}
@@ -526,12 +520,14 @@ export function MemberFeed({
                           mode === "media" ? "Tagged media" : "Communities"
                         }
                       >
-                        {Object.entries(topicNames).map(([key, label]) => (
-                          <option key={key} value={mode + "=" + key}>
-                            {label}
-                            {mode === "community" ? " community" : ""}
-                          </option>
-                        ))}
+                        {Object.entries(topics).map(
+                          ([key, { name: label }]) => (
+                            <option key={key} value={mode + "=" + key}>
+                              {label}
+                              {mode === "community" ? " community" : ""}
+                            </option>
+                          ),
+                        )}
                       </optgroup>
                     ),
                   )}
@@ -539,7 +535,7 @@ export function MemberFeed({
               </div>
               {topic && (
                 <div className="space-y-1 border-b border-foreground/20 py-4">
-                  <h2 className="text-3xl">{topicNames[topic]}</h2>
+                  <h2 className="text-3xl">{topics[topic].name}</h2>
                   <p className="text-sm text-muted-foreground">
                     {data.communityJoined === false ? (
                       <Link
@@ -602,7 +598,7 @@ export function MemberFeed({
                 <p className="py-10 text-muted-foreground">
                   {query.media
                     ? "No visible posts tagged with " +
-                      topicNames[query.media] +
+                      topics[query.media].name +
                       " yet."
                     : topic
                       ? "No posts here yet. Tag " +
@@ -625,20 +621,23 @@ export function MemberFeed({
               {data.posts.map((p) => (
                 <article
                   key={p.id}
-                  className="border-b border-foreground/20 pt-4 pb-2 sm:pt-5"
+                  className="border-b border-foreground/20 py-2 sm:py-3"
                 >
-                  <header className="flex items-center gap-3">
-                    <Monogram handle={p.handle} />
-                    <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
-                      <h2 className="min-w-0 text-lg tracking-tight">
+                  <header className="flex items-center gap-2">
+                    <Monogram small handle={p.handle} />
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+                      <h2 className="min-w-0 font-sans text-sm font-bold tracking-tight">
                         <Link
                           href={member(p.author)}
-                          className="inline-flex min-h-7 items-center hover:underline"
+                          className="inline-flex min-h-6 items-center sm:min-h-9 hover:underline"
                         >
                           @{p.handle}
                         </Link>
                       </h2>
-                      <p className="text-xs font-medium text-muted-foreground">
+                      <p className="flex flex-wrap items-center gap-x-1 text-xs font-medium text-muted-foreground">
+                        {topic && (
+                          <strong>{topics[topic].name} &middot; </strong>
+                        )}
                         <time dateTime={p.created} title={p.created}>
                           {date.format(new Date(p.created))} UTC
                         </time>{" "}
@@ -675,17 +674,17 @@ export function MemberFeed({
                       }
                     />
                   </header>
-                  <div className="mt-2 sm:ml-[3.25rem]">
+                  <div className="mt-1 sm:ml-10">
                     <Reference post={p} />
-                    <p className="text-[17px] leading-[1.6] whitespace-pre-wrap sm:text-lg">
+                    <p className="text-base leading-relaxed whitespace-pre-wrap">
                       {p.body}
                     </p>
                     <Collapsible.Root defaultOpen={!!replyCursor}>
-                      <div className="mt-1 flex items-center gap-6">
+                      <div className="mt-2 flex items-center gap-2">
                         <button
                           className={
-                            quiet +
-                            " aria-pressed:text-destructive aria-pressed:hover:text-destructive"
+                            actionStyle +
+                            " aria-pressed:bg-primary/15 aria-pressed:text-destructive aria-pressed:hover:text-destructive"
                           }
                           aria-disabled={busy}
                           aria-pressed={p.liked}
@@ -709,7 +708,11 @@ export function MemberFeed({
                           />
                           {p.hearts}
                         </button>
-                        <Collapsible.Trigger className={quiet}>
+                        <Collapsible.Trigger
+                          className={
+                            actionStyle + " data-[state=open]:bg-primary/25"
+                          }
+                        >
                           <MessageCircle size={17} />
                           {p.commentCount
                             ? p.commentCount +
@@ -717,7 +720,7 @@ export function MemberFeed({
                             : "Reply"}
                         </Collapsible.Trigger>
                       </div>
-                      <Collapsible.Content className="space-y-3 pb-4">
+                      <Collapsible.Content className="mt-3 space-y-2 pb-2">
                         <p className="text-xs text-muted-foreground">
                           Replies follow the post audience. The author can
                           change it later.
@@ -829,7 +832,35 @@ export function MemberFeed({
             </section>
             {!personal && (
               <>
-                <aside className="hidden space-y-5 lg:block">
+                <aside className="hidden space-y-4 border-l border-foreground/15 pl-5 lg:block">
+                  <nav
+                    aria-label="Community feeds"
+                    className="border-b border-foreground/20 pb-3"
+                  >
+                    <h2 className="mb-2 text-xl">Communities</h2>
+                    {communities.map((key) => {
+                      const { Icon, tint, name } = topics[key];
+                      return (
+                        <Link
+                          key={key}
+                          prefetch={false}
+                          href={"/feed?community=" + key}
+                          aria-current={topic === key ? "page" : undefined}
+                          className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold hover:bg-foreground/5 aria-[current]:bg-primary/15"
+                        >
+                          <span
+                            className={
+                              "grid size-7 place-items-center rounded-full " +
+                              tint
+                            }
+                          >
+                            <Icon size={16} aria-hidden />
+                          </span>
+                          {name}
+                        </Link>
+                      );
+                    })}
+                  </nav>
                   <h2 className="flex min-h-11 items-center border-b border-foreground/25 text-xl">
                     Find members
                   </h2>

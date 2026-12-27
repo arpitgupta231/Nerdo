@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUpRight, Clapperboard, Disc3, Mic2, Tv } from "lucide-react";
+import { topics } from "./community-topics";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
@@ -14,13 +15,6 @@ import {
   type Genre,
 } from "@/modules/discovery-contract";
 import { accent, Monogram, quiet, quietInk } from "./ui/editorial";
-
-const topics = {
-  movie: { name: "Movies", Icon: Clapperboard, tint: "bg-[#ffda91]" },
-  tv: { name: "TV shows", Icon: Tv, tint: "bg-[#ffb69a]" },
-  album: { name: "Albums", Icon: Disc3, tint: "bg-[#c8dcd5]" },
-  artist: { name: "Artists", Icon: Mic2, tint: "bg-[#dacffa]" },
-} satisfies Record<Community, { name: string; Icon: typeof Tv; tint: string }>;
 
 type Props = { data: Discovery; suggestions: Genre[] };
 
@@ -100,7 +94,7 @@ export function Communities({ data, suggestions }: Props) {
   return (
     <article className="mx-auto -mt-4 mb-auto w-full max-w-5xl wrap-anywhere sm:-mt-6">
       <header className="flex flex-wrap items-center justify-between gap-x-4 pb-5">
-        <h1 className="text-4xl sm:text-6xl">
+        <h1 className="text-[2rem] sm:text-5xl">
           Communities<span className="text-primary">.</span>
         </h1>
         {data.participating && (
@@ -110,8 +104,8 @@ export function Communities({ data, suggestions }: Props) {
         )}
       </header>
       {!data.participating ? (
-        <section className="max-w-lg space-y-5 border-t-2 pt-5">
-          <h2 className="text-3xl">Start with the member feed</h2>
+        <section className="max-w-lg space-y-5 border-t border-foreground/30 pt-4">
+          <h2 className="text-2xl">Start with the member feed</h2>
           <p className="leading-relaxed">
             Joining the feed shares your handle with other members. Then you can
             join topic feeds or find people who like the same genres. Both are
@@ -122,24 +116,24 @@ export function Communities({ data, suggestions }: Props) {
           </Link>
         </section>
       ) : (
-        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-          <section className="min-w-0 border-t-2 pt-5">
-            <h2 className="text-3xl">Topic feeds</h2>
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-12">
+          <section className="min-w-0 border-t border-foreground/30 pt-4">
+            <h2 className="text-2xl">Topic feeds</h2>
             <p className="mt-3 text-sm leading-relaxed">
               Join to read tagged posts from other participants. New posts you
               tag and share with <strong>Members</strong> appear in that topic
-              too. Leaving removes your posts from the topic. They stay in Feed.
-              If you rejoin, only your new posts appear here.
+              too. Leaving removes your posts from the topic. They stay on your
+              profile. If you rejoin, only your new posts appear here.
             </p>
-            <ul className="mt-4 divide-y divide-foreground/20">
+            <ul className="mt-4 divide-y divide-foreground/15 border-y border-foreground/20">
               {communities.map((community) => {
                 const { name, Icon, tint } = topics[community];
                 const joined = data.communities.includes(community);
                 const action = joined ? "Leave" : "Join";
                 return (
-                  <li key={community} className="py-3">
+                  <li key={community} className="py-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="flex items-center gap-3 font-display text-xl font-bold tracking-tight">
+                      <h3 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight">
                         <span
                           className={
                             "grid size-10 shrink-0 place-items-center rounded-full " +
@@ -150,7 +144,7 @@ export function Communities({ data, suggestions }: Props) {
                         </span>
                         {joined ? (
                           <Link
-                            className={cn(quietInk, "text-xl")}
+                            className={cn(quietInk, "text-lg")}
                             href={"/feed?community=" + community}
                           >
                             {name} <ArrowUpRight size={17} aria-hidden />
@@ -162,7 +156,14 @@ export function Communities({ data, suggestions }: Props) {
                       <button
                         aria-disabled={busy}
                         aria-label={action + " " + name}
-                        className={joined ? quiet : accent}
+                        className={
+                          joined
+                            ? cn(
+                                quiet,
+                                "rounded-full border border-foreground/25 px-4",
+                              )
+                            : cn(accent, "px-4")
+                        }
                         onClick={() =>
                           send(
                             { action: joined ? "leave" : "join", community },
@@ -181,9 +182,9 @@ export function Communities({ data, suggestions }: Props) {
               })}
             </ul>
           </section>
-          <section className="min-w-0 border-t-2 pt-5">
+          <section className="min-w-0 border-t border-foreground/30 pt-4">
             <h2
-              className="scroll-mt-6 text-3xl"
+              className="scroll-mt-6 text-2xl"
               id="matches"
               ref={matchingTitle}
               tabIndex={-1}
