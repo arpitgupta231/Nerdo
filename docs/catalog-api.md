@@ -7,4 +7,12 @@ Anonymous and signed-in clients use the same two read endpoints. The API returns
 
 Trending covers a week. Upcoming lists future primary movie releases or TV premieres by popularity. Dates use UTC and metadata requests use en-US. Explicitly adult results are excluded. Native averages and counts come from Nerdo, independently of TMDB.
 
+### Branch experiment
+
+Lists and details may include `classification: "anime"`. The adapter uses animation genre ID 16 and Japanese original language. A nonempty origin-country list must include Japan. A missing label is inconclusive. This heuristic can miss multilingual titles or mislabel Japanese-language animation when the origin is unknown. The title stays a movie or TV series. Its URL, genres, genre references, Taste weights and UUID are unchanged. The label is excluded from imports and may be absent in Library.
+
+Only a refreshed detail with a blank overview can supply `descriptionSource`, for example `{"provider":"tmdb","kind":"tv","id":"19"}`. The server derives the ID from the stored mapping, checks the provider response before import and verifies the returned title. The browser can then request an optional [Wikidata description](qa/unified-catalogue.md#optional-description). The detail API never waits for that lookup.
+
+### Existing limits
+
 The server shares concurrent upstream requests within one process, evicts the oldest entries at capacity and drops errors. List pages cache for five minutes (160 keys), detail metadata for one hour (400 keys) and genre dictionaries for one day (two keys). Native ratings are read separately. The application enforces a sliding one-second budget of 60 catalogue operations and 20 provider calls per process. Retry a 429 with backoff. Add shared ingress quotas for multi-instance deployments. No client-supplied IP is trusted. A 503 indicates a temporary provider or database failure. A malformed query returns 400 and missing titles return 404.

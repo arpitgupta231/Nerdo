@@ -8,6 +8,8 @@ GET `/api/v1/music/itunes?kind=artist&q=Frank+Ocean` or `?kind=album&q=Blonde` r
 
 One server request uses one Apple metadata call. Search retains store order and deduplicates by ID. Artist lookup selects releases with the same artist ID from up to 25 results, which can include singles, EPs and multiple editions. Album lookup keeps up to 200 songs with matching collection IDs, ordered by disc and track. The count can include entries omitted from the song list. No biographies, portraits, descriptions, artwork, previews or playback are supplied by this integration. Detail links go to a matching US Apple Music page when validated.
 
+The unified catalogue experiment shows store IDs on detail pages and next to duplicate names. After a detail renders, the browser can fill the missing description from [one exact Wikidata match](qa/unified-catalogue.md#optional-description). The search results, discography and tracklist never trigger these lookups for their rows.
+
 The process allows one active call, spaces starts by 3.5 seconds, refuses redirects, times out after 12 seconds and does no caching or automatic retries. A busy slot returns 429. A provider 403, 429 or Retry-After pauses calls for at least one minute and honors longer waits. An empty lookup returns 404, an invalid response 502 and an outage 503. See [sample results and adoption limits](qa/itunes.md).
 
 These IDs are read-only. Never send them to feed or library writes. Existing post attachments and legacy direct links continue using MusicBrainz. The original API remains available to existing clients.

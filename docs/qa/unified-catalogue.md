@@ -1,0 +1,57 @@
+# Unified catalogue experiment
+
+Local branch `experiment/unified-catalogue` starts at `20d9cbc87a2435e45e1b64d1f9aa220ae23d1811`. The [earlier US sample](itunes.md) belongs to that base. This experiment makes no provider choice for main.
+
+| Area          | iTunes base                                                          | Unified branch                                                                                                        |
+| ------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Music         | US search, artist releases and edition tracks mapped to iTunes types | Same results and v1 routes behind an edition contract. Same-name rows show distinct store IDs.                        |
+| Movies and TV | TMDB metadata resolves to a Nerdo UUID                               | Same import and UUID. Anime appears as a display label. Wrong-kind or mismatched detail responses fail before import. |
+| Missing text  | Linked descriptions on historical MusicBrainz pages                  | New details share an optional, exact-ID Wikidata lookup. Supplied screen synopses win.                                |
+| Member data   | UUID-backed screen saves and historical MBID attachments             | Unchanged. No music import, schema change, backfill, new write path or automatic merge.                               |
+
+## Optional description
+
+The browser sends one anonymous metadata query after rendering an artist, edition or a screen detail with a blank overview. Search pages, related rows, tracks and existing synopses trigger none. The query contains only a public ID and a fixed property. Wikimedia can see the visitor’s network address. Credentials and referrers are omitted, redirects are refused and navigation cancels the request. The five-second deadline only applies to enrichment.
+
+| Detail                  | Exact external identity                                                        | Official Wikidata property                            |
+| ----------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| Artist                  | US Apple artist ID                                                             | [P2850](https://www.wikidata.org/wiki/Property:P2850) |
+| Album, EP or single     | US Apple collection ID for that edition                                        | [P2281](https://www.wikidata.org/wiki/Property:P2281) |
+| Movie, including anime  | [TMDB movie ID](https://developer.themoviedb.org/reference/movie-details)      | [P4947](https://www.wikidata.org/wiki/Property:P4947) |
+| Series, including anime | [TMDB series ID](https://developer.themoviedb.org/reference/tv-series-details) | [P4983](https://www.wikidata.org/wiki/Property:P4983) |
+
+The lookup uses [direct, best-ranked statements](https://www.mediawiki.org/wiki/Wikibase/Indexing/RDF_Dump_Format#Truthy_statements). It checks for a second item or a second value on the same property, even when English text is absent. Only one matching row with a canonical item URI and a short plain English description is displayed. Disambiguation pages, ambiguous editions, incomplete responses, outages and throttling leave the core page intact. No name search or fallback to another provider occurs.
+
+The description links to the item and identifies [Wikidata’s CC0 terms](https://www.wikidata.org/wiki/Wikidata:Licensing). The lookup adds no Wikipedia excerpts, Commons portraits, Apple artwork, playback or previews. Historical MBID pages retain their [separate identity and image checks](../music.md#linked-descriptions).
+
+## Provisional retention design
+
+For review only. No new cache, expiry behavior or provider retry is implemented. Provider terms and a privacy review must permit any retention first. The durations below are candidate upper bounds, not provider guarantees. Keep only data needed for the view.
+
+| Data                                       | Candidate freshness window | Scope                                                                    |
+| ------------------------------------------ | -------------------------- | ------------------------------------------------------------------------ |
+| Search and discovery                       | 5 minutes                  | Provider, storefront or locale, kind, query, filters and page or limit   |
+| Artist releases and screen details         | 1 hour                     | Provider, storefront or locale, kind and exact ID                        |
+| Edition track metadata or genre dictionary | 24 hours                   | Exact edition and storefront, or screen kind and language                |
+| Optional description                       | 24 hours                   | Property, exact external ID and language. Recheck uniqueness on refresh. |
+
+Keep failures and ambiguous matches out of retained results. Leave member data, ratings, identity mappings and historical links outside any metadata expiry rule. iTunes responses have no application cache in this branch. The [existing TMDB behavior](../catalog-api.md#existing-limits) is unchanged.
+
+## Migration risks and release gates
+
+1. Preserve `catalog_titles.id` and the `catalog_identifiers` key of provider, kind and external ID. A movie and series can share a number. One title can have only one mapping per provider. A MusicBrainz release group may have several Apple editions. Keep those editions distinct and leave uncertain identities unresolved.
+2. Before any writable music path, review an exact-ID crosswalk for artists and individual releases. Existing post `music_id` values are MusicBrainz UUIDs. A new attachment format would need separately approved typed references, compatible historical reads, forward migrations and policy tests. Verify saved ratings, posts, diary, collections and Taste against a disposable database before rollout.
+3. Review Apple metadata permissions, territory and [promotional conditions](https://performance-partners.apple.com/search-api), [TMDB licensing and credits](https://developer.themoviedb.org/docs/faq), [Wikimedia request limits](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual#Query_limits) and disclosure of direct browser requests. Apple artwork stays excluded until the actual purchase context and approved badge are verified. Any new portrait needs exact subject and file-level rights evidence.
+4. Validate real identity coverage, anime false positives and omissions, and signed-in behavior separately. Obtain Arpit’s explicit approval before choosing a provider for main, merging, pushing, changing hosted data or deploying. Local rollback is to keep using the base branch. No data conversion needs reversing.
+
+## Local evidence on 27 December 2026
+
+Tested application commit `aa7d3b5ee917247481a1af7a3da7fddb9963958e` on Windows with Node 22.24.0 and npm 11.4.2. The final documentation commit contains the evidence.
+
+- A clean install, formatting, ESLint, Next.js type generation, strict TypeScript and the Next.js 16.5.3 production build passed. Vitest passed 227 tests and skipped the two opt-in MusicBrainz live cases. Provider payloads, catalogue storage and member operations were fixtures.
+- The loopback production server passed 13 HTTP checks. These covered Discover, valid iTunes and historical page shells, incorrect ID families on pages and APIs, rejected mixed queries, rejected `kind=anime` and the served OpenAPI contract. A shell returning 200 verifies routing only.
+- A Chromium 152 browser used a temporary loopback fixture service with external requests blocked. Discover and music pages used the production build with synthetic API responses. Checks covered keyboard submission, visible Tab focus including the Wikidata link, opening a release with Enter, returning to the original query, artist credits, same-name identities, empty results, a missing album, disc ordering and long track text. Artist and album details fit at 320, 390 and 1440 CSS pixels.
+- The artist’s releases appeared before a delayed description. Search sent no description request. A unique artist and album each showed their own source. An ambiguous artist result added no description. A simulated 429 left the edition and tracklist usable.
+- Movie and TV searches retained their UUID links, original kind, Anime label and a single TMDB credit. For details, a separate browser fixture mounted the actual `TitleDetails` component with built CSS and guest responses at the same three widths. The series with a blank overview used P4983. The movie with an existing synopsis made no lookup. Both retained the rating and UUID post link. This bypassed the server page’s database lookup.
+
+No live catalogue or enrichment request was run. Official documentation checks establish the property meanings only. The worktree had no configured database, provider credentials or local Docker command. Database policy and integration tests, signed-in saves, historical post resolution with real data, the complete database-backed title route and hosted checks remain unverified.
