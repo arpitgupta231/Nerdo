@@ -37,7 +37,7 @@ const entry = z.object({
   origin_country: z
     .array(z.string())
     .nullish()
-    .transform((value) => value ?? [])
+    .transform((value): string[] | null => value ?? [])
     .catch(null),
   credits: credits.optional(),
   aggregate_credits: credits.optional(),

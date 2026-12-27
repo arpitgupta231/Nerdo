@@ -96,7 +96,7 @@ function ITunesHeader({
             sources={storeCovers(cover)}
           />
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 wrap-anywhere">
           <p className="text-xs font-extrabold tracking-[0.16em] uppercase">
             {item.kind === "artist" ? "Artist" : "Album"} · iTunes (US)
           </p>
@@ -143,7 +143,9 @@ function Tracklist({
 }: {
   item: Extract<ITunesDetail, { kind: "album" }>;
 }) {
-  const multipleDiscs = item.songs.some((song) => (song.disc ?? 1) > 1);
+  const multipleDiscs = item.songs.some(
+    (song) => (song.disc ?? 1) > 1 || song.disc !== item.songs[0]?.disc,
+  );
   return (
     <section className="rounded-2xl border-2 bg-white p-3 shadow-[4px_4px_0_var(--foreground)] sm:p-4">
       <h2 className="border-b-2 pb-2 text-2xl">Tracklist</h2>
@@ -172,7 +174,7 @@ function Tracklist({
                 <span className="text-muted-foreground">
                   {song.number ?? "—"}
                 </span>
-                <span className="font-semibold">
+                <span className="font-semibold wrap-anywhere">
                   {song.name}
                   {song.artistCredit &&
                     song.artistCredit !== item.artistCredit && (

@@ -1,4 +1,4 @@
-﻿import { createElement, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import Page from "@/app/catalog/music/[kind]/[id]/page";
@@ -85,7 +85,7 @@ vi.mock("@/components/culture/remote", () => ({
                   id: "2",
                   name: "Outro",
                   artistCredit: null,
-                  disc: 2,
+                  disc: params.get("id") === "98" ? 1 : 2,
                   number: 1,
                   durationMs: null,
                 },
@@ -183,6 +183,12 @@ it("links iTunes releases and credits while retaining the original search", asyn
     );
     expect(html).not.toMatch(/tabindex="-1"/);
   }
+});
+it("separates unknown tracks even when the only known disc is 1", async () => {
+  const html = await itunesPage("album", "98");
+  expect(html).toContain("Disc 1");
+  expect(html).toContain("Disc unknown");
+  expect(html).not.toContain("Disc 2");
 });
 it("distinguishes same-name artists and editions even when the metadata matches", () => {
   for (const item of [artist, album]) {

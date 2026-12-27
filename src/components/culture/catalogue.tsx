@@ -86,7 +86,10 @@ export function Catalogue(props: Query) {
           ))}
         </nav>
         {music ? (
-          <span className="text-sm font-bold">Source &middot; iTunes (US)</span>
+          <span className="text-sm font-bold">
+            iTunes (US) &middot; Read-only. These results cannot be tagged in
+            posts or saved to Library.
+          </span>
         ) : (
           <nav aria-label="Discover" className="flex flex-wrap gap-4">
             {["trending", "popular", "upcoming"].map((s) => (
