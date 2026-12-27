@@ -34,7 +34,7 @@ export function Catalogue(props: Query) {
   return (
     <section className="mb-auto w-full">
       <div className="flex flex-wrap items-end justify-between gap-4 sm:gap-6">
-        <h1 className="text-6xl sm:text-7xl">
+        <h1 className="text-[min(3.75rem,20vw)] sm:text-7xl">
           Discover<span className="text-primary">.</span>
         </h1>
         <form

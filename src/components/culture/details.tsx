@@ -11,7 +11,7 @@ import { Personal } from "./personal";
 
 export function TitleDetails({ id, back }: { id: string; back: string }) {
   return (
-    <article className="mb-auto w-full space-y-6">
+    <article className="@container mb-auto w-full space-y-6">
       <Link
         href={back}
         className="inline-flex min-h-11 items-center gap-2 font-bold underline-offset-4 hover:underline"
@@ -58,11 +58,14 @@ function DetailsBody({ title }: { title: Title }) {
           />
         </div>
       )}
-      <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[1fr_20rem] lg:grid-cols-[1fr_23rem]">
-        <div className="space-y-6">
-          <div className="grid grid-cols-[28%_1fr] items-start gap-5">
+      <div className="grid grid-cols-1 items-start gap-8 @min-[43rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[56rem]:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="space-y-6 wrap-anywhere">
+          <div className="grid grid-cols-1 items-start gap-5 @min-[17rem]:grid-cols-[28%_1fr]">
             <div
-              className={title.backdrop ? "relative -mt-16 ml-3 sm:-mt-24" : ""}
+              className={
+                "w-[28%] @min-[17rem]:w-auto" +
+                (title.backdrop ? " relative -mt-16 ml-3 sm:-mt-24" : "")
+              }
             >
               <Poster title={title} />
             </div>
@@ -102,7 +105,7 @@ function DetailsBody({ title }: { title: Title }) {
           </div>
           {(title.overview?.length > 160 || title.cast.length > 4) && (
             <a
-              className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 md:hidden"
+              className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 @min-[43rem]:hidden"
               href="#my-library"
             >
               Jump to my library ↓
@@ -133,7 +136,7 @@ function DetailsBody({ title }: { title: Title }) {
             <h2 className="text-2xl">My library</h2>
             <Link
               href="/library"
-              aria-label="View my library"
+              aria-label="View all library items"
               className="inline-flex min-h-11 items-center gap-1 text-xs font-bold underline-offset-4 hover:underline"
             >
               View all <ArrowUpRight size={15} aria-hidden />

@@ -39,15 +39,15 @@ export default async function Profile({
   ];
 
   return (
-    <section className="mx-auto mb-auto w-full max-w-3xl wrap-anywhere">
+    <section className="@container mx-auto mb-auto w-full max-w-3xl wrap-anywhere">
       <header className="pb-7">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 items-start gap-4 sm:gap-5">
+          <div className="flex min-w-0 flex-col items-start gap-4 @min-[17rem]:flex-row sm:gap-5">
             <Monogram
               handle={profile.display_name}
               className="size-16 border border-foreground/15 text-3xl sm:size-20 sm:text-4xl"
             />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 @min-[17rem]:flex-1">
               <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
                 My profile
               </p>

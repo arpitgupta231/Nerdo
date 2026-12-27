@@ -137,25 +137,25 @@ function Contents() {
         <Link
           key={href}
           href={href}
-          className="group grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 border-t border-foreground/30 py-6 md:grid-cols-[auto_1fr_36%_auto] md:gap-x-6 lg:py-8"
+          className="group grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 border-t border-foreground/30 py-6 @min-[43rem]:grid-cols-[auto_1fr_36%_auto] @min-[43rem]:gap-x-6 lg:py-8"
         >
           <span className="flex items-center gap-5 font-mono text-sm font-bold">
             0{i + 1}
             <Icon
               aria-hidden
               strokeWidth={1.6}
-              className="hidden size-10 fill-primary lg:block"
+              className="hidden size-10 fill-primary @min-[56rem]:block"
             />
           </span>
-          <h3 className="font-display text-2xl leading-tight font-bold tracking-[-0.055em] group-hover:underline sm:text-4xl lg:text-5xl">
+          <h3 className="font-display text-2xl leading-tight font-bold tracking-[-0.055em] group-hover:underline @min-[35rem]:text-4xl @min-[56rem]:text-5xl">
             {title}
           </h3>
-          <span className="col-span-2 col-start-2 leading-relaxed font-medium text-muted-foreground md:col-span-1">
+          <span className="col-span-2 col-start-2 leading-relaxed font-medium text-muted-foreground @min-[43rem]:col-span-1">
             {text}
           </span>
           <ArrowUpRight
             aria-hidden
-            className="col-start-3 row-start-1 size-7 md:col-start-4 md:size-9"
+            className="col-start-3 row-start-1 size-7 @min-[43rem]:col-start-4 @min-[43rem]:size-9"
           />
         </Link>
       ))}
@@ -165,14 +165,14 @@ function Contents() {
 
 export default function Home() {
   return (
-    <div className="-my-8 border-t-2 sm:-my-12">
+    <div className="@container -my-8 border-t-2 sm:-my-12">
       <Hero />
       <Contents />
       <section className="relative isolate overflow-hidden bg-primary px-6 py-9 sm:px-12 sm:py-14">
         <svg
           aria-hidden="true"
           viewBox="0 0 300 300"
-          className="absolute top-1/2 -right-[10%] -z-10 hidden w-[48%] -translate-y-1/2 fill-foreground sm:block"
+          className="absolute top-1/2 -right-[10%] -z-10 hidden w-[48%] -translate-y-1/2 fill-foreground @min-[35rem]:block"
         >
           <circle cx="150" cy="150" r="150" />
           {[142, 138, 123, 115, 97, 94, 83, 70].map((r) => (
@@ -188,7 +188,7 @@ export default function Home() {
           <circle cx="150" cy="150" r="54" className="fill-background" />
           <circle cx="150" cy="150" r="8" />
         </svg>
-        <h2 className="mb-6 max-w-[12ch] text-4xl sm:text-5xl lg:text-7xl">
+        <h2 className="mb-6 max-w-[12ch] text-4xl @min-[35rem]:text-5xl @min-[56rem]:text-7xl">
           What did you watch last?
         </h2>
         <div className="flex flex-wrap items-center gap-4">
