@@ -14,6 +14,7 @@ import {
 import { Remote } from "./remote";
 import { Poster } from "./title";
 import { Personal } from "./personal";
+import { CatalogDescription } from "./catalog-description";
 
 export function TitleDetails({ id, back }: { id: string; back: string }) {
   return (
@@ -114,9 +115,14 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
               Jump to my library ↓
             </a>
           )}
-          <p className="max-w-prose text-lg leading-relaxed">
-            {title.overview || "No synopsis available."}
-          </p>
+          <CatalogDescription
+            overview={title.overview}
+            source={
+              title.descriptionSource?.kind === title.kind
+                ? title.descriptionSource
+                : undefined
+            }
+          />
           {title.directors.length > 0 && (
             <section>
               <h2 className="mb-2 text-2xl">Directed by</h2>

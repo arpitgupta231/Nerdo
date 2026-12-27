@@ -12,6 +12,7 @@ import {
   type MusicSearch,
 } from "./music-results";
 import { duration } from "./duration";
+import { CatalogDescription } from "./catalog-description";
 
 export function ITunesDetailPage({
   kind,
@@ -82,10 +83,9 @@ export function ITunesDetailPage({
                 )}
               </div>
             </div>
-            <p className="mt-4 text-sm text-muted-foreground">
-              {artist
-                ? "Biography and portrait unavailable from iTunes."
-                : "No album description supplied. Cover art is omitted in this preview."}
+            <CatalogDescription source={item} />
+            <p className="mt-3 text-sm text-muted-foreground">
+              Read-only · Store ID {item.id}
             </p>
           </header>
           {item.kind === "artist" ? (

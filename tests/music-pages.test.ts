@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import Page from "@/app/catalog/music/[kind]/[id]/page";
 import ITunesPage from "@/app/catalog/music/itunes/[kind]/[id]/page";
-import { MusicResults } from "@/components/culture/music-results";
+import { MusicResults, MusicRows } from "@/components/culture/music-results";
 import { MusicDetails } from "@/components/culture/music-details";
 import type { MusicItem } from "@/modules/music-contract";
 import type {
@@ -141,7 +141,7 @@ async function itunesPage(kind: string, id: string, from?: string) {
 }
 it("links iTunes releases and credits while retaining the original search", async () => {
   const artistPage = await itunesPage("artist", artist.id);
-  expect(artistPage).toContain("Biography and portrait unavailable");
+  expect(artistPage).toContain("Read-only · Store ID 42");
   expect(artistPage).toContain(
     'href="https://music.apple.com/us/artist/the-weeknd/42"',
   );
@@ -155,7 +155,7 @@ it("links iTunes releases and credits while retaining the original search", asyn
     'href="/catalog?kind=release-group&amp;q=a+%26+b"',
   );
   for (const text of [
-    "No album description",
+    "Read-only · Store ID 53",
     "2013-09-10",
     "Explicit",
     "Showing 2 of 10",
@@ -170,6 +170,18 @@ it("links iTunes releases and credits while retaining the original search", asyn
       /<img|<audio|<video|\/feed|\/library|MusicBrainz|Wikidata|previewUrl/i,
     );
     expect(html).not.toMatch(/tabindex="-1"/);
+  }
+});
+it("distinguishes same-name artists and editions even when the metadata matches", () => {
+  for (const item of [artist, album]) {
+    const html = renderToStaticMarkup(
+      createElement(MusicRows, { items: [item, { ...item, id: "98" }] }),
+    );
+    for (const id of [item.id, "98"]) {
+      expect(html).toContain("Store ID " + id);
+      expect(html).toContain("/catalog/music/itunes/" + item.kind + "/" + id);
+    }
+    expect(html).not.toMatch(/wikidata|previewUrl|<img/i);
   }
 });
 it("shows empty iTunes release and track states", async () => {

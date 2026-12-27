@@ -76,6 +76,9 @@ export function MusicRows({
   items: ITunesItem[];
   search?: MusicSearch;
 }) {
+  const names = new Map<string, number>();
+  for (const item of items)
+    names.set(item.name, (names.get(item.name) ?? 0) + 1);
   return (
     <ul className="divide-y divide-foreground/20">
       {items.map((item) => {
@@ -100,6 +103,11 @@ export function MusicRows({
                   : [item.artistCredit, albumFacts(item)]
                       .filter(Boolean)
                       .join(" · ")}
+                {(names.get(item.name) ?? 0) > 1 && (
+                  <span className="block text-sm text-muted-foreground">
+                    Store ID {item.id}
+                  </span>
+                )}
               </span>
               <OpeningDetails />
               <ChevronRight aria-hidden className="shrink-0" />

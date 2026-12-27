@@ -1,0 +1,149 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { lookupWikidata } from "@/providers/catalog-wikidata";
+
+const row = {
+  item: { type: "uri", value: "http://www.wikidata.org/entity/Q123" },
+  externalId: { type: "literal", value: "456" },
+  description: { type: "literal", "xml:lang": "en", value: "  Example work  " },
+};
+const result = (...bindings: unknown[]) =>
+  Response.json({ results: { bindings } });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it.each([
+  ["artist", "P2850"],
+  ["album", "P2281"],
+  ["movie", "P4947"],
+  ["tv", "P4983"],
+] as const)("queries only the direct %s identifier", async (kind, property) => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(result(row));
+  vi.stubGlobal("fetch", fetcher);
+  expect(await lookupWikidata(kind, "456")).toEqual({
+    itemId: "Q123",
+    description: "Example work",
+  });
+  expect(fetcher).toHaveBeenCalledOnce();
+  const [input, options] = fetcher.mock.calls[0];
+  const url = new URL(String(input));
+  expect(url.origin + url.pathname).toBe("https://query.wikidata.org/sparql");
+  const query = url.searchParams.get("query");
+  expect(query).toContain(
+    "wdt:" + property + ' "456" ; wdt:' + property + " ?externalId",
+  );
+  expect(query).toMatch(/OPTIONAL\s*\{\s*\?item schema:description/);
+  expect(query).toContain('LANG(?description) = "en"');
+  expect(query).toContain("FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 }");
+  expect(query).toContain("LIMIT 2");
+  expect(query).not.toMatch(/P18\b|label|wikipedia/i);
+  expect(options).toMatchObject({
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    redirect: "error",
+    signal: expect.any(AbortSignal),
+  });
+});
+
+it("does not query malformed IDs, unknown kinds or cancelled navigations", async () => {
+  const fetcher = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", fetcher);
+  for (const id of [
+    "",
+    "0",
+    "0456",
+    "456 ",
+    "1.5",
+    "9007199254740992",
+    '1" . ?x',
+  ]) {
+    expect(await lookupWikidata("movie", id)).toBeNull();
+  }
+  // @ts-expect-error Runtime input cannot select a property via the prototype.
+  expect(await lookupWikidata("constructor", "456")).toBeNull();
+  expect(await lookupWikidata("movie", "456", AbortSignal.abort())).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it("declines ambiguous items and editions, even when one lacks English text", async () => {
+  const other = { ...row.item, value: "http://www.wikidata.org/entity/Q124" };
+  const otherId = { ...row.externalId, value: "457" };
+  for (const bindings of [
+    [],
+    [row, { ...row, item: other }],
+    [row, { item: other, externalId: row.externalId }],
+    [row, { ...row, externalId: otherId }],
+    [{ ...row, externalId: otherId }],
+    [
+      {
+        ...row,
+        item: { ...row.item, value: "https://example.org/entity/Q123" },
+      },
+    ],
+    [{ ...row, item: { ...row.item, value: row.item.value + "/other" } }],
+  ]) {
+    vi.stubGlobal("fetch", async () => result(...bindings));
+    expect(await lookupWikidata("album", "456")).toBeNull();
+  }
+});
+
+it("ignores missing, malformed and non-English descriptions", async () => {
+  for (const description of [
+    undefined,
+    { ...row.description, "xml:lang": "fr" },
+    { ...row.description, type: "uri" },
+    ...[
+      " ",
+      "a".repeat(251),
+      "Wikimedia disambiguation page",
+      "a\nb",
+      "<b>text</b>",
+    ].map((value) => ({ ...row.description, value })),
+  ]) {
+    vi.stubGlobal("fetch", async () => result({ ...row, description }));
+    expect(await lookupWikidata("tv", "456")).toBeNull();
+  }
+});
+
+it.each([
+  ["offline", () => Promise.reject(new TypeError("offline"))],
+  ["rate limit", async () => new Response(null, { status: 429 })],
+  ["invalid JSON", async () => new Response("invalid JSON")],
+  [
+    "partial result",
+    async () => new Response(result(row).body, { status: 206 }),
+  ],
+  [
+    "retry-after",
+    async () =>
+      new Response(result(row).body, { headers: { "Retry-After": "60" } }),
+  ],
+] as const)("skips enrichment on %s without retrying", async (_, read) => {
+  const fetcher = vi.fn<typeof fetch>(read);
+  vi.stubGlobal("fetch", fetcher);
+  expect(await lookupWikidata("artist", "456")).toBeNull();
+  expect(fetcher).toHaveBeenCalledOnce();
+});
+
+it("drops a late result after timeout or navigation", async () => {
+  const timeout = new AbortController();
+  const navigation = new AbortController();
+  const deadline = vi
+    .spyOn(AbortSignal, "timeout")
+    .mockReturnValue(timeout.signal);
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async () => result(row));
+  vi.stubGlobal("fetch", fetcher);
+  const first = lookupWikidata("tv", "456", navigation.signal);
+  navigation.abort();
+  expect(await first).toBeNull();
+  expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  const second = lookupWikidata("tv", "456");
+  expect(deadline).toHaveBeenCalledWith(5000);
+  timeout.abort();
+  expect(await second).toBeNull();
+  expect(fetcher.mock.calls[1][1]?.signal?.aborted).toBe(true);
+});
