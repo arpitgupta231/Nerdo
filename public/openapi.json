@@ -362,6 +362,7 @@
       "get": {
         "operationId": "getTitle",
         "summary": "Fetch a Nerdo title with credits",
+        "description": "An empty overview may include a verified descriptionSource for an optional client-side Wikidata lookup. Use the Nerdo UUID for all member data.",
         "security": [],
         "parameters": [
           {
@@ -1974,6 +1975,22 @@
       "Title": {
         "type": "object",
         "properties": {
+          "classification": {
+            "type": "string",
+            "enum": ["anime"],
+            "description": "Optional display label on catalogue results and details. Does not change kind, genres or library identity."
+          },
+          "descriptionSource": {
+            "type": "object",
+            "description": "Detail only, when the overview is blank. The kind matches this title. The external ID is a canonical positive safe integer in decimal notation.",
+            "properties": {
+              "provider": { "type": "string", "enum": ["tmdb"] },
+              "kind": { "type": "string", "enum": ["movie", "tv"] },
+              "id": { "type": "string", "pattern": "^[1-9][0-9]{0,15}$" }
+            },
+            "required": ["provider", "kind", "id"],
+            "additionalProperties": false
+          },
           "id": {
             "type": "string",
             "format": "uuid"

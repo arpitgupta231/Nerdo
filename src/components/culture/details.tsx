@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Star } from "lucide-react";
-import type { Title } from "@/modules/culture-types";
+import type { CatalogDetail } from "@/modules/catalog-contract";
 import type { LibraryDetail } from "@/modules/library-types";
 import {
   TitleLoading,
@@ -27,7 +27,7 @@ export function TitleDetails({ id, back }: { id: string; back: string }) {
           ? "Back to results"
           : "Back to Discover"}
       </Link>
-      <Remote<Title>
+      <Remote<CatalogDetail>
         loading={<TitleLoading />}
         missing={
           <section role="status" className="space-y-3">
@@ -43,10 +43,10 @@ export function TitleDetails({ id, back }: { id: string; back: string }) {
   );
 }
 
-function DetailsBody({ title }: { title: Title }) {
+function DetailsBody({ title }: { title: CatalogDetail }) {
   const { id } = title;
   const [aggregate, setAggregate] =
-    useState<Pick<Title, "average" | "ratingCount">>(title);
+    useState<Pick<CatalogDetail, "average" | "ratingCount">>(title);
   return (
     <>
       {title.backdrop && (
@@ -73,7 +73,8 @@ function DetailsBody({ title }: { title: Title }) {
             </div>
             <div className="min-w-0 space-y-3">
               <p className="text-sm font-bold uppercase tracking-widest">
-                {title.kind === "movie" ? "Movie" : "TV show"}{" "}
+                {title.kind === "movie" ? "Movie" : "TV show"}
+                {title.classification === "anime" && " · Anime"}
                 {title.date && " · " + title.date}
               </p>
               <h1 className="text-4xl wrap-anywhere sm:text-6xl">

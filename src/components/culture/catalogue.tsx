@@ -3,7 +3,7 @@ import { OpeningDetails } from "./catalog-loading";
 import { MusicResults } from "./music-results";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
-import type { Title } from "@/modules/culture-types";
+import type { CatalogTitle } from "@/modules/catalog-contract";
 import { Remote } from "./remote";
 import { Poster, Meta, Pager, pill } from "./title";
 import { accent, quietInk } from "@/components/ui/editorial-styles";
@@ -114,7 +114,7 @@ export function Catalogue(props: Query) {
       {music ? (
         <MusicResults key={kind + q} kind={kind} q={q} />
       ) : (
-        <Remote<{ items: Title[]; page: number; pages: number }>
+        <Remote<{ items: CatalogTitle[]; page: number; pages: number }>
           loading={
             <div role="status">
               <p className="mb-4 text-sm font-semibold text-muted-foreground">
