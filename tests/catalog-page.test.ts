@@ -1,5 +1,6 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import Page from "@/app/catalog/[id]/page";
+import Discover from "@/app/catalog/page";
 import { Pager } from "@/components/culture/title";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -11,6 +12,53 @@ vi.mock("next/navigation", () => ({
     throw new Error("404");
   },
 }));
+
+beforeEach(() => {
+  lookupTitle.mockReset();
+});
+
+function expectCredits(html: string, count: number) {
+  expect(html.match(/aria-label="Credits"/g) ?? []).toHaveLength(count);
+  expect(html.match(/>Credits<\/h2>/g) ?? []).toHaveLength(count);
+  expect(html.match(/src="\/tmdb\.svg"/g) ?? []).toHaveLength(count);
+  expect(
+    html.match(/href="https:\/\/www\.themoviedb\.org\/"/g) ?? [],
+  ).toHaveLength(count);
+  expect(
+    html.split(
+      "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+    ),
+  ).toHaveLength(count + 1);
+}
+
+it.each(["movie", "tv", "artist", "release-group"])(
+  "scopes Discover credits to TMDB data for %s",
+  async (kind) => {
+    for (const q of ["", "summer"]) {
+      const page = await Discover({
+        searchParams: Promise.resolve({ kind, q }),
+      });
+      const html = renderToStaticMarkup(page);
+      const music = kind === "artist" || kind === "release-group";
+      expectCredits(html, music ? 0 : 1);
+      if (music) expect(html).toContain("MusicBrainz");
+    }
+  },
+);
+
+it("credits TMDB once in the shared movie and TV detail shell", async () => {
+  const id = "4d49bf82-b584-4ad0-aff9-f38aa9b2f1c6";
+  lookupTitle.mockResolvedValueOnce({ id });
+  expectCredits(
+    renderToStaticMarkup(
+      await Page({
+        params: Promise.resolve({ id }),
+        searchParams: Promise.resolve({}),
+      }),
+    ),
+    1,
+  );
+});
 
 it("returns not found before rendering malformed and unknown catalogue IDs", async () => {
   const page = (id: string) =>

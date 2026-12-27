@@ -58,10 +58,10 @@ export function SiteFooter() {
           </nav>
         </div>
       )}
+      {landing && <Attribution />}
       <div className="flex flex-wrap justify-between gap-2 border-t border-foreground/25 py-6 text-sm font-semibold text-muted-foreground">
         <span>© 2026 Nerdo</span>
         {!landing && <span>For the culturally curious.</span>}
-        <Attribution />
       </div>
     </footer>
   );

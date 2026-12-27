@@ -19,12 +19,29 @@ it("keeps discovery and the account fallback available before session resolution
     expect(html).toContain('href="' + href + '"');
   expect(html).not.toContain('href="/signup"');
 });
-it.each(["/", "/catalog", "/library", "/feed"])(
-  "keeps attribution and limits the expanded footer to home (%s)",
+it.each([
+  "/",
+  "/catalog",
+  "/library",
+  "/feed",
+  "/taste",
+  "/profile",
+  "/login",
+  "/signup",
+])(
+  "limits footer credits and the expanded navigation to home (%s)",
   (route) => {
     path.mockReturnValue(route);
     const html = renderToStaticMarkup(createElement(SiteFooter));
-    expect(html).toContain('aria-label="Credits"');
+    const count = route === "/" ? 1 : 0;
+    expect(html.match(/aria-label="Credits"/g) ?? []).toHaveLength(count);
+    expect(html.match(/src="\/tmdb\.svg"/g) ?? []).toHaveLength(count);
+    expect(html.match(/>Credits<\/h2>/g) ?? []).toHaveLength(count);
+    expect(
+      html.split(
+        "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+      ),
+    ).toHaveLength(count + 1);
     expect(html.includes('aria-label="Footer"')).toBe(route === "/");
   },
 );

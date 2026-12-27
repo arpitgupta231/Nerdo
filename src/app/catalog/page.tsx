@@ -1,4 +1,5 @@
 import { Catalogue } from "@/components/culture/catalogue";
+import { Attribution } from "@/components/attribution";
 export const metadata = { title: "Discover" };
 export default async function Page({
   searchParams,
@@ -20,11 +21,18 @@ export default async function Page({
       ? params.section
       : "trending";
   return (
-    <Catalogue
-      kind={music ?? (params.kind === "tv" ? "tv" : "movie")}
-      section={section}
-      q={q}
-      page={Math.min(500, Math.max(1, Math.floor(Number(params.page)) || 1))}
-    />
+    <>
+      <Catalogue
+        kind={music ?? (params.kind === "tv" ? "tv" : "movie")}
+        section={section}
+        q={q}
+        page={Math.min(500, Math.max(1, Math.floor(Number(params.page)) || 1))}
+      />
+      {!music && (
+        <div className="mt-8">
+          <Attribution />
+        </div>
+      )}
+    </>
   );
 }
