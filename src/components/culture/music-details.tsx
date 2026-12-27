@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { ArtistLoading, AlbumLoading, coverWidth } from "./catalog-loading";
 import { Remote } from "./remote";
+import { duration } from "./duration";
 import { Discography } from "./discography";
 import { LinkedDescription } from "./linked-description";
 import { Disc3 } from "lucide-react";
@@ -52,10 +53,6 @@ function Cover({ item }: { item: MusicItem }) {
       )}
     </figure>
   );
-}
-function duration(ms: number) {
-  const seconds = Math.round(ms / 1000);
-  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 export function MusicDetailPage({ kind, id }: { kind: MusicKind; id: string }) {
   const label = kind === "artist" ? "Artist" : "Album";

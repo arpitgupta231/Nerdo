@@ -1,14 +1,28 @@
 # Music catalogue
 
+## Local iTunes experiment
+
+In this branch Discover’s Artists and Albums tabs search the US store. Existing Discover links still use `kind=artist` and `kind=release-group`. The latter is a navigation label only. A result opens `/catalog/music/itunes/{artist|album}/{decimal-id}`. Optional `q` and `from` rebuild the Discover link when browsing between pages. Artist and album links do not prefetch details.
+
+GET `/api/v1/music/itunes?kind=artist&q=Frank+Ocean` or `?kind=album&q=Blonde` returns `data.items`. The query accepts 2–100 trimmed characters and an optional unpadded limit of 1–20 (default 10). Use `?kind=artist&id=442122051` or `?kind=album&id=1146195596` for `data.item`. IDs are positive, unpadded decimal strings within JavaScript’s safe integer range. Unknown, duplicate and mixed parameters return 400.
+
+One server request uses one Apple metadata call. Search retains store order and deduplicates by ID. Artist lookup selects releases with the same artist ID from up to 25 results, which can include singles, EPs and multiple editions. Album lookup keeps up to 200 songs with matching collection IDs, ordered by disc and track. The count can include entries omitted from the song list. No biographies, portraits, descriptions, artwork, previews or playback are supplied by this integration. Detail links go to a matching US Apple Music page when validated.
+
+The process allows one active call, spaces starts by 3.5 seconds, refuses redirects, times out after 12 seconds and does no caching or automatic retries. A busy slot returns 429. A provider 403, 429 or Retry-After pauses calls for at least one minute and honors longer waits. An empty lookup returns 404, an invalid response 502 and an outage 503. See [sample results and adoption limits](qa/itunes.md).
+
+These IDs are read-only. Never send them to feed or library writes. Existing post attachments and legacy direct links continue using MusicBrainz. The original API remains available to existing clients.
+
+## MusicBrainz compatibility
+
 GET /api/v1/music/catalog?kind=artist&q=Radiohead or use kind=release-group for albums and other release groups. Search accepts 2-100 trimmed characters and limit 1-20 (default 10). Replace q and limit with id (MBID) for details. Use (provider, kind, id) as identity. Details may return a canonical replacement ID. Results are data.items or data.item.
 
 One local server process shares one MusicBrainz request per second across searches and details, coalesces identical requests and caches up to 128 successful responses for five minutes. Use a shared limiter before running multiple workers. Each attempt times out after 12 seconds. Transport failures and HTTP 502/504 without Retry-After get one retry after 1.1 seconds. Invalid input returns 400, missing details 404, malformed responses 502 and busy or unavailable service 503. Back off before retrying.
 
-Discover includes Artists and Albums (MusicBrainz release groups). A busy 503 with a short Retry-After (1-5 seconds) also allows one retry after the specified delay. Run the opt-in live route check in PowerShell with `$env:MUSICBRAINZ_LIVE=1; npm test -- tests/music-live.test.ts`.
+A busy 503 with a short Retry-After (1-5 seconds) also allows one retry after the specified delay. Run the opt-in live route check in PowerShell with `$env:MUSICBRAINZ_LIVE=1; npm test -- tests/music-live.test.ts`.
 
 ## Detail pages
 
-Discover links to /catalog/music/artist/{mbid} and /catalog/music/album/{mbid}. Both accept a direct visit without a search. The optional q parameter only rebuilds a local Discover link for the same category. Search rows load summaries with no detail prefetch. Invalid paths return 404. A missing provider record returns API 404 and an in-page not-found message. Temporary errors offer a retry.
+Legacy links to /catalog/music/artist/{mbid} and /catalog/music/album/{mbid} accept a direct visit without a search. The optional q parameter only rebuilds a local Discover link for the same category. Invalid paths return 404. A missing provider record returns API 404 and an in-page not-found message. Temporary errors offer a retry.
 
 Artist pages show the MusicBrainz name, type, country, area, begin area, sort name and disambiguation when supplied. Album pages request the [release group](https://musicbrainz.org/doc/MusicBrainz_API) with artist credits and releases. The title, artist credit, primary type and first release date describe the group.
 
