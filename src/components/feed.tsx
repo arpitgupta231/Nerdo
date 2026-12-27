@@ -36,6 +36,7 @@ import type { z } from "zod";
 type Post = Feed["posts"][number];
 type Panel = { title: string; id?: string; audience?: Post["audience"] };
 type Props = {
+  personal?: boolean;
   data: Feed;
   handle: string;
   query: Query;
@@ -132,7 +133,13 @@ function Reference({ post: p }: { post: Post }) {
   );
 }
 
-export function MemberFeed({ data, handle, query, attachment: link }: Props) {
+export function MemberFeed({
+  personal = false,
+  data,
+  handle,
+  query,
+  attachment: link,
+}: Props) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [feedback, setFeedback] = useState<{
@@ -160,11 +167,6 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
     const params = [base, value].filter(Boolean).join("&");
     return params ? "/feed?" + params : "/feed";
   }
-  const taggedKind = selected?.item?.kind;
-  const selectedTopic =
-    taggedKind === "release-group"
-      ? "album"
-      : (taggedKind ?? selected?.attachment.kind);
   const [audience, setAudience] = useState<Post["audience"]>("private");
   const focus = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -230,15 +232,8 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
               ? "Post saved."
               : "Saved.",
         });
-        if (
-          c.action === "post" &&
-          topic &&
-          c.audience === "members" &&
-          selectedTopic === topic
-        )
-          router.replace("/feed?community=" + topic);
-        else if (["post", "block", "leave"].includes(c.action))
-          router.replace("/feed");
+        if (c.action === "post") router.replace("/profile?view=posts");
+        else if (["block", "leave"].includes(c.action)) router.replace("/feed");
         router.refresh();
       } catch {
         fail("Could not confirm the change. Refresh before trying again.");
@@ -364,33 +359,50 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
             : undefined;
   return (
     <div
-      className="mx-auto -mt-4 mb-auto w-full max-w-5xl wrap-anywhere sm:-mt-6"
+      className={
+        personal
+          ? "pt-4"
+          : "mx-auto -mt-4 mb-auto w-full max-w-5xl wrap-anywhere sm:-mt-6"
+      }
       onFocusCapture={(e) => {
         if (e.target.closest("button[aria-haspopup=menu]"))
           focus.current = e.target;
       }}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 pb-3 lg:mr-[22rem]">
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-[2.75rem] max-[375px]:text-4xl sm:text-6xl"
-        >
-          Feed<span className="text-primary">.</span>
-        </h1>
+      <header
+        className={
+          "flex flex-wrap items-center justify-between gap-2 pb-3 " +
+          (personal ? "" : "lg:mr-[22rem]")
+        }
+      >
+        {personal ? (
+          <h2 ref={headingRef} tabIndex={-1} className="text-3xl">
+            My posts
+          </h2>
+        ) : (
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-[2.75rem] max-[375px]:text-4xl sm:text-6xl"
+          >
+            Feed<span className="text-primary">.</span>
+          </h1>
+        )}
         {data.joined && (
           <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-            <button
-              className={quiet + " lg:hidden"}
-              aria-label="Find members"
-              onClick={(e) =>
-                open("Find members", undefined, undefined, e.currentTarget)
-              }
-            >
-              <UsersRound size={17} className="max-[375px]:hidden" />
-              Members
-            </button>
-            {data.staff && (
+            {!personal && (
+              <button
+                className={quiet + " lg:hidden"}
+                aria-label="Find members"
+                onClick={(e) =>
+                  open("Find members", undefined, undefined, e.currentTarget)
+                }
+              >
+                <UsersRound size={17} className="max-[375px]:hidden" />
+                Members
+              </button>
+            )}
+            {!personal && data.staff && (
               <button
                 className={quiet}
                 onClick={(e) =>
@@ -432,53 +444,64 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
             </button>
           </section>
         ) : (
-          <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-20">
+          <div
+            className={
+              personal
+                ? ""
+                : "grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-20"
+            }
+          >
             <section className="min-w-0">
-              <nav
-                aria-label="Feed filters"
-                className="flex flex-wrap items-center gap-x-3 border-b border-foreground/25 max-[380px]:grid max-[380px]:grid-cols-2 max-[380px]:gap-x-2 max-[380px]:[&_a]:justify-center sm:gap-x-7"
-              >
-                {[
-                  [
-                    "All",
-                    "/feed",
-                    !query.member && !query.following && !replyCursor && !topic,
-                  ],
-                  [
-                    "Following",
-                    filtered("following=yes", query.media ? filter : ""),
-                    !!query.following,
-                  ],
-                  [
-                    "My posts",
-                    filtered("member=" + data.me, query.media ? filter : ""),
-                    query.member === data.me,
-                  ],
-                ].map(([name, url, active]) => (
-                  <Link
-                    key={String(name)}
-                    aria-current={active ? "page" : undefined}
-                    className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-sm font-bold text-muted-foreground hover:text-foreground aria-[current]:border-foreground aria-[current]:text-foreground sm:text-base"
-                    href={String(url)}
-                  >
-                    {name}
-                  </Link>
-                ))}
-                <Link
-                  className="inline-flex min-h-11 items-center gap-1 text-sm font-bold hover:underline min-[380px]:ml-auto sm:text-base"
-                  href="/communities"
+              {!personal && (
+                <nav
+                  aria-label="Feed filters"
+                  className="flex flex-wrap items-center gap-x-3 border-b border-foreground/25 max-[380px]:grid max-[380px]:grid-cols-2 max-[380px]:gap-x-2 max-[380px]:[&_a]:justify-center sm:gap-x-7"
                 >
-                  Communities{" "}
-                  <ArrowUpRight
-                    size={16}
-                    aria-hidden
-                    className="hidden sm:block"
-                  />
-                </Link>
-              </nav>
+                  {[
+                    [
+                      "All",
+                      "/feed",
+                      !query.member &&
+                        !query.following &&
+                        !replyCursor &&
+                        !topic,
+                    ],
+                    [
+                      "Following",
+                      filtered("following=yes", query.media ? filter : ""),
+                      !!query.following,
+                    ],
+                    [
+                      "My posts",
+                      "/profile?view=posts" + (query.media ? "&" + filter : ""),
+                      query.member === data.me,
+                    ],
+                  ].map(([name, url, active]) => (
+                    <Link
+                      key={String(name)}
+                      aria-current={active ? "page" : undefined}
+                      className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-sm font-bold text-muted-foreground hover:text-foreground aria-[current]:border-foreground aria-[current]:text-foreground sm:text-base"
+                      href={String(url)}
+                    >
+                      {name}
+                    </Link>
+                  ))}
+                  <Link
+                    className="inline-flex min-h-11 items-center gap-1 text-sm font-bold hover:underline min-[380px]:ml-auto sm:text-base"
+                    href="/communities"
+                  >
+                    Communities{" "}
+                    <ArrowUpRight
+                      size={16}
+                      aria-hidden
+                      className="hidden sm:block"
+                    />
+                  </Link>
+                </nav>
+              )}
               <div className="flex items-center gap-3 border-b border-foreground/20 py-2">
                 <label htmlFor="feed-filter" className="text-sm font-bold">
-                  Filter feed
+                  {personal ? "Filter posts" : "Filter feed"}
                 </label>
                 <select
                   id="feed-filter"
@@ -487,25 +510,31 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   onChange={(e) => {
                     const v = e.target.value;
                     router.push(
-                      filtered(v.startsWith("community=") ? "" : scope, v),
+                      personal
+                        ? "/profile?view=posts" + (v ? "&" + v : "")
+                        : filtered(v.startsWith("community=") ? "" : scope, v),
                       { scroll: false },
                     );
                   }}
                 >
                   <option value="">All media</option>
-                  {["media", "community"].map((mode) => (
-                    <optgroup
-                      key={mode}
-                      label={mode === "media" ? "Tagged media" : "Communities"}
-                    >
-                      {Object.entries(topicNames).map(([key, label]) => (
-                        <option key={key} value={mode + "=" + key}>
-                          {label}
-                          {mode === "community" ? " community" : ""}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
+                  {(personal ? ["media"] : ["media", "community"]).map(
+                    (mode) => (
+                      <optgroup
+                        key={mode}
+                        label={
+                          mode === "media" ? "Tagged media" : "Communities"
+                        }
+                      >
+                        {Object.entries(topicNames).map(([key, label]) => (
+                          <option key={key} value={mode + "=" + key}>
+                            {label}
+                            {mode === "community" ? " community" : ""}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ),
+                  )}
                 </select>
               </div>
               {topic && (
@@ -525,7 +554,8 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   </p>
                 </div>
               )}
-              {query.member &&
+              {!personal &&
+                query.member &&
                 (profile ? (
                   <div className="flex flex-col gap-1 border-b border-foreground/20 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-4">
                     <div className="min-w-0 flex-1">{person(profile)}</div>
@@ -780,9 +810,14 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                 <Link
                   className={quiet}
                   href={
-                    "/feed?" +
+                    (personal ? "/profile?" : "/feed?") +
                     new URLSearchParams({
-                      ...query,
+                      ...(personal
+                        ? {
+                            view: "posts",
+                            ...(query.media ? { media: query.media } : {}),
+                          }
+                        : query),
                       before: last.created,
                       last: last.id,
                     })
@@ -792,15 +827,19 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                 </Link>
               )}
             </section>
-            <aside className="hidden space-y-5 lg:block">
-              <h2 className="flex min-h-11 items-center border-b border-foreground/25 text-xl">
-                Find members
-              </h2>
-              {directory}
-              <Rule />
-              {privacy}
-            </aside>
-            <div className="lg:hidden">{privacy}</div>
+            {!personal && (
+              <>
+                <aside className="hidden space-y-5 lg:block">
+                  <h2 className="flex min-h-11 items-center border-b border-foreground/25 text-xl">
+                    Find members
+                  </h2>
+                  {directory}
+                  <Rule />
+                  {privacy}
+                </aside>
+                <div className="lg:hidden">{privacy}</div>
+              </>
+            )}
           </div>
         )}
       </div>

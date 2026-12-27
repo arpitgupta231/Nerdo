@@ -69,15 +69,19 @@ it("keeps a catalogue attachment through login without accepting return URLs", (
   expect(destination("/feed?next=https://example.com")).toBeUndefined();
 });
 
-it("marks the personal feed as current", () => {
+it("keeps management in the personal Posts section", () => {
   const html = renderToStaticMarkup(
     createElement(MemberFeed, {
       data: { ...empty, joined: true },
       handle: "luna",
+      personal: true,
       query: { member: me },
     }),
   );
-  expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>My posts/);
+  expect(html).toContain("My posts");
+  expect(html).toContain("Filter posts");
+  expect(html).not.toContain("Find members");
+  expect(html).toContain("shared any posts yet");
 });
 
 it("uses conflict-safe destructive classes, avoids outer fieldset, and keeps olderReply contract valid", () => {

@@ -1176,7 +1176,7 @@
     "/feed": {
       "get": {
         "operationId": "getFeed",
-        "summary": "Opt-in directory and newest ten visible posts. Supply before and last together using the returned UTC millisecond timestamp, or olderReply alone with the last visible reply ID for a single thread.",
+        "summary": "Opt-in directory and newest ten visible posts. General, following and community timelines exclude your own posts. Use member with your own UUID for Profile posts. Supply before and last together using the returned UTC millisecond timestamp, or olderReply alone with the last visible reply ID for a single thread.",
         "security": [
           {
             "browser": []

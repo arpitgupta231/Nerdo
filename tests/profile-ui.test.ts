@@ -1,3 +1,4 @@
+import { readFeed } from "@/modules/feed";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import Profile from "@/app/profile/page";
@@ -15,6 +16,8 @@ const viewer = {
   },
 };
 
+vi.mock("@/modules/feed", () => ({ readFeed: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("@/modules/viewer", () => ({
   getViewer: vi.fn(async () => viewer),
 }));
@@ -32,7 +35,7 @@ it("renders the editorial Profile page with culture, feed and account controls",
   expect(html).toContain('href="/profile/edit"');
   expect(html).toContain('href="/library"');
   expect(html).toContain('href="/taste"');
-  expect(html).toContain('href="/feed?member=' + viewer.id + '"');
+  expect(html).toContain('href="/profile?view=posts"');
   expect(html).toContain('href="/spotify"');
   expect(html).toContain("member@example.test");
   expect(html).toContain("Log out");
@@ -67,4 +70,33 @@ it("wires AuthScreen signup password hint via aria-describedby and accessible li
   expect(html).toContain('aria-describedby="auth-password-hint"');
   expect(html).toContain('id="auth-password-hint"');
   expect(html).toContain("min-h-11");
+});
+
+it("loads only the signed-in profile's posts with its media filter", async () => {
+  vi.mocked(readFeed).mockResolvedValueOnce({
+    me: viewer.id,
+    joined: true,
+    staff: false,
+    blocks: [],
+    reports: [],
+    moreReports: false,
+    people: [],
+    posts: [],
+    more: false,
+  });
+  const html = renderToStaticMarkup(
+    await Profile({
+      searchParams: Promise.resolve({
+        view: "posts",
+        member: "10000000-0000-4000-8000-000000000002",
+        media: "tv",
+      }),
+    }),
+  );
+  expect(readFeed).toHaveBeenCalledWith(viewer.id, {
+    member: viewer.id,
+    media: "tv",
+  });
+  expect(html).toContain("No visible posts tagged with TV shows");
+  expect(html).not.toContain("Find members");
 });

@@ -22,6 +22,16 @@ export default async function Page({
   const url = "/feed" + (params.size ? "?" + params : "");
   if (!viewer) redirect(via("/login", url));
   if (!viewer.profile) redirect(via("/onboarding", url));
+  if (!att.success && parsed.data.member === viewer.id) {
+    const { media, before, last } = parsed.data;
+    const posts = new URLSearchParams({ view: "posts" });
+    if (media) posts.set("media", media);
+    if (before && last) {
+      posts.set("before", before);
+      posts.set("last", last);
+    }
+    redirect("/profile?" + posts);
+  }
   const data = await readFeed(viewer.id, parsed.data);
 
   return (

@@ -1,5 +1,8 @@
+import { MemberFeed } from "@/components/feed";
+import { readFeed } from "@/modules/feed";
+import { feedQuery } from "@/modules/feed-contract";
 import { destination, via } from "@/lib/return-route";
-import { redirect } from "next/navigation";
+import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight, Pencil } from "lucide-react";
 import { getViewer } from "@/modules/viewer";
@@ -11,15 +14,28 @@ export const metadata = { title: "My profile" };
 export default async function Profile({
   searchParams,
 }: {
-  searchParams: Promise<{ returnTo?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const target = destination((await searchParams).returnTo);
+  const params = await searchParams;
+  const target = destination(params.returnTo);
   const viewer = await getViewer();
   if (!viewer) redirect(via("/login", target));
   const { profile } = viewer;
   if (!profile) redirect(via("/onboarding", target));
   if (target) redirect(target);
 
+  const posts = params.view === "posts";
+  const parsed = feedQuery.safeParse({
+    member: viewer.id,
+    media: params.media,
+    before: params.before,
+    last: params.last,
+  });
+  if (posts && !parsed.success) notFound();
+  const timeline =
+    posts && parsed.success
+      ? { query: parsed.data, data: await readFeed(viewer.id, parsed.data) }
+      : null;
   const cultureLinks = [
     {
       href: "/library",
@@ -30,11 +46,6 @@ export default async function Profile({
       href: "/taste",
       title: "My taste",
       description: "Genres and directors drawn from titles in your library",
-    },
-    {
-      href: "/feed?member=" + viewer.id,
-      title: "My posts",
-      description: "Writing you’ve chosen to share on the member feed",
     },
     {
       href: "/communities",
@@ -78,23 +89,102 @@ export default async function Profile({
 
       <Rule />
 
-      <nav aria-label="My culture" className="py-5">
-        <h2 className="mb-2 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
-          Your space
-        </h2>
-        <ul className="divide-y divide-foreground/15">
-          {cultureLinks.map(({ href, title, description }) => (
-            <li key={href}>
+      <nav
+        aria-label="Profile sections"
+        className="flex gap-6 border-b border-foreground/20 font-bold"
+      >
+        {[
+          ["Overview", "/profile"],
+          ["Posts", "/profile?view=posts"],
+        ].map(([label, href], i) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={Number(posts) === i ? "page" : undefined}
+            className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-muted-foreground aria-[current]:border-foreground aria-[current]:text-foreground"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {timeline ? (
+        <MemberFeed
+          personal
+          data={timeline.data}
+          query={timeline.query}
+          handle={profile.username}
+        />
+      ) : (
+        <>
+          <nav aria-label="My culture" className="py-5">
+            <h2 className="mb-2 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+              Your space
+            </h2>
+            <ul className="divide-y divide-foreground/15">
+              {cultureLinks.map(({ href, title, description }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    className="group flex min-h-14 items-center justify-between gap-4 py-3.5 transition-colors hover:bg-foreground/[0.03]"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-display text-xl font-bold tracking-tight group-hover:underline group-hover:underline-offset-4">
+                        {title}
+                      </span>
+                      <span className="block text-sm text-muted-foreground">
+                        {description}
+                      </span>
+                    </span>
+                    <ArrowUpRight
+                      size={18}
+                      aria-hidden="true"
+                      className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <Rule />
+
+          <section aria-labelledby="account-heading" className="py-5">
+            <h2
+              id="account-heading"
+              className="mb-3 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase"
+            >
+              Account
+            </h2>
+            <div className="divide-y divide-foreground/15">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-muted-foreground">
+                    Signed in as
+                  </p>
+                  <p className="font-semibold">{viewer.email}</p>
+                </div>
+                <AccountForm
+                  action="logout"
+                  label="Log out"
+                  fullWidth={false}
+                />
+              </div>
               <Link
-                href={href}
+                href="/spotify"
+                prefetch={false}
                 className="group flex min-h-14 items-center justify-between gap-4 py-3.5 transition-colors hover:bg-foreground/[0.03]"
               >
                 <span className="min-w-0">
-                  <span className="block font-display text-xl font-bold tracking-tight group-hover:underline group-hover:underline-offset-4">
-                    {title}
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-display text-lg font-bold tracking-tight group-hover:underline group-hover:underline-offset-4">
+                      Private Spotify
+                    </span>
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Local preview
+                    </span>
                   </span>
                   <span className="block text-sm text-muted-foreground">
-                    {description}
+                    Recently played on demand — not stored or added to Taste
                   </span>
                 </span>
                 <ArrowUpRight
@@ -103,56 +193,10 @@ export default async function Profile({
                   className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
                 />
               </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      <Rule />
-
-      <section aria-labelledby="account-heading" className="py-5">
-        <h2
-          id="account-heading"
-          className="mb-3 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase"
-        >
-          Account
-        </h2>
-        <div className="divide-y divide-foreground/15">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-muted-foreground">
-                Signed in as
-              </p>
-              <p className="font-semibold">{viewer.email}</p>
             </div>
-            <AccountForm action="logout" label="Log out" fullWidth={false} />
-          </div>
-          <Link
-            href="/spotify"
-            prefetch={false}
-            className="group flex min-h-14 items-center justify-between gap-4 py-3.5 transition-colors hover:bg-foreground/[0.03]"
-          >
-            <span className="min-w-0">
-              <span className="flex flex-wrap items-baseline gap-x-2">
-                <span className="font-display text-lg font-bold tracking-tight group-hover:underline group-hover:underline-offset-4">
-                  Private Spotify
-                </span>
-                <span className="text-xs font-semibold text-muted-foreground">
-                  Local preview
-                </span>
-              </span>
-              <span className="block text-sm text-muted-foreground">
-                Recently played on demand — not stored or added to Taste
-              </span>
-            </span>
-            <ArrowUpRight
-              size={18}
-              aria-hidden="true"
-              className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
-            />
-          </Link>
-        </div>
-      </section>
+          </section>
+        </>
+      )}
     </section>
   );
 }
