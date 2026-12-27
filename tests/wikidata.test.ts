@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MusicDetails } from "@/components/culture/music-details";
 import { createMusicBrainz } from "@/providers/musicbrainz";
-import { readDescription } from "@/providers/wikidata";
+import { readLinkedMetadata } from "@/providers/wikidata";
 
 const id = "10000000-0000-4000-8000-000000000008";
 const artist = "689870a4-a1e4-4912-b17f-7b2664215698";
@@ -53,11 +53,14 @@ it.each([
     );
     vi.stubGlobal("fetch", fetcher);
     const signal = new AbortController().signal;
-    expect(await readDescription(kind, item.id, "Q123", signal)).toBe(
-      "Example description",
-    );
+    expect(
+      await readLinkedMetadata(kind, item.id, "Q123", signal),
+    ).toMatchObject({ description: "Example description" });
     const [url, options] = fetcher.mock.calls[0];
     const endpoint = new URL(String(url));
+    expect(endpoint.searchParams.get("query")?.includes("wdt:P18")).toBe(
+      kind === "artist",
+    );
     expect(endpoint.origin).toBe("https://query.wikidata.org");
     expect(endpoint.searchParams.get("query")).toContain(
       "wd:Q123 wdt:" + property + ' "' + id + '"',
@@ -99,6 +102,37 @@ it("omits absent, ambiguous, wrong-kind, ended and noncanonical links", async ()
   }
 });
 
+it("omits ambiguous portraits and preserves descriptions, including on albums", async () => {
+  const image = {
+    type: "uri",
+    value: "http://commons.wikimedia.org/wiki/Special:FilePath/Test.jpg",
+  };
+  for (const kind of ["artist", "release-group"] as const) {
+    const row = { ...description("Example"), image };
+    const bindings =
+      kind === "artist"
+        ? [
+            row,
+            {
+              ...row,
+              image: { ...image, value: image.value.replace("Test", "Other") },
+            },
+          ]
+        : [row];
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ results: { bindings } }),
+    );
+    const result = await readLinkedMetadata(
+      kind,
+      id,
+      "Q123",
+      new AbortController().signal,
+    );
+    expect(result?.description).toBe("Example");
+    expect(result?.image).toBeUndefined();
+  }
+});
+
 it("never enriches search rows", async () => {
   const api = createMusicBrainz(async () =>
     Response.json({ artists: [{ ...entity, relations: [relation(artist)] }] }),
@@ -124,7 +158,12 @@ it("ignores empty, disambiguation, unexpected and unavailable metadata", async (
         : new Response(null, { status: 503 }),
     );
     expect(
-      await readDescription("artist", id, "Q123", new AbortController().signal),
+      await readLinkedMetadata(
+        "artist",
+        id,
+        "Q123",
+        new AbortController().signal,
+      ),
     ).toBeNull();
   }
 });

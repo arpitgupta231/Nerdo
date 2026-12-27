@@ -28,9 +28,15 @@ Artist details include release groups in the same [MusicBrainz lookup](https://m
 
 The artist and release-group lookups include `url-rels`. Only a unique active [artist](https://musicbrainz.org/relationship/689870a4-a1e4-4912-b17f-7b2664215698) or [release-group](https://musicbrainz.org/relationship/b988d08c-5d86-4a57-9557-c83b399e3580) Wikidata relationship with a canonical item URL supplies the optional `data.item.wikidataId`. Search rows never include it.
 
-After the main content renders, the browser makes one optional anonymous [Wikidata query](https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service) for the English description. The item must link back to the canonical MBID via [P434](https://www.wikidata.org/wiki/Property:P434) for artists or [P436](https://www.wikidata.org/wiki/Property:P436) for release groups. The query excludes [disambiguation pages](https://www.wikidata.org/wiki/Q4167410). No name matching, Wikipedia extracts or images are involved.
+After the main content renders, the browser makes one optional anonymous [Wikidata query](https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service) for the English description and, for artists only, a candidate [P18 image](https://www.wikidata.org/wiki/Property:P18). The item must link back to the canonical MBID via [P434](https://www.wikidata.org/wiki/Property:P434) for artists or [P436](https://www.wikidata.org/wiki/Property:P436) for release groups. The query excludes [disambiguation pages](https://www.wikidata.org/wiki/Q4167410). No name matching or Wikipedia extracts are involved.
 
 The request sends public catalogue identifiers directly to Wikimedia without cookies or a referrer. As with other browser requests, the provider sees the network address. Missing, ambiguous or failed results and requests exceeding five seconds leave the original page intact. The description links to its source item and credits [Wikidata under CC0](https://www.wikidata.org/wiki/Wikidata:Licensing).
+
+## Artist portraits
+
+One unambiguous P18 file can trigger two anonymous Commons metadata reads. [Imageinfo](https://www.mediawiki.org/wiki/API:Imageinfo) must identify the same JPEG, a plain creator name, an own-work credit, a Commons file page and an explicit matching license URL. [CommonsMetadata](https://www.mediawiki.org/wiki/Extension:CommonsMetadata) warns that multi-license summaries can be unreliable. The file's [structured statements](https://commons.wikimedia.org/wiki/Commons:Statements) must also identify a photograph, depict the exact artist and agree on copyright status and licensing.
+
+Supported credits are CC BY 4.0, CC BY-SA 4.0, CC0 1.0 and explicitly marked public domain with a matching public-domain statement. Ambiguous claims, custom credit instructions, restrictions and unsupported metadata keep the microphone visible. Only after these checks does the browser request an uncropped Commons thumbnail. The header credits the creator and links the file page and license on successful display. Requests omit credentials and referrers, reject redirects and share a six-second portrait deadline. Search results and album pages do not request portraits.
 
 ## Album search relevance
 

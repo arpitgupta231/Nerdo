@@ -6,7 +6,7 @@ import { ArtistLoading, AlbumLoading, coverWidth } from "./catalog-loading";
 import { Remote } from "./remote";
 import { Discography } from "./discography";
 import { LinkedDescription } from "./linked-description";
-import { Disc3, Mic2 } from "lucide-react";
+import { Disc3 } from "lucide-react";
 import { mbid, type MusicItem, type MusicKind } from "@/modules/music-contract";
 import { Button } from "@/components/ui/button";
 
@@ -94,17 +94,6 @@ export function MusicDetailPage({ kind, id }: { kind: MusicKind; id: string }) {
   );
 }
 
-function Description({ item }: { item: MusicItem }) {
-  return item.wikidataId ? (
-    <LinkedDescription
-      key={item.kind + item.id + item.wikidataId}
-      kind={item.kind}
-      id={item.id}
-      qid={item.wikidataId}
-    />
-  ) : null;
-}
-
 function Artist({ item, action }: { item: MusicItem; action?: ReactNode }) {
   const country = item.country
     ? new Intl.DisplayNames(["en"], { type: "region" }).of(item.country)
@@ -118,20 +107,11 @@ function Artist({ item, action }: { item: MusicItem; action?: ReactNode }) {
   ].filter(([, value]) => value);
   return (
     <section className="space-y-4 wrap-anywhere">
-      <header className="flex items-center gap-4">
-        <div className="grid size-12 shrink-0 place-items-center rounded-full border-2 bg-primary shadow-[4px_4px_0_var(--foreground)] sm:size-16">
-          <Mic2 aria-hidden className="size-1/2" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold tracking-widest uppercase">Artist</p>
-          <h1 className="mt-1 text-3xl sm:text-5xl">{item.name}</h1>
-          {item.disambiguation && (
-            <p className="mt-1 text-base">{item.disambiguation}</p>
-          )}
-          {action}
-        </div>
-      </header>
-      <Description item={item} />
+      <LinkedDescription
+        key={item.id + item.wikidataId}
+        item={item}
+        action={action}
+      />
       {facts.length ? (
         <dl className="grid gap-x-5 gap-y-3 rounded-2xl border-2 bg-white p-4 shadow-[4px_4px_0_var(--foreground)] sm:grid-cols-2 sm:p-5">
           {facts.map(([label, value]) => (
@@ -187,7 +167,7 @@ export function MusicDetails({
           {action}
         </div>
       </header>
-      <Description item={item} />
+      <LinkedDescription key={item.id + item.wikidataId} item={item} />
       <div>
         <h2 className="mt-3 text-lg font-bold tracking-tight">
           Representative edition

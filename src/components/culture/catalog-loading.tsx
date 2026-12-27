@@ -71,13 +71,15 @@ export function MusicRowsLoading({ artist }: { artist: boolean }) {
 export function ArtistLoading() {
   return (
     <Loading label="artist details and discography">
-      <div className="flex items-center gap-4">
-        <Block className="size-12 rounded-full bg-primary/35 sm:size-16" />
-        <div className="min-w-0 flex-1 space-y-3 py-2 sm:py-2.5">
-          <Block className="h-3 w-16" />
-          <Block className="h-8 w-3/4 max-w-sm sm:h-12" />
-          <Block className="h-4 w-2/5" />
-          <Block className="h-4 w-24 max-w-full" />
+      <div className="@container border-t-2 border-foreground/20 pt-4">
+        <div className="flex flex-col items-start gap-4 @min-[17rem]:flex-row @min-[17rem]:items-center sm:gap-7">
+          <Block className="size-24 shrink-0 rounded-full bg-primary/35 sm:size-36" />
+          <div className="min-w-0 flex-1 space-y-3 py-2 sm:py-2.5">
+            <Block className="h-3 w-16" />
+            <Block className="h-9 w-3/4 max-w-sm sm:h-14" />
+            <Block className="h-4 w-2/5" />
+            <Block className="h-4 w-24 max-w-full" />
+          </div>
         </div>
       </div>
       <div className="mt-4 grid gap-x-5 gap-y-3 rounded-2xl border-2 border-foreground/20 bg-white/60 p-4 sm:grid-cols-2 sm:p-5">
