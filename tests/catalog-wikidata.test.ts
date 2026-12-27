@@ -39,12 +39,88 @@ it.each([
   expect(query).toContain("FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 }");
   expect(query).toContain("LIMIT 2");
   expect(query).not.toMatch(/P18\b|label|wikipedia/i);
+  if (kind === "album") {
+    expect(query).toContain("?item wdt:P5813 ?release");
+    expect(query).toContain("?item wdt:P436 ?group");
+    expect(query).toContain("GROUP BY ?item ?externalId ?description");
+  } else {
+    expect(query).not.toMatch(/P5813|P436|GROUP_CONCAT/);
+  }
   expect(options).toMatchObject({
     credentials: "omit",
     referrerPolicy: "no-referrer",
     redirect: "error",
     signal: expect.any(AbortSignal),
   });
+});
+
+const release = "00000000-0000-4000-8000-000000000011";
+const group = "00000000-0000-4000-8000-000000000012";
+const literal = (value: string) => ({ type: "literal", value });
+const linked = { ...row, releases: literal(release), groups: literal(group) };
+
+it.each([
+  [release, group, "release", release],
+  [release, "", "release", release],
+  ["", group, "release-group", group],
+] as const)(
+  "resolves a single %s / %s link without requiring a description",
+  async (r, g, kind, mbid) => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      result({
+        ...row,
+        description: undefined,
+        releases: literal(r),
+        groups: literal(g),
+      }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    expect(await lookupWikidata("album", "456")).toEqual({
+      itemId: "Q123",
+      cover: { itemId: "Q123", collectionId: "456", kind, mbid },
+    });
+    expect(fetcher).toHaveBeenCalledOnce();
+  },
+);
+
+it("rejects conflicting Apple identities even when only one has release evidence", async () => {
+  for (const other of [
+    {
+      ...row,
+      item: { ...row.item, value: "http://www.wikidata.org/entity/Q999" },
+    },
+    { ...linked, externalId: literal("457") },
+  ]) {
+    vi.stubGlobal("fetch", async () => result(linked, other));
+    expect(await lookupWikidata("album", "456")).toBeNull();
+  }
+});
+
+it("keeps verified text but rejects malformed, missing or ambiguous cover IDs", async () => {
+  for (const bad of [
+    { releases: literal(""), groups: literal("") },
+    { releases: literal(release + "|" + group) },
+    { groups: literal(group + "|" + release) },
+    { releases: literal(group) },
+    { releases: literal("00000000-0000-0000-0000-000000000000") },
+    { releases: literal("ffffffff-ffff-ffff-ffff-ffffffffffff") },
+    { releases: literal("not-a-release") },
+    { groups: literal(group + "/front") },
+    { groups: undefined },
+    { releases: { type: "uri", value: release } },
+  ]) {
+    vi.stubGlobal("fetch", async () => result({ ...linked, ...bad }));
+    expect(await lookupWikidata("album", "456")).toEqual({
+      itemId: "Q123",
+      description: "Example work",
+    });
+  }
+});
+
+it("never treats artist or screen evidence as album art", async () => {
+  vi.stubGlobal("fetch", async () => result(linked));
+  for (const kind of ["artist", "movie", "tv"] as const)
+    expect(await lookupWikidata(kind, "456")).not.toHaveProperty("cover");
 });
 
 it("does not query malformed IDs, unknown kinds or cancelled navigations", async () => {

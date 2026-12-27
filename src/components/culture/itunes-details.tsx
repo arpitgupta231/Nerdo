@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowUpRight, Disc3, Mic2 } from "lucide-react";
+import { ArrowUpRight, Mic2 } from "lucide-react";
 import type { ITunesDetail, ITunesKind } from "@/modules/itunes-contract";
 import { quietInk } from "@/components/ui/editorial-styles";
 import { Remote } from "./remote";
@@ -12,7 +12,10 @@ import {
   type MusicSearch,
 } from "./music-results";
 import { duration } from "./duration";
-import { CatalogDescription } from "./catalog-description";
+import { useCatalogMetadata, WikidataDescription } from "./catalog-description";
+import { AlbumCover } from "./album-cover";
+import { permittedCover } from "@/modules/album-cover";
+import { storeCovers } from "@/providers/cover-art-archive";
 
 export function ITunesDetailPage({
   kind,
@@ -24,7 +27,6 @@ export function ITunesDetailPage({
   search?: MusicSearch;
 }) {
   const artist = kind === "artist";
-  const Icon = artist ? Mic2 : Disc3;
   const label = artist ? "Artist" : "Album";
   return (
     <Remote<{ item: ITunesDetail }>
@@ -39,55 +41,7 @@ export function ITunesDetailPage({
     >
       {({ item }) => (
         <section className="space-y-5 wrap-anywhere">
-          <header className="@container border-t-2 pt-4">
-            <div className="flex flex-col items-start gap-4 @min-[20rem]:flex-row @min-[20rem]:items-center sm:gap-7">
-              <div
-                className={
-                  "grid size-24 shrink-0 place-items-center border-2 bg-primary shadow-[4px_4px_0_var(--foreground)] sm:size-36 " +
-                  (artist ? "rounded-full" : "rounded-xl")
-                }
-              >
-                <Icon aria-hidden className="size-1/2" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-extrabold tracking-[0.16em] uppercase">
-                  {label} · iTunes (US)
-                </p>
-                <h1 className="mt-2 text-4xl sm:text-6xl">{item.name}</h1>
-                {item.kind === "album" && (
-                  <p className="mt-1 font-bold">
-                    {item.artistId && item.artistCredit ? (
-                      <Link
-                        className="inline-flex min-h-11 items-center underline underline-offset-4"
-                        prefetch={false}
-                        href={itunesHref("artist", item.artistId, search)}
-                      >
-                        {item.artistCredit}
-                      </Link>
-                    ) : (
-                      (item.artistCredit ?? "Artist unknown")
-                    )}
-                  </p>
-                )}
-                <p className="mt-1 text-sm font-semibold text-muted-foreground">
-                  {item.kind === "artist" ? item.genre : albumFacts(item, true)}
-                </p>
-                {item.storeUrl && (
-                  <a
-                    className={quietInk}
-                    referrerPolicy="no-referrer"
-                    href={item.storeUrl}
-                  >
-                    View on Apple Music <ArrowUpRight aria-hidden size={16} />
-                  </a>
-                )}
-              </div>
-            </div>
-            <CatalogDescription source={item} />
-            <p className="mt-3 text-sm text-muted-foreground">
-              Read-only · Store ID {item.id}
-            </p>
-          </header>
+          <ITunesHeader key={item.kind + item.id} item={item} search={search} />
           {item.kind === "artist" ? (
             <section className="border-t-2 pt-5">
               <h2 className="text-3xl">Selected releases</h2>
@@ -111,6 +65,76 @@ export function ITunesDetailPage({
         </section>
       )}
     </Remote>
+  );
+}
+
+function ITunesHeader({
+  item,
+  search,
+}: {
+  item: ITunesDetail;
+  search?: MusicSearch;
+}) {
+  const metadata = useCatalogMetadata(item);
+  const cover =
+    item.kind === "album" &&
+    metadata?.cover?.collectionId === item.id &&
+    metadata.cover.itemId === metadata.itemId
+      ? permittedCover(metadata.cover)
+      : null;
+  return (
+    <header className="@container border-t-2 pt-4">
+      <div className="flex flex-col items-start gap-4 @min-[20rem]:flex-row @min-[20rem]:items-center sm:gap-7">
+        {item.kind === "artist" ? (
+          <div className="grid size-24 shrink-0 place-items-center rounded-full border-2 bg-primary shadow-[4px_4px_0_var(--foreground)] sm:size-36">
+            <Mic2 aria-hidden className="size-1/2" />
+          </div>
+        ) : (
+          <AlbumCover
+            key={item.id}
+            name={item.name}
+            sources={storeCovers(cover)}
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-extrabold tracking-[0.16em] uppercase">
+            {item.kind === "artist" ? "Artist" : "Album"} · iTunes (US)
+          </p>
+          <h1 className="mt-2 text-4xl sm:text-6xl">{item.name}</h1>
+          {item.kind === "album" && (
+            <p className="mt-1 font-bold">
+              {item.artistId && item.artistCredit ? (
+                <Link
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                  prefetch={false}
+                  href={itunesHref("artist", item.artistId, search)}
+                >
+                  {item.artistCredit}
+                </Link>
+              ) : (
+                (item.artistCredit ?? "Artist unknown")
+              )}
+            </p>
+          )}
+          <p className="mt-1 text-sm font-semibold text-muted-foreground">
+            {item.kind === "artist" ? item.genre : albumFacts(item, true)}
+          </p>
+          {item.storeUrl && (
+            <a
+              className={quietInk}
+              referrerPolicy="no-referrer"
+              href={item.storeUrl}
+            >
+              View on Apple Music <ArrowUpRight aria-hidden size={16} />
+            </a>
+          )}
+        </div>
+      </div>
+      <WikidataDescription result={metadata} />
+      <p className="mt-3 text-sm text-muted-foreground">
+        Read-only · Store ID {item.id}
+      </p>
+    </header>
   );
 }
 

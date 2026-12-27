@@ -1,59 +1,16 @@
 ﻿"use client";
 import Link from "next/link";
-import Image from "next/image";
-import { useState, type ReactNode } from "react";
-import { ArtistLoading, AlbumLoading, coverWidth } from "./catalog-loading";
+import { AlbumCover } from "./album-cover";
+import { historicalCovers } from "@/providers/cover-art-archive";
+import type { ReactNode } from "react";
+import { ArtistLoading, AlbumLoading } from "./catalog-loading";
 import { Remote } from "./remote";
 import { duration } from "./duration";
 import { Discography } from "./discography";
 import { LinkedDescription } from "./linked-description";
-import { Disc3 } from "lucide-react";
-import { mbid, type MusicItem, type MusicKind } from "@/modules/music-contract";
+import type { MusicItem, MusicKind } from "@/modules/music-contract";
 import { Button } from "@/components/ui/button";
 
-function Cover({ item }: { item: MusicItem }) {
-  const [attempt, setAttempt] = useState(0);
-  const release = mbid.safeParse(item.edition?.id).data;
-  const group = mbid.safeParse(item.id).data;
-  const sources = [
-    ...(release ? ["release/" + release] : []),
-    ...(group ? ["release-group/" + group] : []),
-  ];
-  const source = sources[attempt];
-  return (
-    <figure className={coverWidth}>
-      <div className="grid aspect-square place-items-center overflow-hidden rounded-xl border-2 bg-foreground/5">
-        {source ? (
-          <Image
-            key={source}
-            unoptimized
-            width={250}
-            height={250}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            className="size-full object-contain"
-            alt={item.name + " cover"}
-            src={"https://coverartarchive.org/" + source + "/front-250"}
-            onError={() => setAttempt(attempt + 1)}
-          />
-        ) : (
-          <div className="text-center text-sm">
-            <Disc3 className="mx-auto mb-1 size-7" aria-hidden />
-            Cover unavailable
-          </div>
-        )}
-      </div>
-      {source && (
-        <figcaption className="mt-2 text-xs text-muted-foreground">
-          {source.startsWith("release-group/")
-            ? "Release group artwork"
-            : "Edition artwork"}{" "}
-          · Cover Art Archive
-        </figcaption>
-      )}
-    </figure>
-  );
-}
 export function MusicDetailPage({ kind, id }: { kind: MusicKind; id: string }) {
   const label = kind === "artist" ? "Artist" : "Album";
   return (
@@ -145,7 +102,11 @@ export function MusicDetails({
   return (
     <section aria-label={item.name + " details"} className="wrap-anywhere">
       <header className="flex items-start gap-3 sm:gap-5">
-        <Cover item={item} />
+        <AlbumCover
+          key={item.id}
+          name={item.name}
+          sources={historicalCovers(item.id, item.edition?.id)}
+        />
         <div className="min-w-0 grow">
           <h1 className="text-2xl sm:text-4xl">{item.name}</h1>
           <p className="mt-1 text-base sm:text-lg font-bold">

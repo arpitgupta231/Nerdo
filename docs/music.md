@@ -14,6 +14,18 @@ The process allows one active call, spaces starts by 3.5 seconds, refuses redire
 
 These IDs are read-only. Never send them to feed or library writes. Existing post attachments and legacy direct links continue using MusicBrainz. The original API remains available to existing clients.
 
+### Optional Cover Art Archive discovery
+
+On iTunes album details, the existing browser query for the exact [Apple collection ID (P2281)](https://www.wikidata.org/wiki/Property:P2281) also asks for direct [MusicBrainz release IDs (P5813)](https://www.wikidata.org/wiki/Property:P5813) and [release-group IDs (P436)](https://www.wikidata.org/wiki/Property:P436). Names, artist credits and tracklists play no part in matching. Searches and artist pages do not request these properties.
+
+One unambiguous item and one Apple ID are required. Each MusicBrainz property is aggregated separately so conflicting values cannot be hidden by the two-row identity limit. Prefer one valid release ID. If none is present, a single valid group ID can identify representative artwork. Malformed, incomplete or conflicting identifiers suppress the cover while allowing valid descriptive text to remain. A missing English description does not disqualify an otherwise valid cover candidate. A release ID identifies a MusicBrainz edition. Its presence on the same item does not establish that the store edition uses identical art.
+
+**Image permission is separate.** The [archive policy](https://musicbrainz.org/doc/Cover_Art_Archive#Policy) gives no general clearance. The [CAA API](https://musicbrainz.org/doc/Cover_Art_Archive/API) describes `approved` as a MusicBrainz edit decision. Neither that flag nor the CC0 status of Wikidata metadata licenses the image.
+
+The reviewed list in [album-cover.ts](../src/modules/album-cover.ts) is empty. Before adding a record, verify the US collection, Wikidata item, link kind and MBID together. Confirm the source release and exact CAA front image ID, including group membership for representative artwork. Confirm permission for the album detail use, required public credit and HTTPS terms. Keep private evidence out of the client bundle. A matching record pins the 250px thumbnail to the reviewed release and image ID because the archive’s default front image can change. Group artwork is labeled as such and may vary by edition.
+
+With no qualifying record, the page shows “Cover unavailable” and sends no CAA request. A failed image returns to that placeholder without trying another file. No Apple image, cover import, application cache, audio request, identity write or API change is involved. The historical MusicBrainz flow below retains its own source order.
+
 ## MusicBrainz compatibility
 
 GET /api/v1/music/catalog?kind=artist&q=Radiohead or use kind=release-group for albums and other release groups. Search accepts 2-100 trimmed characters and limit 1-20 (default 10). Replace q and limit with id (MBID) for details. Use (provider, kind, id) as identity. Details may return a canonical replacement ID. Results are data.items or data.item.

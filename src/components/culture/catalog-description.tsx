@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { catalogSource, type CatalogSource } from "@/modules/catalog-identity";
-import { lookupWikidata } from "@/providers/catalog-wikidata";
+import {
+  lookupWikidata,
+  type CatalogMetadata,
+} from "@/providers/catalog-wikidata";
 
 export function CatalogDescription({
   source,
@@ -12,50 +15,55 @@ export function CatalogDescription({
   overview?: string;
 }) {
   const text = overview?.trim();
+  const result = useCatalogMetadata(text ? undefined : source);
   if (text)
     return <p className="max-w-prose text-lg leading-relaxed">{text}</p>;
-
-  const fallback = overview === undefined ? null : "No synopsis available.";
-  const ref = catalogSource.safeParse(source).data;
-  if (!ref) return fallback && <p>{fallback}</p>;
   return (
-    <OptionalDescription
-      key={[ref.provider, ref.kind, ref.id].join(":")}
-      source={ref}
-      fallback={fallback}
-    />
+    <WikidataDescription result={result} fallback="No synopsis available." />
   );
 }
 
-function OptionalDescription({
-  source: { kind, id },
-  fallback,
-}: {
-  source: CatalogSource;
-  fallback: string | null;
-}) {
-  const [result, setResult] =
-    useState<Awaited<ReturnType<typeof lookupWikidata>>>(null);
+export function useCatalogMetadata(source?: CatalogSource) {
+  const ref = catalogSource.safeParse(source).data;
+  const kind = ref?.kind;
+  const id = ref?.id;
+  const [result, setResult] = useState<{
+    kind: CatalogSource["kind"];
+    id: string;
+    match: CatalogMetadata;
+  }>();
   useEffect(() => {
+    if (!kind || !id) return;
     const controller = new AbortController();
     // Ignore transient mounts. The heading, credits and tracks are already usable.
     const start = setTimeout(async () => {
       const match = await lookupWikidata(kind, id, controller.signal);
-      if (match && !controller.signal.aborted) setResult(match);
+      if (match && !controller.signal.aborted) setResult({ kind, id, match });
     }, 150);
     return () => {
       clearTimeout(start);
       controller.abort();
     };
   }, [kind, id]);
+  return result && result.kind === kind && result.id === id
+    ? result.match
+    : null;
+}
 
+export function WikidataDescription({
+  result,
+  fallback = null,
+}: {
+  result: CatalogMetadata | null;
+  fallback?: string | null;
+}) {
   return (
     <div
       aria-live="polite"
       aria-atomic="true"
-      className={result || fallback ? undefined : "sr-only"}
+      className={result?.description || fallback ? undefined : "sr-only"}
     >
-      {result ? (
+      {result?.description ? (
         <p className="mt-3 max-w-prose border-l-2 border-primary pl-3 leading-relaxed wrap-anywhere">
           {result.description}{" "}
           <a

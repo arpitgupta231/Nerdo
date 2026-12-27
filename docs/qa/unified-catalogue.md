@@ -11,7 +11,7 @@ Local branch `experiment/unified-catalogue` starts at `20d9cbc87a2435e45e1b64d1f
 
 ## Optional description
 
-The browser sends one anonymous metadata query after rendering an artist, edition or a screen detail with a blank overview. Search pages, related rows, tracks and existing synopses trigger none. The query contains only a public ID and a fixed property. Wikimedia can see the visitor’s network address. Credentials and referrers are omitted, redirects are refused and navigation cancels the request. The five-second deadline only applies to enrichment.
+The browser sends one anonymous metadata query after rendering an artist, edition or a screen detail with a blank overview. Search pages, related rows, tracks and existing synopses trigger none. The query uses a public ID and fixed properties. Album details also request [optional cover identifiers](../music.md#optional-cover-art-archive-discovery) in the same query. Wikimedia can see the visitor’s network address. Credentials and referrers are omitted, redirects are refused and navigation cancels the request. The five-second deadline only applies to enrichment.
 
 | Detail                  | Exact external identity                                                        | Official Wikidata property                            |
 | ----------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
@@ -43,6 +43,14 @@ Keep failures and ambiguous matches out of retained results. Leave member data, 
 2. Before any writable music path, review an exact-ID crosswalk for artists and individual releases. Existing post `music_id` values are MusicBrainz UUIDs. A new attachment format would need separately approved typed references, compatible historical reads, forward migrations and policy tests. Verify saved ratings, posts, diary, collections and Taste against a disposable database before rollout.
 3. Review Apple metadata permissions, territory and [promotional conditions](https://performance-partners.apple.com/search-api), [TMDB licensing and credits](https://developer.themoviedb.org/docs/faq), [Wikimedia request limits](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual#Query_limits) and disclosure of direct browser requests. Apple artwork stays excluded until the actual purchase context and approved badge are verified. Any new portrait needs exact subject and file-level rights evidence.
 4. Validate real identity coverage, anime false positives and omissions, and signed-in behavior separately. Obtain Arpit’s explicit approval before choosing a provider for main, merging, pushing, changing hosted data or deploying. Local rollback is to keep using the base branch. No data conversion needs reversing.
+
+## Cover extension verification pending
+
+The evidence below predates the cover changes based on `54f400e`. The new fixtures use synthetic identifiers, mock URLs and a test-only permission record. The application contains no approved image records.
+
+- Exercise `tests/catalog-wikidata.test.ts`, `tests/album-cover.test.ts` and `tests/music-pages.test.ts` with the iTunes and historical Wikidata suites. Check absent English text, multiple items, conflicting Apple IDs, conflicting MBIDs, edition preference, group-only labeling, file-specific credit and failed permission checks.
+- Run the README checks on supported Node. In a loopback browser fixture block external requests. Verify one metadata lookup per album detail, no CAA request without permission, independent description and tracklist rendering, and unchanged artist and historical navigation.
+- Use synthetic images only for successful display and simulated image errors. Check the credit and terms link by keyboard, group disclaimer, placeholder after image failure, layout at narrow widths and switching editions during delayed enrichment. Keep real artwork disabled pending review.
 
 ## Local evidence on 27 December 2026
 

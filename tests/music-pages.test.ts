@@ -141,6 +141,7 @@ async function itunesPage(kind: string, id: string, from?: string) {
 }
 it("links iTunes releases and credits while retaining the original search", async () => {
   const artistPage = await itunesPage("artist", artist.id);
+  expect(artistPage).not.toContain("Cover unavailable");
   expect(artistPage).toContain("Read-only · Store ID 42");
   expect(artistPage).toContain(
     'href="https://music.apple.com/us/artist/the-weeknd/42"',
@@ -149,6 +150,8 @@ it("links iTunes releases and credits while retaining the original search", asyn
     "/catalog/music/itunes/album/53?q=a+%26+b&amp;from=artist",
   );
   const release = await itunesPage("album", album.id, "artist");
+  expect(release).toContain("Cover unavailable");
+  expect(release).not.toContain("coverartarchive.org");
   expect(release).toContain('href="/catalog?kind=artist&amp;q=a+%26+b"');
   expect(release).toContain("/catalog/music/itunes/artist/42?q=a+%26+b");
   expect(await itunesPage("album", album.id)).toContain(
