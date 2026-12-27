@@ -9,7 +9,10 @@ const id = "10000000-0000-4000-8000-000000000008";
 
 it.each([
   ["title details", createElement(TitleDetails, { id, back: "/catalog" })],
-  ["artist details", createElement(MusicDetailPage, { id, kind: "artist" })],
+  [
+    "artist details and discography",
+    createElement(MusicDetailPage, { id, kind: "artist" }),
+  ],
   [
     "album details",
     createElement(MusicDetailPage, { id, kind: "release-group" }),

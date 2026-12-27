@@ -1,7 +1,12 @@
 import "server-only";
 import { representative, mediaFor } from "./music-edition";
 import { z } from "zod";
-import { mbid, type MusicItem, type MusicKind } from "@/modules/music-contract";
+import {
+  mbid,
+  type ArtistRelease,
+  type MusicItem,
+  type MusicKind,
+} from "@/modules/music-contract";
 
 export class MusicBrainzError extends Error {
   constructor(readonly reason: "busy" | "unavailable" | "invalid" | "missing") {
@@ -24,7 +29,46 @@ const entity = z.object({
   "primary-type": z.unknown().optional(),
   "first-release-date": z.unknown().optional(),
   "artist-credit": z.unknown().optional(),
+  "release-groups": z.unknown().optional(),
 });
+
+const releaseDate = z
+  .string()
+  .regex(/^\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/);
+const group = z.object({
+  id: mbid,
+  title: text,
+  "primary-type": text.nullable(),
+  "first-release-date": releaseDate.nullish().catch(null),
+});
+
+function discography(value: unknown): ArtistRelease[] | null {
+  if (!Array.isArray(value) || value.length > 25) return null;
+  const releases = new Map<string, ArtistRelease>();
+  let malformed = false;
+  for (const row of value) {
+    const parsed = group.safeParse(row);
+    if (!parsed.success) {
+      malformed = true;
+      continue;
+    }
+    const {
+      id,
+      title,
+      "primary-type": type,
+      "first-release-date": date,
+    } = parsed.data;
+    if (type !== "Album" && type !== "EP" && type !== "Single") continue;
+    if (!releases.has(id))
+      releases.set(id, { id, title, type, firstReleaseDate: date ?? null });
+  }
+  if (malformed && !releases.size) return null;
+  return [...releases.values()].sort(
+    (a, b) =>
+      (b.firstReleaseDate ?? "").localeCompare(a.firstReleaseDate ?? "") ||
+      a.id.localeCompare(b.id),
+  );
+}
 
 function optional(value: unknown) {
   return text.safeParse(value).data ?? null;
@@ -43,6 +87,7 @@ function normalize(kind: MusicKind, data: unknown, detail = false): MusicItem {
           area: area.safeParse(raw.area).data?.name ?? null,
           beginArea: area.safeParse(raw["begin-area"]).data?.name ?? null,
           sortName: optional(raw["sort-name"]),
+          discography: discography(raw["release-groups"]),
         }
       : {}),
     provider: "musicbrainz",
@@ -59,10 +104,7 @@ function normalize(kind: MusicKind, data: unknown, detail = false): MusicItem {
       : null,
     firstReleaseDate: artist
       ? null
-      : (z
-          .string()
-          .regex(/^\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/)
-          .safeParse(raw["first-release-date"]).data ?? null),
+      : (releaseDate.safeParse(raw["first-release-date"]).data ?? null),
     artistCredit: artist
       ? null
       : optional(
@@ -296,8 +338,10 @@ export function createMusicBrainz(
     async lookup(kind: MusicKind, id: string) {
       const url = new URL("https://musicbrainz.org/ws/2/" + kind + "/" + id);
       url.searchParams.set("fmt", "json");
-      if (kind === "release-group")
-        url.searchParams.set("inc", "artist-credits+releases");
+      url.searchParams.set(
+        "inc",
+        kind === "artist" ? "release-groups" : "artist-credits+releases",
+      );
       const [result] = await read(url, kind, id);
       return result;
     },

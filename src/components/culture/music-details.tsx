@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { ArtistLoading, AlbumLoading, coverWidth } from "./catalog-loading";
 import { Remote } from "./remote";
+import { Discography } from "./discography";
 import { Disc3, Mic2 } from "lucide-react";
 import { mbid, type MusicItem, type MusicKind } from "@/modules/music-contract";
 import { Button } from "@/components/ui/button";
@@ -135,6 +136,7 @@ function Artist({ item, action }: { item: MusicItem; action?: ReactNode }) {
         <p>No additional artist information is available yet.</p>
       )}
       <p className="text-sm text-muted-foreground">Artist data · MusicBrainz</p>
+      <Discography releases={item.discography ?? null} />
     </section>
   );
 }

@@ -2206,6 +2206,27 @@
       "MusicItem": {
         "type": "object",
         "properties": {
+          "discography": {
+            "description": "Artist detail only. A selection of linked release groups in descending first release date order, undated last. Null when unavailable.",
+            "type": "array",
+            "nullable": true,
+            "maxItems": 25,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "title", "type", "firstReleaseDate"],
+              "properties": {
+                "id": { "type": "string", "format": "uuid" },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "type": { "type": "string", "enum": ["Album", "EP", "Single"] },
+                "firstReleaseDate": { "type": "string", "nullable": true }
+              }
+            }
+          },
           "provider": {
             "type": "string",
             "enum": ["musicbrainz"]

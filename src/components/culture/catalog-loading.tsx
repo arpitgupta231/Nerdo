@@ -70,7 +70,7 @@ export function MusicRowsLoading({ artist }: { artist: boolean }) {
 
 export function ArtistLoading() {
   return (
-    <Loading label="artist details">
+    <Loading label="artist details and discography">
       <div className="flex items-center gap-4">
         <Block className="size-12 rounded-full bg-primary/35 sm:size-16" />
         <div className="min-w-0 flex-1 space-y-3 py-2 sm:py-2.5">
@@ -85,6 +85,19 @@ export function ArtistLoading() {
           <div key={width} className="space-y-2 py-1">
             <Block className="h-3 w-20" />
             <Block className={cn("h-5", width)} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-12 space-y-4 border-t-2 border-foreground/20 pt-5">
+        <Block className="h-7 w-2/3 max-w-xs" />
+        <Block className="h-4 w-4/5 max-w-md" />
+        {widths.slice(0, 3).map((width) => (
+          <div
+            key={width}
+            className="flex items-center gap-4 border-b border-foreground/15 py-3"
+          >
+            <Block className="h-3 w-10" />
+            <Block className={cn("h-4 max-w-sm", width)} />
           </div>
         ))}
       </div>

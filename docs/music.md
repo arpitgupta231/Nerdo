@@ -18,6 +18,12 @@ Both lookups hold one shared request slot and respect the one-second spacing. Id
 
 The browser loads a lazy HTTPS [Cover Art Archive front thumbnail](https://musicbrainz.org/doc/Cover_Art_Archive/API) directly using the validated edition MBID, then tries a separately labeled release-group thumbnail on failure. No referrer is sent. The archive can redirect to Internet Archive. No image is proxied or stored by Nerdo. Artwork is not CC0 and may be copyrighted. This local preview makes no public release or rights-clearance decision.
 
+## Selected discography
+
+Artist details request `inc=release-groups` in the same [MusicBrainz lookup](https://musicbrainz.org/doc/MusicBrainz_API#Lookups). The provider selects up to 25 linked groups by ID. This sample can omit recent or popular releases. Nerdo retains Albums, EPs and Singles by primary type, deduplicates by release-group MBID and sorts the sample by descending first release date, then MBID. Undated groups appear last. Searches do not include this field.
+
+`data.item.discography` contains only `id`, `title`, `type` and `firstReleaseDate` per entry. An empty list means no matching groups in the sample. Missing or unusable group data yields `null` and leaves the artist visible. Each category initially shows four entries. Expanding it makes no request. Only following a release link opens the existing album page. Source: [MusicBrainz core catalogue data](https://musicbrainz.org/doc/About/Data_License). No artwork, annotations or track data is requested for this view.
+
 ## Album search relevance
 
 For a single word of 6–16 ASCII letters, one MusicBrainz query includes the literal title and up to 13 quoted two-word variants with at least two letters per word. Only exact space-insensitive matches or titles containing the original compact spelling survive that expansion. Other queries use the literal phrase. Album searches rank up to 100 real candidates before applying the requested limit. Exact titles ignoring case and whitespace come first, then Album type within each tier. Among exact albums, a larger release count wins. Ties retain provider order. Artist queries and edition selection are unchanged.

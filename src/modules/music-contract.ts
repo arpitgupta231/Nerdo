@@ -3,7 +3,14 @@ import { z } from "zod";
 export const musicKind = z.enum(["artist", "release-group"]);
 export type MusicKind = z.infer<typeof musicKind>;
 export const mbid = z.uuid().transform((value) => value.toLowerCase());
+export type ArtistRelease = {
+  id: string;
+  title: string;
+  type: "Album" | "EP" | "Single";
+  firstReleaseDate: string | null;
+};
 export type MusicItem = {
+  discography?: ArtistRelease[] | null;
   area?: string | null;
   beginArea?: string | null;
   sortName?: string | null;
