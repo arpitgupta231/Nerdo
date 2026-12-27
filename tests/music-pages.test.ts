@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from "react";
+﻿import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import Page from "@/app/catalog/music/[kind]/[id]/page";
@@ -89,6 +89,14 @@ vi.mock("@/components/culture/remote", () => ({
                   number: 1,
                   durationMs: null,
                 },
+                {
+                  id: "3",
+                  name: "Bonus",
+                  artistCredit: null,
+                  disc: null,
+                  number: null,
+                  durationMs: null,
+                },
               ],
         },
       });
@@ -161,9 +169,10 @@ it("links iTunes releases and credits while retaining the original search", asyn
     "Read-only · Store ID 53",
     "2013-09-10",
     "Explicit",
-    "Showing 2 of 10",
+    "Showing 3 of 10",
     "Disc 1",
     "Disc 2",
+    "Disc unknown",
     "Guest",
     "1:05",
   ])

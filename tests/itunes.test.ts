@@ -189,6 +189,7 @@ it("limits each lookup to its own linked collections or songs and orders discs",
           discNumber: 1,
           trackTimeMillis: 0,
         },
+        { ...song, trackId: 8, discNumber: null },
         { ...song, trackId: 5, kind: "music-video" },
         { ...song, trackId: 7, collectionId: 54 },
       ),
@@ -209,6 +210,7 @@ it("limits each lookup to its own linked collections or songs and orders discs",
     songs: [
       { id: "2", name: "Intro", disc: 1, number: 1, durationMs: null },
       { id: "3", name: "Finale", disc: 2, number: 1, durationMs: 93000 },
+      { id: "8", disc: null },
     ],
   });
   expect(JSON.stringify([a, b])).not.toMatch(

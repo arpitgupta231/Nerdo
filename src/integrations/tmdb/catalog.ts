@@ -34,7 +34,11 @@ const entry = z.object({
   genre_ids: z.array(z.number()).optional(),
   genres: z.array(genre).optional(),
   original_language: z.string().nullish().catch(null),
-  origin_country: z.array(z.string()).nullish().catch(null),
+  origin_country: z
+    .array(z.string())
+    .nullish()
+    .transform((value) => value ?? [])
+    .catch(null),
   credits: credits.optional(),
   aggregate_credits: credits.optional(),
 });
@@ -77,7 +81,8 @@ function convert(
   // Movie lists often omit country. Do not override contrary origin evidence.
   const anime =
     item.original_language === "ja" &&
-    (!item.origin_country?.length || item.origin_country.includes("JP")) &&
+    item.origin_country !== null &&
+    (!item.origin_country.length || item.origin_country.includes("JP")) &&
     (item.genres
       ? item.genres.some(({ id }) => id === 16)
       : item.genre_ids?.includes(16));

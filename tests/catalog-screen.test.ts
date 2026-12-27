@@ -112,6 +112,7 @@ it("requires animation and Japanese language and respects contrary origin eviden
     { ...base, id: 2, original_language: "en", origin_country: ["JP"] },
     { ...base, id: 3, original_language: null },
     { ...base, id: 4, origin_country: ["US"] },
+    { ...base, id: 6, origin_country: ["US", null] },
     { ...base, id: 5, origin_country: ["JP"] },
   ];
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) =>
@@ -125,6 +126,7 @@ it("requires animation and Japanese language and respects contrary origin eviden
     page: 1,
   });
   expect(items.map((item) => item.classification)).toEqual([
+    undefined,
     undefined,
     undefined,
     undefined,

@@ -164,13 +164,11 @@ function Tracklist({
                 key={song.id}
                 className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-2 py-3 text-sm tabular-nums"
               >
-                {song.disc !== null &&
-                  song.disc !== item.songs[index - 1]?.disc &&
-                  multipleDiscs && (
-                    <h3 className="col-span-full font-display text-lg font-bold">
-                      Disc {song.disc}
-                    </h3>
-                  )}
+                {song.disc !== item.songs[index - 1]?.disc && multipleDiscs && (
+                  <h3 className="col-span-full font-display text-lg font-bold">
+                    {song.disc === null ? "Disc unknown" : "Disc " + song.disc}
+                  </h3>
+                )}
                 <span className="text-muted-foreground">
                   {song.number ?? "—"}
                 </span>

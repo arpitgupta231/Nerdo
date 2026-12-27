@@ -144,7 +144,7 @@ function detail(
   }
   const songs = distinct(rows, songsFor(id)).sort(
     (a, b) =>
-      (a.disc ?? 1) - (b.disc ?? 1) ||
+      (a.disc ?? Infinity) - (b.disc ?? Infinity) ||
       (a.number ?? Infinity) - (b.number ?? Infinity),
   );
   return { ...item, songs };
