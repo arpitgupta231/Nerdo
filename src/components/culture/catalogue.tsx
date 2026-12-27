@@ -1,4 +1,5 @@
 "use client";
+import { OpeningDetails } from "./catalog-loading";
 import { MusicResults } from "./music-results";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
@@ -167,13 +168,14 @@ export function Catalogue(props: Query) {
                           "?from=" +
                           encodeURIComponent("/catalog?" + query(props))
                         }
-                        className="group block rounded-xl"
+                        className="group relative block rounded-xl"
                       >
                         <Poster title={title} />
                         <Heading className="mt-4 font-display text-lg leading-tight font-bold tracking-tight wrap-anywhere underline-offset-4 group-hover:underline">
                           {title.title}
                         </Heading>
                         <Meta title={title} />
+                        <OpeningDetails />
                       </Link>
                     </li>
                   ))}

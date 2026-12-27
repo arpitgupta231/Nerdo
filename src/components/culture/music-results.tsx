@@ -1,6 +1,7 @@
 ﻿"use client";
 import Link from "next/link";
 import type { MusicItem, MusicKind } from "@/modules/music-contract";
+import { MusicRowsLoading, OpeningDetails } from "./catalog-loading";
 import { Remote } from "./remote";
 import { Disc3, Mic2, ChevronRight } from "lucide-react";
 export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
@@ -15,6 +16,7 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
     );
   return (
     <Remote<{ items: MusicItem[] }>
+      loading={<MusicRowsLoading artist={artist} />}
       path={"music/catalog?" + new URLSearchParams({ kind, q })}
     >
       {({ items }) =>
@@ -35,7 +37,7 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
                       "?" +
                       new URLSearchParams({ q })
                     }
-                    className="flex w-full cursor-pointer items-center gap-4 rounded-lg py-4 text-left hover:bg-foreground/5 focus-visible:outline-2"
+                    className="relative flex w-full cursor-pointer items-center gap-4 rounded-lg py-4 text-left hover:bg-foreground/5 focus-visible:outline-2"
                   >
                     <Icon
                       aria-hidden
@@ -55,6 +57,7 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
+                    <OpeningDetails />
                     <ChevronRight aria-hidden className="shrink-0" />
                   </Link>
                 </li>

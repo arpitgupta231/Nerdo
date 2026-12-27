@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
+import { ArtistLoading, AlbumLoading, coverWidth } from "./catalog-loading";
 import { Remote } from "./remote";
 import { Disc3, Mic2 } from "lucide-react";
 import { mbid, type MusicItem, type MusicKind } from "@/modules/music-contract";
@@ -17,7 +18,7 @@ function Cover({ item }: { item: MusicItem }) {
   ];
   const source = sources[attempt];
   return (
-    <figure className="w-24 shrink-0 min-[375px]:w-28 sm:w-36">
+    <figure className={coverWidth}>
       <div className="grid aspect-square place-items-center overflow-hidden rounded-xl border-2 bg-foreground/5">
         {source ? (
           <Image
@@ -59,6 +60,7 @@ export function MusicDetailPage({ kind, id }: { kind: MusicKind; id: string }) {
   return (
     <Remote<{ item: MusicItem }>
       path={"music/catalog?" + new URLSearchParams({ kind, id })}
+      loading={kind === "artist" ? <ArtistLoading /> : <AlbumLoading />}
       missing={
         <div role="status" className="space-y-3">
           <h1 className="text-4xl">{label} not found</h1>

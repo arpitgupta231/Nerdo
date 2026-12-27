@@ -5,6 +5,12 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Star } from "lucide-react";
 import type { Title } from "@/modules/culture-types";
 import type { LibraryDetail } from "@/modules/library-types";
+import {
+  TitleLoading,
+  titleGrid,
+  posterGrid,
+  backdropSize,
+} from "./catalog-loading";
 import { Remote } from "./remote";
 import { Poster } from "./title";
 import { Personal } from "./personal";
@@ -22,13 +28,9 @@ export function TitleDetails({ id, back }: { id: string; back: string }) {
           : "Back to Discover"}
       </Link>
       <Remote<Title>
-        loading={
-          <p role="status" className="py-8 font-bold">
-            Loading title details…
-          </p>
-        }
+        loading={<TitleLoading />}
         missing={
-          <section className="space-y-3">
+          <section role="status" className="space-y-3">
             <h1 className="text-4xl">Title not found</h1>
             <p>Go back to Discover to look for another title.</p>
           </section>
@@ -48,7 +50,7 @@ function DetailsBody({ title }: { title: Title }) {
   return (
     <>
       {title.backdrop && (
-        <div className="relative aspect-[2/1] overflow-hidden rounded-3xl border-2 border-foreground sm:aspect-[3/1]">
+        <div className={backdropSize + " border-foreground"}>
           <Image
             src={title.backdrop}
             fill
@@ -58,9 +60,9 @@ function DetailsBody({ title }: { title: Title }) {
           />
         </div>
       )}
-      <div className="grid grid-cols-1 items-start gap-8 @min-[43rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[56rem]:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className={titleGrid}>
         <div className="space-y-6 wrap-anywhere">
-          <div className="grid grid-cols-1 items-start gap-5 @min-[17rem]:grid-cols-[28%_1fr]">
+          <div className={posterGrid}>
             <div
               className={
                 "w-[28%] @min-[17rem]:w-auto" +
