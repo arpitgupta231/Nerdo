@@ -119,7 +119,10 @@ it("uses conflict-safe destructive classes, avoids outer fieldset, and keeps old
   expect(html).toContain('aria-label="Unfollow @mira"');
   expect(html).toContain("1 like");
   expect(html).not.toContain("1 likes");
-  expect(html).not.toContain("Album");
-  expect(html).toContain("Title");
+  expect(html).toContain('value="media=album"');
+  expect(html).toContain('value="community=album"');
+  const post = html.match(/<article[^]*?<\/article>/)?.[0];
+  expect(post).toContain("Title");
+  expect(post).not.toContain("Album");
   expect(html).toContain('href="/feed?olderReply=' + reply + '"');
 });

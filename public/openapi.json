@@ -1472,8 +1472,17 @@
           },
           {
             "in": "query",
+            "name": "media",
+            "description": "Filter visible posts by tag before pagination. Cannot combine with community or olderReply.",
+            "schema": {
+              "type": "string",
+              "enum": ["movie", "tv", "album", "artist"]
+            }
+          },
+          {
+            "in": "query",
             "name": "community",
-            "description": "Posts tagged for this joined topic, shared with Members by participants since joining. Cannot combine with following, member or olderReply.",
+            "description": "Posts tagged for this joined topic, shared with Members by participants since joining. Cannot combine with following, member, media or olderReply.",
             "schema": {
               "type": "string",
               "enum": ["movie", "tv", "album", "artist"]

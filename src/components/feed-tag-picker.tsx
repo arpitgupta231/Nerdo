@@ -1,4 +1,5 @@
 "use client";
+import { Popover } from "radix-ui";
 
 import Link from "next/link";
 import { Disc3, Mic2, Plus, Search, Tag, X } from "lucide-react";
@@ -143,7 +144,7 @@ function TagSearch({
       >
         <input
           type="search"
-          autoFocus
+
           aria-label={prompt}
           placeholder={prompt}
           maxLength={music ? 100 : 120}
@@ -264,21 +265,45 @@ export function FeedTagPicker({
           </button>
         </div>
       ) : (
-        <>
-          <button
-            type="button"
-            ref={control}
-            className={quietInk + " text-left"}
-            onClick={() => setOpen(!open)}
-            aria-expanded={open}
-          >
-            {open ? <X size={17} /> : <Tag size={17} className="shrink-0" />}
-            {open ? "Cancel search" : "Tag a movie, TV show, artist or album"}
-          </button>
-          {open && (
-            <TagSearch choose={update} initialCommunity={initialCommunity} />
-          )}
-        </>
+        <Popover.Root modal open={open} onOpenChange={setOpen}>
+          <Popover.Trigger asChild>
+            <button
+              type="button"
+              ref={control}
+              className={quietInk + " text-left"}
+              aria-label="Tag a movie, TV show, artist or album"
+            >
+              <Tag size={17} aria-hidden /> Tag media
+            </button>
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content
+              aria-label="Find media to tag"
+              sideOffset={6}
+              collisionPadding={10}
+              align="start"
+              className="z-[60] max-h-[min(70dvh,var(--radix-popover-content-available-height))] w-[min(26rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-foreground/25 bg-background p-3 shadow-lg"
+              onOpenAutoFocus={(e) => {
+                e.preventDefault();
+                (e.currentTarget as HTMLElement)
+                  .querySelector("input")
+                  ?.focus();
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <strong>Tag media</strong>
+                <Popover.Close
+                  type="button"
+                  aria-label="Close tag search"
+                  className="grid size-11 place-items-center"
+                >
+                  <X size={17} />
+                </Popover.Close>
+              </div>
+              <TagSearch choose={update} initialCommunity={initialCommunity} />
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
       )}
     </fieldset>
   );

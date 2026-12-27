@@ -21,3 +21,7 @@ The migration owner can seed a disposable moderator through expression.moderator
 ## Test boundaries
 
 Run the transactional expression.test.sql with the local Supabase database tests. The initial local pass used disposable PGlite with simulated auth.uid(), roles, storage tables and the SQL assertions outside the pgTAP wrapper. Headless Chrome exercised Next.js, Prisma and the database with synthetic identities and provider fixtures. The PGlite socket required serialized reads during the multi-user development run. A production-build smoke test used the normal pool. Full Supabase Auth, pgTAP, concurrent load and hosted rollout remain unverified.
+
+### Feed media filters
+
+Use `media=movie|tv|album|artist` with the main, following or member timeline. Visibility rules apply before the page limit. Keep the filter on older pages. A joined `community` is a separate timeline and cannot combine with media.

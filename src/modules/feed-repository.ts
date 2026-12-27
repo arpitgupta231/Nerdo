@@ -65,7 +65,9 @@ export function timeline(me: string, q: Query) {
     const topicFilter = q.community
       ? Prisma.sql`and p.audience='members' and coalesce(t.kind,p.music_kind)=${q.community}
           and expression.in_community(${q.community},p.id)`
-      : Prisma.empty;
+      : q.media
+        ? Prisma.sql`and coalesce(t.kind,p.music_kind)=${q.media}`
+        : Prisma.empty;
     const rows = await db.$queryRaw<
       Omit<Feed["posts"][number], "moreReplies">[]
     >`

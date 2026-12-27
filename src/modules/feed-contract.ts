@@ -22,6 +22,7 @@ export const feedQuery = z
     member: id.optional(),
     following: z.literal("yes").optional(),
     community: community.optional(),
+    media: community.optional(),
     olderReply: id.optional(),
     before: z.iso
       .datetime()
@@ -33,7 +34,7 @@ export const feedQuery = z
     (q) =>
       !!q.before === !!q.last &&
       !(q.member && q.following) &&
-      !(q.community && (q.member || q.following)) &&
+      !(q.community && (q.member || q.following || q.media)) &&
       (!q.olderReply ||
         Object.entries(q).every(
           ([key, value]) => key === "olderReply" || value === undefined,

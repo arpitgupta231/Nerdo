@@ -146,6 +146,20 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
   const [tag, setTag] = useState<FeedTag>();
   const selected: FeedTag | undefined = link ? { attachment: link } : tag;
   const topic = query.community;
+  const scope = query.following
+    ? "following=yes"
+    : query.member
+      ? "member=" + query.member
+      : "";
+  const filter = topic
+    ? "community=" + topic
+    : query.media
+      ? "media=" + query.media
+      : "";
+  function filtered(base: string, value: string) {
+    const params = [base, value].filter(Boolean).join("&");
+    return params ? "/feed?" + params : "/feed";
+  }
   const taggedKind = selected?.item?.kind;
   const selectedTopic =
     taggedKind === "release-group"
@@ -426,12 +440,20 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
               >
                 {[
                   [
-                    "Latest",
+                    "All",
                     "/feed",
                     !query.member && !query.following && !replyCursor && !topic,
                   ],
-                  ["Following", "/feed?following=yes", !!query.following],
-                  ["My posts", member(data.me), query.member === data.me],
+                  [
+                    "Following",
+                    filtered("following=yes", query.media ? filter : ""),
+                    !!query.following,
+                  ],
+                  [
+                    "My posts",
+                    filtered("member=" + data.me, query.media ? filter : ""),
+                    query.member === data.me,
+                  ],
                 ].map(([name, url, active]) => (
                   <Link
                     key={String(name)}
@@ -454,11 +476,52 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   />
                 </Link>
               </nav>
+              <div className="flex items-center gap-3 border-b border-foreground/20 py-2">
+                <label htmlFor="feed-filter" className="text-sm font-bold">
+                  Filter feed
+                </label>
+                <select
+                  id="feed-filter"
+                  value={filter}
+                  className="min-h-11 min-w-0 flex-1 cursor-pointer rounded-full border border-foreground/40 bg-background px-3 text-sm font-bold sm:max-w-xs"
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    router.push(
+                      filtered(v.startsWith("community=") ? "" : scope, v),
+                      { scroll: false },
+                    );
+                  }}
+                >
+                  <option value="">All media</option>
+                  {["media", "community"].map((mode) => (
+                    <optgroup
+                      key={mode}
+                      label={mode === "media" ? "Tagged media" : "Communities"}
+                    >
+                      {Object.entries(topicNames).map(([key, label]) => (
+                        <option key={key} value={mode + "=" + key}>
+                          {label}
+                          {mode === "community" ? " community" : ""}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
               {topic && (
                 <div className="space-y-1 border-b border-foreground/20 py-4">
                   <h2 className="text-3xl">{topicNames[topic]}</h2>
                   <p className="text-sm text-muted-foreground">
-                    Posts from this community shared with all Feed members.
+                    {data.communityJoined === false ? (
+                      <Link
+                        className="inline-flex min-h-11 items-center font-bold underline"
+                        href="/communities"
+                      >
+                        Join this community to see its posts
+                      </Link>
+                    ) : (
+                      "Posts from this community shared with all Feed members."
+                    )}
                   </p>
                 </div>
               )}
@@ -505,24 +568,28 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   <PenLine size={17} aria-hidden className="shrink-0" />
                 </div>
               )}
-              {!data.posts.length && (
+              {data.communityJoined !== false && !data.posts.length && (
                 <p className="py-10 text-muted-foreground">
-                  {topic
-                    ? "No posts here yet. Tag " +
-                      {
-                        tv: "a TV show",
-                        movie: "a movie",
-                        album: "an album",
-                        artist: "an artist",
-                      }[topic] +
-                      " and choose Members to start the conversation."
-                    : query.following
-                      ? "No posts from people you follow yet."
-                      : query.member === data.me
-                        ? "You haven’t shared any posts yet."
-                        : query.member
-                          ? "No visible posts from this member yet."
-                          : "No posts to show here yet."}
+                  {query.media
+                    ? "No visible posts tagged with " +
+                      topicNames[query.media] +
+                      " yet."
+                    : topic
+                      ? "No posts here yet. Tag " +
+                        {
+                          tv: "a TV show",
+                          movie: "a movie",
+                          album: "an album",
+                          artist: "an artist",
+                        }[topic] +
+                        " and choose Members to start the conversation."
+                      : query.following
+                        ? "No posts from people you follow yet."
+                        : query.member === data.me
+                          ? "You haven’t shared any posts yet."
+                          : query.member
+                            ? "No visible posts from this member yet."
+                            : "No posts to show here yet."}
                 </p>
               )}
               {data.posts.map((p) => (
@@ -786,7 +853,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   onChange={(e) => setDraft(e.target.value)}
                 />
                 <FeedTagPicker
-                  initialCommunity={query.community}
+                  initialCommunity={query.community ?? query.media}
                   selected={selected}
                   disabled={busy && feedback?.panel === panel}
                   change={(next) => {

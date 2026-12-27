@@ -6,7 +6,7 @@ import {
   tagFor,
   tagSearchPath,
 } from "@/components/feed-tag-picker";
-import { command } from "@/modules/feed-contract";
+import { command, feedQuery } from "@/modules/feed-contract";
 import type { MusicItem } from "@/modules/music-contract";
 import type { Title } from "@/modules/culture-types";
 
@@ -107,4 +107,28 @@ it("retains attachments from Discover without a search result", () => {
   );
   expect(html).toContain("/catalog/music/album/" + id);
   expect(html).toContain("Remove tag");
+});
+
+it("keeps media filters on cursor pages and separates community timelines", () => {
+  for (const media of ["movie", "tv", "artist", "album"]) {
+    const q = {
+      media,
+      following: "yes",
+      last: id,
+      before: "2026-12-01T00:00:00Z",
+    };
+    expect(feedQuery.parse(q)).toEqual(q);
+    expect(feedQuery.safeParse({ media, community: media }).success).toBe(
+      false,
+    );
+  }
+  expect(feedQuery.safeParse({ media: "other" }).success).toBe(false);
+});
+it("starts with a collapsed tag dialog trigger", () => {
+  const html = renderToStaticMarkup(
+    createElement(FeedTagPicker, { disabled: false, change: vi.fn() }),
+  );
+  expect(html).toContain('aria-haspopup="dialog"');
+  expect(html).toContain('aria-expanded="false"');
+  expect(html).not.toContain('type="search"');
 });

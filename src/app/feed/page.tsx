@@ -16,12 +16,14 @@ export default async function Page({
   if (!parsed.success || ((kind || id) && !att.success)) notFound();
   const viewer = await getViewer();
   const params = new URLSearchParams(att.success ? att.data : {});
+  if (parsed.data.media) params.set("media", parsed.data.media);
+  if (parsed.data.following) params.set("following", "yes");
   if (parsed.data.community) params.set("community", parsed.data.community);
   const url = "/feed" + (params.size ? "?" + params : "");
   if (!viewer) redirect(via("/login", url));
   if (!viewer.profile) redirect(via("/onboarding", url));
   const data = await readFeed(viewer.id, parsed.data);
-  if (data.communityJoined === false) redirect("/communities");
+
   return (
     <MemberFeed
       data={data}
