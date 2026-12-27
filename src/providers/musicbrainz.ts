@@ -3,6 +3,7 @@ import { representative, mediaFor } from "./music-edition";
 import { z } from "zod";
 import {
   mbid,
+  wikidataId,
   type ArtistRelease,
   type MusicItem,
   type MusicKind,
@@ -30,7 +31,34 @@ const entity = z.object({
   "first-release-date": z.unknown().optional(),
   "artist-credit": z.unknown().optional(),
   "release-groups": z.unknown().optional(),
+  relations: z.unknown().optional(),
 });
+
+const wikidataRelationship = {
+  artist: "689870a4-a1e4-4912-b17f-7b2664215698",
+  "release-group": "b988d08c-5d86-4a57-9557-c83b399e3580",
+};
+
+function linkedItem(kind: MusicKind, relations: unknown) {
+  if (!Array.isArray(relations)) return;
+  const ids = new Set<string>();
+  for (const relation of relations) {
+    if (
+      relation?.["type-id"] !== wikidataRelationship[kind] ||
+      relation["target-type"] !== "url" ||
+      relation.direction !== "forward" ||
+      relation.ended !== false
+    )
+      continue;
+    const resource = relation.url?.resource;
+    const prefix = "https://www.wikidata.org/wiki/";
+    if (typeof resource !== "string" || !resource.startsWith(prefix)) return;
+    const id = wikidataId.safeParse(resource.slice(prefix.length));
+    if (!id.success) return;
+    ids.add(id.data);
+  }
+  if (ids.size === 1) return [...ids][0];
+}
 
 const releaseDate = z
   .string()
@@ -77,11 +105,13 @@ function optional(value: unknown) {
 function normalize(kind: MusicKind, data: unknown, detail = false): MusicItem {
   const raw = entity.parse(data);
   const artist = kind === "artist";
+  const linked = detail && linkedItem(kind, raw.relations);
   const credits = z
     .array(z.object({ name: text, joinphrase: z.string().max(100).optional() }))
     .max(100)
     .safeParse(raw["artist-credit"]).data;
   return {
+    ...(linked ? { wikidataId: linked } : {}),
     ...(artist && detail
       ? {
           area: area.safeParse(raw.area).data?.name ?? null,
@@ -340,7 +370,9 @@ export function createMusicBrainz(
       url.searchParams.set("fmt", "json");
       url.searchParams.set(
         "inc",
-        kind === "artist" ? "release-groups" : "artist-credits+releases",
+        kind === "artist"
+          ? "release-groups+url-rels"
+          : "artist-credits+releases+url-rels",
       );
       const [result] = await read(url, kind, id);
       return result;

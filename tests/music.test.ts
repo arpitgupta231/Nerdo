@@ -86,7 +86,7 @@ it("shares one budget and caches across route requests", async () => {
   expect(f.mock.calls[1][0].href).toBe(
     "https://musicbrainz.org/ws/2/release-group/" +
       id +
-      "?fmt=json&inc=artist-credits%2Breleases",
+      "?fmt=json&inc=artist-credits%2Breleases%2Burl-rels",
   );
 });
 it("expires and evicts successful searches", async () => {

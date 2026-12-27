@@ -2206,6 +2206,11 @@
       "MusicItem": {
         "type": "object",
         "properties": {
+          "wikidataId": {
+            "type": "string",
+            "pattern": "^Q[1-9][0-9]{0,14}$",
+            "description": "Details only. A unique active MusicBrainz Wikidata relationship for this artist or release group."
+          },
           "discography": {
             "description": "Artist detail only. A selection of linked release groups in descending first release date order, undated last. Null when unavailable.",
             "type": "array",

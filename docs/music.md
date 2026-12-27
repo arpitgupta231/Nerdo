@@ -20,9 +20,17 @@ The browser loads a lazy HTTPS [Cover Art Archive front thumbnail](https://music
 
 ## Selected discography
 
-Artist details request `inc=release-groups` in the same [MusicBrainz lookup](https://musicbrainz.org/doc/MusicBrainz_API#Lookups). The provider selects up to 25 linked groups by ID. This sample can omit recent or popular releases. Nerdo retains Albums, EPs and Singles by primary type, deduplicates by release-group MBID and sorts the sample by descending first release date, then MBID. Undated groups appear last. Searches do not include this field.
+Artist details include release groups in the same [MusicBrainz lookup](https://musicbrainz.org/doc/MusicBrainz_API#Lookups). The provider selects up to 25 linked groups by ID. This sample can omit recent or popular releases. Nerdo retains Albums, EPs and Singles by primary type, deduplicates by release-group MBID and sorts the sample by descending first release date, then MBID. Undated groups appear last. Searches do not include this field.
 
 `data.item.discography` contains only `id`, `title`, `type` and `firstReleaseDate` per entry. An empty list means no matching groups in the sample. Missing or unusable group data yields `null` and leaves the artist visible. Each category initially shows four entries. Expanding it makes no request. Only following a release link opens the existing album page. Source: [MusicBrainz core catalogue data](https://musicbrainz.org/doc/About/Data_License). No artwork, annotations or track data is requested for this view.
+
+## Linked descriptions
+
+The artist and release-group lookups include `url-rels`. Only a unique active [artist](https://musicbrainz.org/relationship/689870a4-a1e4-4912-b17f-7b2664215698) or [release-group](https://musicbrainz.org/relationship/b988d08c-5d86-4a57-9557-c83b399e3580) Wikidata relationship with a canonical item URL supplies the optional `data.item.wikidataId`. Search rows never include it.
+
+After the main content renders, the browser makes one optional anonymous [Wikidata query](https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service) for the English description. The item must link back to the canonical MBID via [P434](https://www.wikidata.org/wiki/Property:P434) for artists or [P436](https://www.wikidata.org/wiki/Property:P436) for release groups. The query excludes [disambiguation pages](https://www.wikidata.org/wiki/Q4167410). No name matching, Wikipedia extracts or images are involved.
+
+The request sends public catalogue identifiers directly to Wikimedia without cookies or a referrer. As with other browser requests, the provider sees the network address. Missing, ambiguous or failed results and requests exceeding five seconds leave the original page intact. The description links to its source item and credits [Wikidata under CC0](https://www.wikidata.org/wiki/Wikidata:Licensing).
 
 ## Album search relevance
 

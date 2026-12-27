@@ -3,6 +3,7 @@ import { z } from "zod";
 export const musicKind = z.enum(["artist", "release-group"]);
 export type MusicKind = z.infer<typeof musicKind>;
 export const mbid = z.uuid().transform((value) => value.toLowerCase());
+export const wikidataId = z.string().regex(/^Q[1-9][0-9]{0,14}$/);
 export type ArtistRelease = {
   id: string;
   title: string;
@@ -10,6 +11,7 @@ export type ArtistRelease = {
   firstReleaseDate: string | null;
 };
 export type MusicItem = {
+  wikidataId?: string;
   discography?: ArtistRelease[] | null;
   area?: string | null;
   beginArea?: string | null;

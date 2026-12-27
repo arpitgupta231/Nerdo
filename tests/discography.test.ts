@@ -26,7 +26,7 @@ async function lookup(groups: unknown) {
   expect(String(request.mock.calls[0][0])).toBe(
     "https://musicbrainz.org/ws/2/artist/" +
       id(1) +
-      "?fmt=json&inc=release-groups",
+      "?fmt=json&inc=release-groups%2Burl-rels",
   );
   expect(artist.name).toBe("The Example");
   return artist.discography;
