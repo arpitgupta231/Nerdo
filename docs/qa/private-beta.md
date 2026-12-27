@@ -2,9 +2,22 @@
 
 **NO-GO for invitations · 27 Dec 2026.** Draft for Arpit's review. No deployment or publication authorized.
 
-**Verified.** Both [Foundation jobs](../../.github/workflows/ci.yml) passed at `79cd60c`. Staging had the [three baseline migrations](release.md). After the email limit cleared, confirmation and login succeeded for one account. Profile creation was user-reported. At `3508deb`, local checks and build passed on Node 24.22.3 with 173 tests passed and two live tests skipped.
+**Decision for Arpit.** Choose a Phases 1–2 preview with synthetic data, explicitly approve a separate Phase 3 staging evaluation, or postpone. The baseline below requires removing unsupported entry points and closing the corresponding routes before sharing. Production, Phase 4 and messaging stay out of scope.
 
-**Decision requested.** Restrict the preview to Phases 1–2 with synthetic data, or postpone. Staging lacks both Expression migrations. Exclude unsupported routes and every entry point before sharing. Keep public production, Phase 4 and messaging out of scope.
+## Evidence · 27 Dec 2026
+
+- **Local main** was `3e10349`, eight commits ahead of local `origin/main` at `79cd60c` when checked. In isolation on Node 24.22.1, formatting, lint, typecheck and production build passed. Vitest passed 182 tests and skipped two opt-in live music tests. All 38 synthetic attribution checks passed across 19 views at 360 and 1440 px. Both [Foundation jobs](../../.github/workflows/ci.yml) passed for `79cd60c` only in the recorded [baseline evidence](release.md).
+- **Staging** served `79cd60c` on localhost port 4317 with the three baseline migrations. One test account confirmed email, signed in, created a profile and collection, and reloaded the synthetic Wizard of Oz record. Watchlist status, a 4-star rating, diary entry and collection membership persisted. Taste showed three genres and a director. Independent signup, two-user privacy and sign-out/sign-in persistence remain unverified.
+- **Discovery** returned HTTP 200 and 20 valid results each for movie trending, TV trending, movie search and TV search on staging. The separate live MusicBrainz check on `3e10349` stopped at HTTP 503 on the first artist search. A check after cooldown is pending. Fixtures establish presentation only.
+- **Feed** had six focused offline passes at `3e10349`. [Route tests](../../tests/feed.test.ts) checked album and artist attachment resolution before writing. [Page tests](../../tests/feed-page.test.ts) checked opt-in, private defaults and internal links, attachment retention through login, and active navigation. The filter omitted 20 other cases. Mocked writes and rendered markup leave database policies and hosted feed behavior unverified.
+
+## Staging and candidate preflight · pending approval
+
+1. Freeze a clean candidate based on `3e10349`. Exclude local edits, draft migrations and untracked tests. Complete both CI jobs on the frozen SHA before staging changes. For Phases 1–2 retain the three staging migrations and skip steps 2–4. Test the feed exclusions in the navigation table.
+2. For Phase 3, obtain explicit approval to extend the [local-only Expression scope](../expression.md#migration-preview) to Nerdo Staging alone. Confirm project `aztgvuccxqimixttuiwn`, a recovery point and exactly `20261221161030`, `20261221183000`, `20261222190000` in migration history. Stop on drift. Review the pending list from the clean candidate and require exactly the two files below.
+3. Apply [20261224030000_expression.sql](../../supabase/migrations/20261224030000_expression.sql) first. It adds the profile ID/username constraint and eight RLS tables for opt-in participation. Then apply [20261224040000_expression_review.sql](../../supabase/migrations/20261224040000_expression_review.sql) for report references, active-member moderation and visible reply ordering. Stop on any failure. Keep the feed closed until both are recorded, RLS is verified on all eight tables and Expression remains outside the Data API. No moderator assignment is included.
+4. On an approved private staging build, check the signed-in pre-join state, opt-in, an Only me post and its visibility after reload. With two consenting test accounts, verify a Members post, reply and heart. Record results before requesting feed inclusion and reviewing the navigation and privacy plan. Schema approval alone does not authorize invitations.
+5. Obtain separate approval for Preview configuration, deployment and access. Record the protected deployment ID and exact SHA. Repeat the account checks on that candidate before inviting anyone.
 
 ## Visible navigation · proposed baseline
 
@@ -19,8 +32,7 @@
 
 ## Pending gates · all must pass
 
-- [ ] After approval, base `release/private-beta` on clean `3508deb`. Review scope exclusions, omit local edits and drafts, record final SHA and deployment ID. Freeze that SHA.
-- [ ] Require green application and disposable database CI on that SHA. Run [README checks](../../README.md#checks) after `npm ci` on supported Node 22.x ≥22.19.0. Record versions and skips. Smoke-test `npm start` against the approved baseline separately.
+- [ ] Require green application and disposable database CI on the frozen SHA. Run [README checks](../../README.md#checks) after `npm ci` on supported Node 22.x ≥22.19.0. Confirm `npx supabase test db` includes [Expression policies](../../supabase/tests/database/expression.test.sql) and run `npm run db:check` on the disposable stack only. Record versions and skips. Smoke-test `npm start` against the approved baseline separately.
 - [ ] Verify Preview-only `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `TMDB_ACCESS_TOKEN` and `APP_ORIGIN`. Check TLS, least privilege, stable HTTPS origin, exact login redirect and email delivery to intended testers.
 - [ ] Require Vercel Authentication and named access. Check plan capacity. Verify signed-out and uninvited browsers cannot open pages or APIs on branch, deployment or alias URLs. No public links or protection bypasses.
 - [ ] Complete the smoke test and review below. Keep a known-good protected deployment. Rehearse restoring it with the same baseline and recheck protection, login and saved data. On failure revoke access first. Never reverse shared migrations.
