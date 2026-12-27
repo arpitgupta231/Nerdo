@@ -360,7 +360,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="text-[2.75rem] outline-none max-[375px]:text-4xl sm:text-6xl"
+          className="text-[2.75rem] max-[375px]:text-4xl sm:text-6xl"
         >
           Feed<span className="text-primary">.</span>
         </h1>
@@ -422,7 +422,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
             <section className="min-w-0">
               <nav
                 aria-label="Feed filters"
-                className="flex flex-wrap items-center gap-x-3 border-b border-foreground/25 sm:gap-x-7"
+                className="flex flex-wrap items-center gap-x-3 border-b border-foreground/25 max-[380px]:grid max-[380px]:grid-cols-2 max-[380px]:gap-x-2 max-[380px]:[&_a]:justify-center sm:gap-x-7"
               >
                 {[
                   [
@@ -443,7 +443,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   </Link>
                 ))}
                 <Link
-                  className="ml-auto inline-flex min-h-11 items-center gap-1 text-sm font-bold hover:underline sm:text-base"
+                  className="inline-flex min-h-11 items-center gap-1 text-sm font-bold hover:underline min-[380px]:ml-auto sm:text-base"
                   href="/communities"
                 >
                   Communities{" "}
@@ -666,7 +666,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                           >
                             <div className="min-w-0 flex-1">
                               <Link
-                                className="text-sm font-bold hover:underline"
+                                className="inline-flex min-h-11 items-center text-sm font-bold hover:underline"
                                 href={member(c.author)}
                               >
                                 @{c.handle}
@@ -742,6 +742,10 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
           title={panel.title}
           description={destructiveCopy}
           close={() => {
+            if (panel.title === "New post" && !draft.trim() && !selected) {
+              setAudience("private");
+              setDraft("");
+            }
             setPanel(null);
             setFeedback(null);
           }}

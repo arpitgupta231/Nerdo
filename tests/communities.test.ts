@@ -49,6 +49,7 @@ it("links only joined topics, labels each action and explains visibility before 
   }
   expect(html).toContain("share with <strong>Members</strong>");
   expect(html).toContain("Leaving removes your posts from the topic.");
+  expect(html).toContain("If you rejoin, only your new posts");
 });
 
 it("keeps matching off and leaves every genre unselected, even with Taste suggestions", () => {
@@ -61,6 +62,7 @@ it("keeps matching off and leaves every genre unselected, even with Taste sugges
   expect(html).toMatch(/<button [^>]*disabled=""[^>]*>Turn on matching/);
   expect(html).not.toContain("No matches yet");
   expect(html).toContain("Your library and ratings stay private.");
+  expect(html).toContain("changing theirs");
 });
 
 it("gives opted-in members controls to edit or turn matching off even without results", () => {

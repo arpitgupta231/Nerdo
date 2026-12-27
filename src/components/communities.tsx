@@ -128,8 +128,8 @@ export function Communities({ data, suggestions }: Props) {
             <p className="mt-3 text-sm leading-relaxed">
               Join to read tagged posts from other participants. New posts you
               tag and share with <strong>Members</strong> appear in that topic
-              too. Leaving removes your posts from the topic. Your feed audience
-              stays the same.
+              too. Leaving removes your posts from the topic. They stay in Feed.
+              If you rejoin, only your new posts appear here.
             </p>
             <ul className="mt-4 divide-y divide-foreground/20">
               {communities.map((community) => {
@@ -192,7 +192,8 @@ export function Communities({ data, suggestions }: Props) {
             </h2>
             <p className="mt-3 text-sm leading-relaxed">
               People who turn on matching can see your handle and only the
-              genres you both pick. Your library and ratings stay private.
+              genres you both pick. They could learn more of your picks by
+              changing theirs. Your library and ratings stay private.
             </p>
             {editing ? (
               <fieldset className="mt-5 min-w-0">
