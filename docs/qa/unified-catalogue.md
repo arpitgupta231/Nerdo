@@ -44,13 +44,20 @@ Keep failures and ambiguous matches out of retained results. Leave member data, 
 3. Review Apple metadata permissions, territory and [promotional conditions](https://performance-partners.apple.com/search-api), [TMDB licensing and credits](https://developer.themoviedb.org/docs/faq), [Wikimedia request limits](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual#Query_limits) and disclosure of direct browser requests. Apple artwork stays excluded until the actual purchase context and approved badge are verified. Any new portrait needs exact subject and file-level rights evidence.
 4. Validate real identity coverage, anime false positives and omissions, and signed-in behavior separately. Obtain Arpit’s explicit approval before choosing a provider for main, merging, pushing, changing hosted data or deploying. Local rollback is to keep using the base branch. No data conversion needs reversing.
 
-## Cover extension verification pending
+## Cover extension verification on 28 December 2026
 
-The evidence below predates the cover changes based on `54f400e`. The new fixtures use synthetic identifiers, mock URLs and a test-only permission record. The application contains no approved image records.
+Application commit `d208fba89fda63fa65d58647fe2ce2f5d0e07782` passed formatting, lint, strict type checking and the Next.js production build on Windows with Node 22.24.0 and npm 11.4.2. All 76 focused cases passed across the album cover, catalogue Wikidata, music page, iTunes, historical Wikidata and MusicBrainz suites. The full run included those cases and passed 238 tests across 34 files. Two opt-in MusicBrainz live cases were skipped.
 
-- Exercise `tests/catalog-wikidata.test.ts`, `tests/album-cover.test.ts` and `tests/music-pages.test.ts` with the iTunes and historical Wikidata suites. Check absent English text, multiple items, conflicting Apple IDs, conflicting MBIDs, edition preference, group-only labeling, file-specific credit and failed permission checks.
-- Run the README checks on supported Node. In a loopback browser fixture block external requests. Verify one metadata lookup per album detail, no CAA request without permission, independent description and tracklist rendering, and unchanged artist and historical navigation.
-- Use synthetic images only for successful display and simulated image errors. Check the credit and terms link by keyboard, group disclaimer, placeholder after image failure, layout at narrow widths and switching editions during delayed enrichment. Keep real artwork disabled pending review.
+The unmodified production server returned 200 for historical and iTunes album shells, 404 for their swapped ID formats and 400 for both mixed-ID API requests. Historical navigation and cover source order were also checked in fixtures. No historical image was requested.
+
+The browser used a temporary loopback proxy with external connections and images blocked. It supplied synthetic API and Wikidata responses, substituted local artwork URLs and injected synthetic permissions into the served JavaScript in memory. The checked-in permission list remained empty. These checks exercise presentation and validation without establishing live query compatibility, real-world identity coverage or rights clearance.
+
+- The same collection showed the placeholder with an empty list and the pinned release thumbnail with a matching fixture permission. The group-only edition displayed its distinct artwork and the edition disclaimer. Both showed source, credit and image terms. Tab reached the terms link with visible focus.
+- A simulated image 404 returned to the placeholder after one request. Missing permission and conflicting group IDs produced no image request. Descriptions and tracks stayed visible. Each album detail used one mock P2281 query. The artist query requested neither MusicBrainz cover property.
+- Switching from a delayed edition through the artist to another same-name edition aborted the old lookup. Only the new edition’s cover and description appeared. Store IDs and search context stayed distinct.
+- Album views fit at 320, 390, 1280 and 1440 CSS pixels across the tested states. Two later resize attempts failed to repaint the preview, so the delayed switch and artist navigation ran at 1440 pixels. No narrow-screen switch is claimed.
+
+No live provider, authenticated member, hosted or database policy checks were run. The worktree had no configured database or Docker command. Before enabling real covers, independently confirm the exact release or representative group linkage and per-file rights described in the [cover policy](../music.md#optional-cover-art-archive-discovery).
 
 ## Local evidence on 27 December 2026
 
