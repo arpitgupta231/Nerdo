@@ -1,16 +1,35 @@
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { ArtistRelease } from "@/modules/music-contract";
 import { OpeningDetails } from "./catalog-loading";
 
-function ReleaseList({ items }: { items: ArtistRelease[] }) {
+type Context = { artist?: string; search?: string; release?: string };
+function ReleaseList({
+  items,
+  artist,
+  search,
+  release,
+}: { items: ArtistRelease[] } & Context) {
+  const target = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const link = target.current;
+    if (!link || document.activeElement !== document.body) return;
+    const details = link.closest("details");
+    if (details) details.open = true;
+    link.focus();
+  }, [release]);
+  const suffix = artist
+    ? "?" + new URLSearchParams({ artist, ...(search ? { q: search } : {}) })
+    : "";
   return (
     <ul>
       {items.map(({ id, title, firstReleaseDate }) => (
         <li key={id} className="border-b border-foreground/15">
           <Link
             prefetch={false}
-            href={"/catalog/music/album/" + id}
+            href={"/catalog/music/album/" + id + suffix}
+            ref={id === release ? target : undefined}
             className="group relative flex min-h-12 items-center gap-3 py-2 hover:bg-foreground/5"
           >
             <span className="w-12 shrink-0 text-sm font-semibold text-muted-foreground tabular-nums">
@@ -42,9 +61,10 @@ const preview = 4;
 
 export function Discography({
   releases,
+  ...context
 }: {
   releases: ArtistRelease[] | null;
-}) {
+} & Context) {
   return (
     <section aria-labelledby="discography" className="border-t-2 pt-5">
       <h2 id="discography" className="text-3xl">
@@ -73,14 +93,14 @@ export function Discography({
                   />
                   {label}
                 </h3>
-                <ReleaseList items={items.slice(0, preview)} />
+                <ReleaseList items={items.slice(0, preview)} {...context} />
                 {items.length > preview && (
                   <details>
                     <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold underline-offset-4 hover:underline">
                       More {type === "EP" ? label : label.toLowerCase()} (
                       {items.length - preview})
                     </summary>
-                    <ReleaseList items={items.slice(preview)} />
+                    <ReleaseList items={items.slice(preview)} {...context} />
                   </details>
                 )}
               </section>

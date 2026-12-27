@@ -57,7 +57,13 @@ function duration(ms: number) {
   const seconds = Math.round(ms / 1000);
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
-export function MusicDetailPage({ kind, id }: { kind: MusicKind; id: string }) {
+type ArtistContext = { search?: string; release?: string };
+export function MusicDetailPage({
+  kind,
+  id,
+  search,
+  release,
+}: { kind: MusicKind; id: string } & ArtistContext) {
   const label = kind === "artist" ? "Artist" : "Album";
   return (
     <Remote<{ item: MusicItem }>
@@ -73,6 +79,8 @@ export function MusicDetailPage({ kind, id }: { kind: MusicKind; id: string }) {
       {({ item }, retry) => (
         <MusicDetails
           item={item}
+          search={search}
+          release={release}
           retry={retry}
           action={
             <Link
@@ -94,7 +102,12 @@ export function MusicDetailPage({ kind, id }: { kind: MusicKind; id: string }) {
   );
 }
 
-function Artist({ item, action }: { item: MusicItem; action?: ReactNode }) {
+function Artist({
+  item,
+  action,
+  search,
+  release,
+}: { item: MusicItem; action?: ReactNode } & ArtistContext) {
   const country = item.country
     ? new Intl.DisplayNames(["en"], { type: "region" }).of(item.country)
     : null;
@@ -129,7 +142,12 @@ function Artist({ item, action }: { item: MusicItem; action?: ReactNode }) {
         <p>No additional artist information is available yet.</p>
       )}
       <p className="text-sm text-muted-foreground">Artist data · MusicBrainz</p>
-      <Discography releases={item.discography ?? null} />
+      <Discography
+        releases={item.discography ?? null}
+        artist={item.id}
+        search={search}
+        release={release}
+      />
     </section>
   );
 }
@@ -138,13 +156,18 @@ export function MusicDetails({
   item,
   retry,
   action,
+  search,
+  release,
 }: {
   item: MusicItem;
   retry: () => void;
   action?: ReactNode;
-}) {
+} & ArtistContext) {
   const edition = item.edition;
-  if (item.kind === "artist") return <Artist item={item} action={action} />;
+  if (item.kind === "artist")
+    return (
+      <Artist item={item} action={action} search={search} release={release} />
+    );
   return (
     <section aria-label={item.name + " details"} className="wrap-anywhere">
       <header className="flex items-start gap-3 sm:gap-5">

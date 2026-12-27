@@ -44,7 +44,11 @@ function Rating({
       <legend className="sr-only">My rating in half stars</legend>
       <div
         className="grid w-60 max-w-full grid-cols-10"
-        onKeyDown={() => setHover(null)}
+        onKeyDown={(event) => {
+          setHover(null);
+          if (pending && (event.key.startsWith("Arrow") || event.key === " "))
+            event.preventDefault();
+        }}
         onPointerLeave={() => setHover(null)}
       >
         {Array.from({ length: 10 }, (_, i) => {
@@ -54,7 +58,7 @@ function Rating({
               key={score}
               className="relative flex h-11 cursor-pointer items-center overflow-hidden rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-blue-700"
               onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") setHover(score);
+                if (!pending && e.pointerType === "mouse") setHover(score);
               }}
             >
               <input
@@ -63,6 +67,9 @@ function Rating({
                 className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                 checked={value === score}
                 aria-disabled={pending}
+                onMouseDown={(event) => {
+                  if (pending) event.preventDefault();
+                }}
                 aria-label={score + " out of 5 stars"}
                 value={score}
                 onChange={() => {

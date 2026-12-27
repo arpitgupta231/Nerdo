@@ -49,6 +49,7 @@ export function Remote<T>({
   return (
     <Load
       key={path + ":" + retry}
+      retried={retry > 0}
       path={path}
       missing={missing}
       loading={loading}
@@ -60,12 +61,14 @@ export function Remote<T>({
 }
 
 function Load<T>({
+  retried,
   path,
   missing,
   loading,
   refresh,
   children,
 }: {
+  retried: boolean;
   path: string;
   missing?: ReactNode;
   loading?: ReactNode;
@@ -120,7 +123,15 @@ function Load<T>({
       <p role="alert" className="max-w-prose wrap-anywhere font-semibold">
         {message(error)}
       </p>
-      <Button variant="outline" size="sm" onClick={refresh}>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={refresh}
+        ref={(button) => {
+          if (button && retried && document.activeElement === document.body)
+            button.focus();
+        }}
+      >
         <RefreshCw aria-hidden />
         Try again
       </Button>

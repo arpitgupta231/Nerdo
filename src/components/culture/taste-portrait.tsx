@@ -22,6 +22,12 @@ function actions(title: Example) {
 }
 
 function TitleEvidence({ title }: { title: Example }) {
+  const context = [
+    title.kind === "tv" ? "TV" : title.kind === "movie" ? "Movie" : null,
+    title.date?.match(/^\d{4}/)?.[0],
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
     <>
       <Link
@@ -29,6 +35,7 @@ function TitleEvidence({ title }: { title: Example }) {
         href={"/catalog/" + title.id}
       >
         {title.name}
+        {context && " (" + context + ")"}
       </Link>
       <span className="text-muted-foreground"> — {actions(title)}</span>
     </>

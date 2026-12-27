@@ -21,6 +21,21 @@ const row = {
   rating: 4.5,
 };
 
+it("distinguishes same-name titles when linking to Taste evidence", () => {
+  const html = render([
+    {
+      ...row,
+      title: { id: "a", name: "Echo", kind: "movie", date: "1999-01-01" },
+    },
+    {
+      ...row,
+      title: { id: "b", name: "Echo", kind: "tv", date: "2020-05-04" },
+    },
+  ]);
+  expect(html).toContain("Echo (Movie, 1999)");
+  expect(html).toContain("Echo (TV, 2020)");
+});
+
 it("offers a starting point without pretending an empty library has a taste profile", () => {
   const html = render([]);
   expect(html).toContain("Find a title");

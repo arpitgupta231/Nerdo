@@ -55,7 +55,7 @@ export function Catalogue(props: Query) {
                 ? "Enter at least two characters or clear the search."
                 : undefined
             }
-            key={q}
+            key={kind + ":" + q}
             defaultValue={q}
             placeholder={prompt}
             className="min-w-0 rounded-full border border-foreground/60"

@@ -6,7 +6,11 @@ import { MusicDetailPage } from "@/components/culture/music-details";
 
 type Props = {
   params: Promise<{ kind: string; id: string }>;
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{
+    q?: string | string[];
+    artist?: string | string[];
+    release?: string | string[];
+  }>;
 };
 
 export async function generateMetadata({ params }: Props) {
@@ -19,7 +23,8 @@ export default async function Page({ params, searchParams }: Props) {
   const key = mbid.safeParse(id);
   if (!key.success || (segment !== "album" && segment !== "artist")) notFound();
   const kind = segment === "artist" ? "artist" : "release-group";
-  const { q } = await searchParams;
+  const { q, artist, release } = await searchParams;
+  const origin = segment === "album" ? mbid.safeParse(artist).data : undefined;
   const query = new URLSearchParams({ kind });
   if (
     typeof q === "string" &&
@@ -28,17 +33,32 @@ export default async function Page({ params, searchParams }: Props) {
     !/\p{Cc}/u.test(q)
   )
     query.set("q", q.trim());
+  const search = query.get("q") ?? undefined;
+  const back = origin
+    ? "/catalog/music/artist/" +
+      origin +
+      "?" +
+      new URLSearchParams({
+        release: key.data,
+        ...(search ? { q: search } : {}),
+      })
+    : "/catalog?" + query;
   return (
     <article className="mx-auto -mt-5 mb-auto w-full max-w-4xl space-y-3 sm:-mt-8">
       <Link
         prefetch={false}
-        href={"/catalog?" + query}
+        href={back}
         className="inline-flex min-h-11 items-center gap-2 font-bold underline-offset-4 hover:underline"
       >
         <ArrowLeft aria-hidden size={18} />
-        Back to Discover
+        {origin ? "Back to artist" : "Back to Discover"}
       </Link>
-      <MusicDetailPage kind={kind} id={key.data} />
+      <MusicDetailPage
+        kind={kind}
+        id={key.data}
+        search={search}
+        release={mbid.safeParse(release).data}
+      />
     </article>
   );
 }

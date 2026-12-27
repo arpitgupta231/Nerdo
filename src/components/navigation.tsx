@@ -11,7 +11,7 @@ import { via } from "@/lib/return-route";
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
-type State = "guest" | "member" | "onboarding" | "unknown";
+type State = "guest" | "member" | "onboarding" | "unknown" | "unavailable";
 const Session = createContext<State>("unknown");
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>("unknown");
@@ -27,14 +27,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         result.status === 401
           ? "guest"
           : !result.ok
-            ? "unknown"
+            ? "unavailable"
             : (await result.json()).data.profile
               ? "member"
               : "onboarding";
       if (!controller.signal.aborted) setState(next);
     }
     load().catch(() => {
-      if (!controller.signal.aborted) setState("unknown");
+      if (!controller.signal.aborted) setState("unavailable");
     });
     return () => controller.abort();
   }, [path]);
@@ -50,12 +50,19 @@ export function Navigation() {
 function Links() {
   const state = useContext(Session);
   const current = usePathname();
-  const query = useSearchParams().toString();
+  const params = useSearchParams();
+  const query = params.toString();
   return (
     <HeaderLinks
       state={state}
       current={current}
-      target={query ? current + "?" + query : current}
+      target={
+        current === "/signup" || current === "/login"
+          ? (params.get("returnTo") ?? undefined)
+          : query
+            ? current + "?" + query
+            : current
+      }
     />
   );
 }
@@ -89,7 +96,8 @@ function HeaderLinks({
     );
   }
   function account(visibility: string) {
-    if (state === "guest") return link("/login", "Log in", visibility);
+    if (state === "guest" || state === "unavailable")
+      return link("/login", "Log in", visibility);
     if (state === "onboarding")
       return link("/onboarding", "Set up profile", visibility);
     return link(
@@ -122,6 +130,7 @@ export function HomeActions({ closing = false }: { closing?: boolean }) {
     member: ["/library", "My library"],
     onboarding: ["/onboarding", "Finish your profile"],
     unknown: ["/profile", "Account"],
+    unavailable: ["/signup", "Join Nerdo"],
   }[state];
   return (
     <>
@@ -136,7 +145,7 @@ export function HomeActions({ closing = false }: { closing?: boolean }) {
       >
         {label}
       </Link>
-      {closing && state === "guest" && (
+      {closing && (state === "guest" || state === "unavailable") && (
         <Link
           href="/login"
           className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 hover:decoration-2"

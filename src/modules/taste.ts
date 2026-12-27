@@ -1,7 +1,12 @@
 import type { CreditRef } from "./culture-types";
 
 export type Signal = {
-  title?: { id: string; name: string };
+  title?: {
+    id: string;
+    name: string;
+    kind?: "movie" | "tv";
+    date?: string | null;
+  };
   genreRefs?: CreditRef[];
   directorRefs?: CreditRef[];
   rating: number | null;
@@ -14,10 +19,8 @@ export type Signal = {
 type Axis = "genres" | "directors";
 const axes = ["genres", "directors"] as const;
 type Label = { name: string; id?: string };
-type Example = { id: string; name: string } & Pick<
-  Signal,
-  "rating" | "favourite" | "plays"
->;
+type Example = NonNullable<Signal["title"]> &
+  Pick<Signal, "rating" | "favourite" | "plays">;
 type Bucket = Label & {
   units: number;
   supportingTitles: number;

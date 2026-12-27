@@ -13,6 +13,25 @@ const row = (n: number, type = "Album", date = "2024") => ({
   "first-release-date": date,
 });
 
+it("keeps the originating artist and encoded search on discography links", () => {
+  const html = renderToStaticMarkup(
+    createElement(Discography, {
+      artist: id(1),
+      search: "Salt & Sea",
+      releases: [
+        { id: id(2), title: "Low Tide", type: "Album", firstReleaseDate: null },
+      ],
+    }),
+  );
+  expect(html).toContain(
+    "/catalog/music/album/" +
+      id(2) +
+      "?artist=" +
+      id(1) +
+      "&amp;q=Salt+%26+Sea",
+  );
+});
+
 async function lookup(groups: unknown) {
   const request = vi.fn<typeof fetch>().mockResolvedValue(
     Response.json({
