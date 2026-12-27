@@ -33,5 +33,6 @@ export const config = {
     "/taste",
     "/spotify",
     "/feed",
+    "/communities",
   ],
 };

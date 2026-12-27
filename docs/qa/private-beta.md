@@ -1,34 +1,35 @@
 # Private web beta · decision runbook
 
-**NO-GO for invitations · 27 Dec 2026.** Draft for Arpit's review. No deployment or publication authorized.
+**NO-GO for invitations · 28 Dec 2026.** Phase 4 is required before release. Staging remains on the Phase 3 candidate. No deployment or publication is authorized.
 
-**Decision for Arpit.** Choose a Phases 1–2 preview with synthetic data, explicitly approve a separate Phase 3 staging evaluation, or postpone. The baseline below requires removing unsupported entry points and closing the corresponding routes before sharing. Production, Phase 4 and messaging stay out of scope.
+## Evidence
 
-## Evidence · 27 Dec 2026
+- **Phase 3 candidate.** Both [Foundation jobs](https://github.com/arpitgupta231/Nerdo/actions/runs/52121424253) passed at `2f9066d`. Staging recovery was rehearsed locally before the two Expression migrations. All eight Expression tables had RLS and the schema was excluded from the Data API. The staging build passed 182 tests with two live music skips.
+- **Signed in, user reported.** Two staging accounts opted in. B could not see A’s Only me post but could see A’s Members post. A saw B’s reply and heart. The user confirmed two-way Library isolation, refresh persistence and persistence after signing back in. These results were not independently witnessed.
+- **Signed out, independently reported.** A separate reviewer reported 23/23 catalogue, account and social checks passing. This covers guest behavior only.
+- **Phase 4, local fixtures only.** Synthetic members joined Movies, selected overlapping genres, saw a Members post and excluded a private post. A member left Movies and withdrew from matching. Search fixtures checked four media types. The [new policy test](../../supabase/tests/database/discovery.test.sql) ran on PGlite with simulated Supabase roles. No hosted Phase 4 verification yet.
 
-- **Local main** was `3e10349`, eight commits ahead of local `origin/main` at `79cd60c` when checked. In isolation on Node 24.22.1, formatting, lint, typecheck and production build passed. Vitest passed 182 tests and skipped two opt-in live music tests. All 38 synthetic attribution checks passed across 19 views at 360 and 1440 px. Both [Foundation jobs](../../.github/workflows/ci.yml) passed for `79cd60c` only in the recorded [baseline evidence](release.md).
-- **Staging** served `79cd60c` on localhost port 4317 with the three baseline migrations. One test account confirmed email, signed in, created a profile and collection, and reloaded the synthetic Wizard of Oz record. Watchlist status, a 4-star rating, diary entry and collection membership persisted. Taste showed three genres and a director. Independent signup, two-user privacy and sign-out/sign-in persistence remain unverified.
-- **Discovery** returned HTTP 200 and 20 valid results each for movie trending, TV trending, movie search and TV search on staging. The separate live MusicBrainz check on `3e10349` stopped at HTTP 503 on the first artist search. A check after cooldown is pending. Fixtures establish presentation only.
-- **Feed** had six focused offline passes at `3e10349`. [Route tests](../../tests/feed.test.ts) checked album and artist attachment resolution before writing. [Page tests](../../tests/feed-page.test.ts) checked opt-in, private defaults and internal links, attachment retention through login, and active navigation. The filter omitted 20 other cases. Mocked writes and rendered markup leave database policies and hosted feed behavior unverified.
+Earlier catalogue evidence at `3e10349` included 38 synthetic attribution checks and a live MusicBrainz artist search that stopped at HTTP 503. The local UI fixtures do not establish live availability.
 
-## Staging and candidate preflight · pending approval
+## Staging and candidate preflight
 
-1. Freeze a clean candidate based on `3e10349`. Exclude local edits, draft migrations and untracked tests. Complete both CI jobs on the frozen SHA before staging changes. For Phases 1–2 retain the three staging migrations and skip steps 2–4. Test the feed exclusions in the navigation table.
-2. For Phase 3, obtain explicit approval to extend the [local-only Expression scope](../expression.md#migration-preview) to Nerdo Staging alone. Confirm project `aztgvuccxqimixttuiwn`, a recovery point and exactly `20261221161030`, `20261221183000`, `20261222190000` in migration history. Stop on drift. Review the pending list from the clean candidate and require exactly the two files below.
-3. Apply [20261224030000_expression.sql](../../supabase/migrations/20261224030000_expression.sql) first. It adds the profile ID/username constraint and eight RLS tables for opt-in participation. Then apply [20261224040000_expression_review.sql](../../supabase/migrations/20261224040000_expression_review.sql) for report references, active-member moderation and visible reply ordering. Stop on any failure. Keep the feed closed until both are recorded, RLS is verified on all eight tables and Expression remains outside the Data API. No moderator assignment is included.
-4. On an approved private staging build, check the signed-in pre-join state, opt-in, an Only me post and its visibility after reload. With two consenting test accounts, verify a Members post, reply and heart. Record results before requesting feed inclusion and reviewing the navigation and privacy plan. Schema approval alone does not authorize invitations.
-5. Obtain separate approval for Preview configuration, deployment and access. Record the protected deployment ID and exact SHA. Repeat the account checks on that candidate before inviting anyone.
+1. Freeze the exact Phase 4 SHA, excluding local drafts. Require both CI jobs and a fresh verified recovery point. Obtain separate staging approval and check the pending migration list before any changes.
+2. Recheck the Phase 3 flows below. Have both members join one topic. Check that private, unrelated and pre-join posts stay out. Verify tagged Members posts, replies, hearts, leaving and rejoining. Confirm reports and blocks still work.
+3. Test matching off by default, no overlap, ties, different overlap counts, editing and opting out. Verify only shared choices appear. Ask each tester whether the ordering felt relevant. Record consent, abuse-prevention and relevance findings before inviting anyone.
+4. Obtain separate approval for Preview configuration, deployment and access. Record the protected deployment ID and SHA. Repeat the checks on that candidate.
 
 ## Visible navigation · proposed baseline
 
-| Entry                                         | Routes                                                                                      | Required behavior                                                          |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Wordmark, Home, footer                        | `/`                                                                                         | Guest, onboarding and member actions reach the correct destination.        |
-| Join, Log in, Account                         | `/signup`, `/login`, `/onboarding`, `/profile`, `/profile/edit`                             | Confirm, resume, save, cancel and log out. Email only.                     |
-| Discover, Movies, TV                          | `/catalog`, `/catalog/[id]`                                                                 | Search, open a title, save and return to results.                          |
-| Artists, Albums, homepage album link          | `/catalog?kind=artist`, `/catalog?kind=release-group`, `/catalog/music/{artist,album}/[id]` | Include only after provider clearance. Otherwise exclude links and routes. |
-| Library, diary shortcut, Taste                | `/library`, `/library?view=diary`, `/taste`                                                 | Check all Library tabs, collection detail and Taste evidence.              |
-| Feed, My posts, Write a post, Private Spotify | `/feed`, `/api/v1/feed`, `/spotify`, `/spotify/local`                                       | Exclude from navigation, actions and direct access.                        |
+| Entry                                | Routes                                                                                      | Required behavior                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Wordmark, Home, footer               | `/`                                                                                         | Guest, onboarding and member actions reach the correct destination.        |
+| Join, Log in, Account                | `/signup`, `/login`, `/onboarding`, `/profile`, `/profile/edit`                             | Confirm, resume, save, cancel and log out. Email only.                     |
+| Discover, Movies, TV                 | `/catalog`, `/catalog/[id]`                                                                 | Search, open a title, save and return to results.                          |
+| Artists, Albums, homepage album link | `/catalog?kind=artist`, `/catalog?kind=release-group`, `/catalog/music/{artist,album}/[id]` | Include only after provider clearance. Otherwise exclude links and routes. |
+| Library, diary shortcut, Taste       | `/library`, `/library?view=diary`, `/taste`                                                 | Check all Library tabs, collection detail and Taste evidence.              |
+| Feed, My posts, Write a post         | `/feed`, `/api/v1/feed`                                                                     | Verify tag search, audiences, membership and moderation.                   |
+| Communities and taste matches        | `/communities`, `/feed?community=movie`, `/api/v1/discovery`                                | Participation is optional and reversible.                                  |
+| Private Spotify                      | `/spotify`, `/spotify/local`                                                                | Exclude from the beta.                                                     |
 
 ## Pending gates · all must pass
 

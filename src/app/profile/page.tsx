@@ -36,6 +36,11 @@ export default async function Profile({
       title: "My posts",
       description: "Writing you’ve chosen to share on the member feed",
     },
+    {
+      href: "/communities",
+      title: "Communities",
+      description: "Join conversations and choose genres for taste matches",
+    },
   ];
 
   return (

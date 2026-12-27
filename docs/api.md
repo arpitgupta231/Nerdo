@@ -15,7 +15,7 @@ Web clients send same-origin requests and retain the full cookie jar. Session co
 | GET    | /me                      | Returns the verified ID, email and profile. A null profile means onboarding is pending.           |
 | PUT    | /me                      | Creates or replaces the signed-in user's profile. Send all three writable fields.                 |
 
-Use the Supabase Flutter SDK with the project's publishable key for mobile registration, confirmation, sign-in, token refresh and logout. Pass the current access token as `Authorization: Bearer <access_token>` on protected v1 endpoints (`/me`, `/library`, `/taste` and `/feed`). Explicit authorization takes precedence over cookies, including when the header is invalid. The web authentication routes manage cookies only. No refresh token belongs in a Nerdo JSON payload.
+Use the Supabase Flutter SDK with the project's publishable key for mobile registration, confirmation, sign-in, token refresh and logout. Pass the current access token as `Authorization: Bearer <access_token>` on protected v1 endpoints (`/me`, `/library`, `/taste`, `/feed` and `/discovery`). Explicit authorization takes precedence over cookies, including when the header is invalid. The web authentication routes manage cookies only. No refresh token belongs in a Nerdo JSON payload.
 
 Google redirects to Supabase, which returns to the browser route `GET /auth/callback`. The server exchanges the authorization code for a cookie session. It redirects to `/profile` (or a validated `returnTo` destination) on success, or `/login` with a generic failure flag. Native clients should use Supabase SDK OAuth and the same bearer flow as email users.
 
@@ -47,9 +47,9 @@ Branch on status and error code. Messages are for display and can change. Recove
 
 Run `npm test` to validate the OpenAPI document and exercise request handling. The bearer tests replace the network transport and exercise the Supabase SDK without credentials. Before release, sign up two users against a configured project, verify email confirmation, refresh each session, check profile isolation, exercise duplicate usernames and verify logout. Test real bearer tokens independently of browser cookies.
 
-## Phase 2 and 3 endpoints
+## Endpoints for Phases 2 through 4
 
-See [public catalogue](catalog-api.md), [private library](library-api.md), [taste profile](taste.md), [music discovery](music.md) (`/music/catalog`) and [member feed](expression.md) (`/feed`). All use the same data and error envelopes.
+See [public catalogue](catalog-api.md), [private library](library-api.md), [taste profile](taste.md), [music discovery](music.md) (`/music/catalog`), [member feed](expression.md) (`/feed`) and [communities and taste matches](discovery.md) (`/discovery`). All use the same data and error envelopes.
 
 ## Session errors and browser destinations
 

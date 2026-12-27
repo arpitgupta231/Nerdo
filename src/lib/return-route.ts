@@ -8,7 +8,7 @@ export function destination(value: unknown) {
     return;
   const path = value.split("?")[0];
   if (
-    !/^\/(catalog(\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?|feed|library|taste|spotify|profile\/edit)$/.test(
+    !/^\/(catalog(\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?|communities|feed|library|taste|spotify|profile\/edit)$/.test(
       path,
     )
   )
@@ -16,7 +16,7 @@ export function destination(value: unknown) {
   const query = new URLSearchParams(value.slice(path.length + 1));
   const allowed =
     path === "/feed"
-      ? ["kind", "id"]
+      ? ["kind", "id", "community"]
       : path === "/catalog"
         ? ["kind", "section", "q", "page"]
         : path === "/library"

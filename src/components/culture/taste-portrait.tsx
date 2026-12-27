@@ -226,6 +226,12 @@ export function TastePortrait({
             >
               Diary ({portrait.viewings})
             </Link>
+            <Link
+              className="underline underline-offset-4"
+              href="/communities#matches"
+            >
+              Choose genres for matching
+            </Link>
           </nav>
         </>
       )}

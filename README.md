@@ -1,6 +1,6 @@
 # Nerdo
 
-A culture-driven social network in development. Phase 3 adds an opt-in [member feed](docs/expression.md) for local testing.
+A culture-driven social network in development. The opt-in [member feed](docs/expression.md) supports catalogue tags. Phase 4 adds [communities and taste matches](docs/discovery.md) for local testing.
 
 ## Local setup
 

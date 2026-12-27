@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { community } from "./discovery-contract";
 const id = z.uuid();
 const text = (max: number) =>
   z
@@ -20,6 +21,7 @@ export const feedQuery = z
       .optional(),
     member: id.optional(),
     following: z.literal("yes").optional(),
+    community: community.optional(),
     olderReply: id.optional(),
     before: z.iso
       .datetime()
@@ -31,6 +33,7 @@ export const feedQuery = z
     (q) =>
       !!q.before === !!q.last &&
       !(q.member && q.following) &&
+      !(q.community && (q.member || q.following)) &&
       (!q.olderReply ||
         Object.entries(q).every(
           ([key, value]) => key === "olderReply" || value === undefined,
@@ -85,6 +88,7 @@ const entry = z.object({
 export const feedData = z.object({
   me: id,
   joined: z.boolean(),
+  communityJoined: z.boolean().optional(),
   staff: z.boolean(),
   people: z.array(person),
   blocks: z.array(id),

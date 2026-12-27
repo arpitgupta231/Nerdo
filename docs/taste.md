@@ -6,7 +6,7 @@ For each distinct title, a rating contributes twice the star value minus 5.5, a 
 
 Divide each title score equally among its distinct genres and independently among its distinct directors. Round each share to thousandths before summing. Missing metadata contributes nothing to that axis. Break ties by ascending name in JavaScript string order. Example: a 4.5-star favourite seen twice contributes 8.5 points to its sole director and 4.25 each to two genres.
 
-Recompute on read from the owner's current library and stored metadata. No cross-user comparison is performed. A future matching service could consume versioned vectors after privacy review. When available, each result includes an optional provider-scoped id. For example, tmdb:person:42 and tmdb:genre:42 are distinct. Repeated identities count once per title. For aliases, use the lexicographically smallest observed label. Equal scores and names sort by ID. The version 1 weights stay unchanged. Legacy names occupy a separate namespace and can still combine namesakes or split a person's history until refreshed.
+Recompute on read from the owner's current library and stored metadata. The [matching screen](discovery.md) can suggest positive genres privately. Matching compares only the genres each member explicitly chooses. It never compares private vectors. When available, each result includes an optional provider-scoped id. For example, tmdb:person:42 and tmdb:genre:42 are distinct. Repeated identities count once per title. For aliases, use the lexicographically smallest observed label. Equal scores and names sort by ID. The version 1 weights stay unchanged. Legacy names occupy a separate namespace and can still combine namesakes or split a person's history until refreshed.
 
 ## Private web portrait
 

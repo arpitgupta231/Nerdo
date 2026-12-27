@@ -15,13 +15,16 @@ export default async function Page({
   const parsed = feedQuery.safeParse(filters);
   if (!parsed.success || ((kind || id) && !att.success)) notFound();
   const viewer = await getViewer();
-  const url =
-    "/feed" + (att.success ? "?" + new URLSearchParams(att.data) : "");
+  const params = new URLSearchParams(att.success ? att.data : {});
+  if (parsed.data.community) params.set("community", parsed.data.community);
+  const url = "/feed" + (params.size ? "?" + params : "");
   if (!viewer) redirect(via("/login", url));
   if (!viewer.profile) redirect(via("/onboarding", url));
+  const data = await readFeed(viewer.id, parsed.data);
+  if (data.communityJoined === false) redirect("/communities");
   return (
     <MemberFeed
-      data={await readFeed(viewer.id, parsed.data)}
+      data={data}
       handle={viewer.profile.username}
       query={parsed.data}
       attachment={att.data}

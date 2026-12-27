@@ -1378,6 +1378,10 @@
                         },
                         "more": {
                           "type": "boolean"
+                        },
+                        "communityJoined": {
+                          "type": "boolean",
+                          "description": "Only returned for community views after Feed opt-in. If false, the timeline is empty."
                         }
                       },
                       "required": [
@@ -1463,6 +1467,15 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "community",
+            "description": "Posts tagged for this joined topic, shared with Members by participants since joining. Cannot combine with following, member or olderReply.",
+            "schema": {
+              "type": "string",
+              "enum": ["movie", "tv", "album", "artist"]
             }
           }
         ]
@@ -1675,6 +1688,259 @@
                       }
                     },
                     "required": ["action", "id", "decision"],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discovery": {
+      "get": {
+        "operationId": "getDiscovery",
+        "summary": "Read your community choices and up to 20 opted-in matches, ordered by shared genre count then handle. Only the intersection is shown.",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "participating": {
+                          "type": "boolean"
+                        },
+                        "communities": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": ["movie", "tv", "album", "artist"]
+                          },
+                          "uniqueItems": true
+                        },
+                        "genres": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "Action",
+                              "Adventure",
+                              "Animation",
+                              "Comedy",
+                              "Crime",
+                              "Documentary",
+                              "Drama",
+                              "Family",
+                              "Fantasy",
+                              "History",
+                              "Horror",
+                              "Music",
+                              "Mystery",
+                              "Romance",
+                              "Science Fiction",
+                              "Thriller",
+                              "War",
+                              "Western"
+                            ]
+                          },
+                          "uniqueItems": true
+                        },
+                        "matches": {
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "shared": {
+                                "minItems": 1,
+                                "maxItems": 5,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "Action",
+                                    "Adventure",
+                                    "Animation",
+                                    "Comedy",
+                                    "Crime",
+                                    "Documentary",
+                                    "Drama",
+                                    "Family",
+                                    "Fantasy",
+                                    "History",
+                                    "Horror",
+                                    "Music",
+                                    "Mystery",
+                                    "Romance",
+                                    "Science Fiction",
+                                    "Thriller",
+                                    "War",
+                                    "Western"
+                                  ]
+                                },
+                                "uniqueItems": true
+                              }
+                            },
+                            "required": ["id", "handle", "shared"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "participating",
+                        "communities",
+                        "genres",
+                        "matches"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "updateDiscovery",
+        "summary": "After joining Feed, join or leave a topic, or replace matching preferences with up to five distinct genres. An empty selection disables matching.",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["ok"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": ["join", "leave"]
+                      },
+                      "community": {
+                        "type": "string",
+                        "enum": ["movie", "tv", "album", "artist"]
+                      }
+                    },
+                    "required": ["action", "community"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": ["match"]
+                      },
+                      "genres": {
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "Action",
+                            "Adventure",
+                            "Animation",
+                            "Comedy",
+                            "Crime",
+                            "Documentary",
+                            "Drama",
+                            "Family",
+                            "Fantasy",
+                            "History",
+                            "Horror",
+                            "Music",
+                            "Mystery",
+                            "Romance",
+                            "Science Fiction",
+                            "Thriller",
+                            "War",
+                            "Western"
+                          ]
+                        },
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": ["action", "genres"],
                     "additionalProperties": false
                   }
                 ]
@@ -2221,14 +2487,23 @@
               "additionalProperties": false,
               "required": ["id", "title", "type", "firstReleaseDate"],
               "properties": {
-                "id": { "type": "string", "format": "uuid" },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
                 "title": {
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 2000
                 },
-                "type": { "type": "string", "enum": ["Album", "EP", "Single"] },
-                "firstReleaseDate": { "type": "string", "nullable": true }
+                "type": {
+                  "type": "string",
+                  "enum": ["Album", "EP", "Single"]
+                },
+                "firstReleaseDate": {
+                  "type": "string",
+                  "nullable": true
+                }
               }
             }
           },

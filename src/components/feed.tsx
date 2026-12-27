@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -16,7 +16,8 @@ import {
   UsersRound,
   Settings2,
 } from "lucide-react";
-import { Popover, Collapsible } from "radix-ui";
+import { Collapsible } from "radix-ui";
+import { FeedTagPicker, catalog, type FeedTag } from "./feed-tag-picker";
 import {
   Monogram,
   Options,
@@ -41,13 +42,14 @@ type Props = {
   attachment?: z.infer<typeof attachment>;
 };
 const labels = { private: "Only me", mutuals: "Mutuals", members: "Members" };
+const topicNames = {
+  movie: "Movies",
+  tv: "TV shows",
+  album: "Albums",
+  artist: "Artists",
+};
 function member(id: string) {
   return "/feed?member=" + id;
-}
-function catalog(kind: string, id: string) {
-  return kind === "title"
-    ? "/catalog/" + id
-    : "/catalog/music/" + kind + "/" + id;
 }
 const date = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -140,6 +142,15 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
   } | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState("");
+  const postForm = useId();
+  const [tag, setTag] = useState<FeedTag>();
+  const selected: FeedTag | undefined = link ? { attachment: link } : tag;
+  const topic = query.community;
+  const taggedKind = selected?.item?.kind;
+  const selectedTopic =
+    taggedKind === "release-group"
+      ? "album"
+      : (taggedKind ?? selected?.attachment.kind);
   const [audience, setAudience] = useState<Post["audience"]>("private");
   const focus = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -187,6 +198,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
         if (c.action === "post") {
           // A reopened composer may already contain a different draft.
           setDraft((current) => (current === c.body ? "" : current));
+          setTag((current) => (current === tag ? undefined : current));
           setAudience((current) =>
             current === c.audience ? "private" : current,
           );
@@ -204,7 +216,14 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
               ? "Post saved."
               : "Saved.",
         });
-        if (["post", "block", "leave"].includes(c.action))
+        if (
+          c.action === "post" &&
+          topic &&
+          c.audience === "members" &&
+          selectedTopic === topic
+        )
+          router.replace("/feed?community=" + topic);
+        else if (["post", "block", "leave"].includes(c.action))
           router.replace("/feed");
         router.refresh();
       } catch {
@@ -254,7 +273,12 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
             .trim()
             .toLowerCase();
           router.push(
-            "/feed?" + new URLSearchParams({ ...link, ...(q ? { q } : {}) }),
+            "/feed?" +
+              new URLSearchParams({
+                ...link,
+                ...(topic ? { community: topic } : {}),
+                ...(q ? { q } : {}),
+              }),
             { scroll: false },
           );
         }}
@@ -316,7 +340,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
   const id = panel?.id ?? "";
   const destructiveCopy =
     panel?.title === "Leave feed"
-      ? "Delete your posts, comments, reactions and follows? Your library and blocks stay intact."
+      ? "Delete your posts, comments, reactions, follows, community memberships and matching picks? Your library and blocks stay intact."
       : panel?.title === "Block member"
         ? "Remove both follows and hide each other’s posts, replies and reactions?"
         : panel?.title === "Delete post"
@@ -370,7 +394,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
               }
             >
               <PenLine size={17} className="max-[375px]:hidden" />
-              {draft ? "Draft" : "New post"}
+              {draft || tag ? "Draft" : "New post"}
             </button>
           </div>
         )}
@@ -398,13 +422,13 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
             <section className="min-w-0">
               <nav
                 aria-label="Feed filters"
-                className="flex gap-5 border-b border-foreground/25 sm:gap-8"
+                className="flex flex-wrap items-center gap-x-3 border-b border-foreground/25 sm:gap-x-7"
               >
                 {[
                   [
                     "Latest",
                     "/feed",
-                    !query.member && !query.following && !replyCursor,
+                    !query.member && !query.following && !replyCursor && !topic,
                   ],
                   ["Following", "/feed?following=yes", !!query.following],
                   ["My posts", member(data.me), query.member === data.me],
@@ -418,7 +442,26 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                     {name}
                   </Link>
                 ))}
+                <Link
+                  className="ml-auto inline-flex min-h-11 items-center gap-1 text-sm font-bold hover:underline sm:text-base"
+                  href="/communities"
+                >
+                  Communities{" "}
+                  <ArrowUpRight
+                    size={16}
+                    aria-hidden
+                    className="hidden sm:block"
+                  />
+                </Link>
               </nav>
+              {topic && (
+                <div className="space-y-1 border-b border-foreground/20 py-4">
+                  <h2 className="text-3xl">{topicNames[topic]}</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Posts from this community shared with all Feed members.
+                  </p>
+                </div>
+              )}
               {query.member &&
                 (profile ? (
                   <div className="flex flex-col gap-1 border-b border-foreground/20 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-4">
@@ -447,7 +490,7 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                     </Link>
                   </div>
                 ))}
-              {(link || draft) && (
+              {(selected || draft) && (
                 <div className="my-4 flex items-center gap-2 rounded-xl border border-foreground/15 bg-white/60 px-3 py-2 sm:px-4">
                   <Monogram handle={handle} small />
                   <button
@@ -455,42 +498,31 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                     onClick={() => open("New post")}
                   >
                     {draft ||
-                      (link
-                        ? "Write about this " + link.kind + "…"
+                      (selected
+                        ? "Write about this " + selected.attachment.kind + "…"
                         : "What stayed with you?")}
                   </button>
-                  <Popover.Root>
-                    <Popover.Trigger
-                      className={quiet + " size-11"}
-                      aria-label="How to link a title"
-                    >
-                      <Clapperboard size={19} />
-                    </Popover.Trigger>
-                    <Popover.Portal>
-                      <Popover.Content
-                        collisionPadding={14}
-                        sideOffset={6}
-                        className="z-30 max-w-64 rounded-xl border border-black/15 bg-white p-4 text-sm shadow-lg"
-                      >
-                        Open a title in Discover and choose Write a post to
-                        attach it.
-                        <Link href="/catalog" className={quiet + " flex"}>
-                          Discover titles <ArrowUpRight size={16} />
-                        </Link>
-                      </Popover.Content>
-                    </Popover.Portal>
-                  </Popover.Root>
+                  <PenLine size={17} aria-hidden className="shrink-0" />
                 </div>
               )}
               {!data.posts.length && (
                 <p className="py-10 text-muted-foreground">
-                  {query.following
-                    ? "No posts from people you follow yet."
-                    : query.member === data.me
-                      ? "You haven’t shared any posts yet."
-                      : query.member
-                        ? "No visible posts from this member yet."
-                        : "No posts to show here yet."}
+                  {topic
+                    ? "No posts here yet. Tag " +
+                      {
+                        tv: "a TV show",
+                        movie: "a movie",
+                        album: "an album",
+                        artist: "an artist",
+                      }[topic] +
+                      " and choose Members to start the conversation."
+                    : query.following
+                      ? "No posts from people you follow yet."
+                      : query.member === data.me
+                        ? "You haven’t shared any posts yet."
+                        : query.member
+                          ? "No visible posts from this member yet."
+                          : "No posts to show here yet."}
                 </p>
               )}
               {data.posts.map((p) => (
@@ -732,22 +764,12 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                 {privacy}
               </>
             ) : panel.title === "New post" ? (
-              <form
-                className="space-y-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  send({
-                    action: "post",
-                    body: draft,
-                    audience,
-                    attachment: link,
-                  });
-                }}
-              >
+              <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <Monogram handle={handle} small />@{handle}
                 </div>
                 <textarea
+                  form={postForm}
                   readOnly={busy && feedback?.panel === panel}
                   autoFocus
                   required
@@ -759,23 +781,33 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                 />
-                {link ? (
-                  <div className="flex justify-between">
-                    <Link className={quiet} href={catalog(link.kind, link.id)}>
-                      Linked {link.kind} ↗
-                    </Link>
-                    <Link className={quiet} href="/feed">
-                      Remove link
-                    </Link>
-                  </div>
-                ) : (
-                  <p className="text-sm">
-                    To link a title, open it in Discover and choose Write a
-                    post.
-                  </p>
-                )}
+                <FeedTagPicker
+                  initialCommunity={query.community}
+                  selected={selected}
+                  disabled={busy && feedback?.panel === panel}
+                  change={(next) => {
+                    setTag(next);
+                    if (link)
+                      router.replace(
+                        topic ? "/feed?community=" + topic : "/feed",
+                        { scroll: false },
+                      );
+                  }}
+                />
                 <Rule />
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <form
+                  id={postForm}
+                  className="flex flex-wrap items-center justify-between gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    send({
+                      action: "post",
+                      body: draft,
+                      audience,
+                      attachment: selected?.attachment,
+                    });
+                  }}
+                >
                   <Audience value={audience} change={setAudience} />
                   <button
                     className={accent}
@@ -784,15 +816,18 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                   >
                     Post
                   </button>
-                </div>
+                </form>
                 <p className="text-sm">
                   {audience === "members"
-                    ? "Everyone who joined the feed can read this."
+                    ? "Everyone who joined the feed can read this." +
+                      (selected
+                        ? " Tagged posts also appear in the matching community if you’ve joined it."
+                        : "")
                     : audience === "mutuals"
                       ? "Only people you follow who also follow you can read this."
                       : "Only you can read this post."}
                 </p>
-              </form>
+              </div>
             ) : panel.title === "Privacy & blocks" ? (
               <>
                 <p>
@@ -882,6 +917,10 @@ export function MemberFeed({ data, handle, query, attachment: link }: Props) {
                 <button className={accent} aria-disabled={busy}>
                   Save audience
                 </button>
+                <p className="text-sm text-muted-foreground">
+                  Changing to Members can also show a tagged post in a community
+                  you joined before posting.
+                </p>
               </form>
             ) : panel.title.startsWith("Report") ? (
               <form

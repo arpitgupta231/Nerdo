@@ -1,4 +1,5 @@
 import { asViewer } from "@/lib/database";
+import { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/http";
 import type { Command, Feed, Query } from "./feed-contract";
 
@@ -31,6 +32,15 @@ export function timeline(me: string, q: Query) {
       more: false,
     };
     if (!state.joined) return result;
+    if (q.community) {
+      const [membership] = await db.$queryRaw<
+        { joined: boolean }[]
+      >`select exists(
+        select from expression.community_joins where owner=auth.uid() and topic=${q.community}
+      ) joined`;
+      result.communityJoined = membership.joined;
+      if (!membership.joined) return result;
+    }
     const member = q.member ?? null;
     result.people = await db.$queryRaw<
       Feed["people"]
@@ -51,6 +61,11 @@ export function timeline(me: string, q: Query) {
       result.moreReports = reports.length > 20;
     }
     const older = q.olderReply ?? null;
+    // Keep the standard timeline usable on the Phase 3 schema as well.
+    const topicFilter = q.community
+      ? Prisma.sql`and p.audience='members' and coalesce(t.kind,p.music_kind)=${q.community}
+          and expression.in_community(${q.community},p.id)`
+      : Prisma.empty;
     const rows = await db.$queryRaw<
       Omit<Feed["posts"][number], "moreReplies">[]
     >`
@@ -64,6 +79,7 @@ export function timeline(me: string, q: Query) {
   order by r.created desc,r.id desc limit 31)c) comments
  from expression.posts p join expression.members m on m.id=p.author left join public.catalog_titles t on t.id=p.title_id
  where (${older}::uuid is null or p.id=(select post from expression.comments where id=${older}::uuid))
+ ${topicFilter}
  and (${member}::uuid is null or p.author=${member}::uuid)
  and (${!q.following} or p.author=auth.uid() or exists(select from expression.follows where owner=auth.uid() and target=p.author))
  and (${q.before ?? null}::timestamptz is null or (p.created,p.id)<(${q.before ?? null}::timestamptz,${q.last ?? null}::uuid))
