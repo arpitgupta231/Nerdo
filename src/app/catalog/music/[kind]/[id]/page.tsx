@@ -25,7 +25,7 @@ export default async function Page({ params, searchParams }: Props) {
   const kind = segment === "artist" ? "artist" : "release-group";
   const { q, artist, release } = await searchParams;
   const origin = segment === "album" ? mbid.safeParse(artist).data : undefined;
-  const query = new URLSearchParams({ kind });
+  const query = new URLSearchParams({ kind, source: "musicbrainz" });
   if (
     typeof q === "string" &&
     q.trim().length >= 2 &&

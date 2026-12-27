@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Clapperboard, Star } from "lucide-react";
 import type { Title } from "@/modules/culture-types";
+import type { CatalogTitle } from "@/modules/catalog-contract";
 import { Button } from "@/components/ui/button";
 
 export function Poster({ title }: { title: Title }) {
@@ -26,12 +27,13 @@ export function Meta({
   title,
   labelAverage = false,
 }: {
-  title: Title;
+  title: CatalogTitle;
   labelAverage?: boolean;
 }) {
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-muted-foreground">
       {title.kind === "tv" ? "TV" : "Movie"}
+      {title.classification === "anime" && " · Anime"}
       {title.date && " · " + title.date.slice(0, 4)}
       {title.average !== null && (
         <span className="inline-flex items-center gap-1" title="Nerdo average">

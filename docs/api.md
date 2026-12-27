@@ -49,7 +49,7 @@ Run `npm test` to validate the OpenAPI document and exercise request handling. T
 
 ## Endpoints for Phases 2 through 4
 
-See [public catalogue](catalog-api.md), [private library](library-api.md), [taste profile](taste.md), [music discovery](music.md) (`/music/catalog`), [member feed](expression.md) (`/feed`) and [communities and taste matches](discovery.md) (`/discovery`). All use the same data and error envelopes.
+See [public catalogue](catalog-api.md), [private library](library-api.md), [taste profile](taste.md), [music discovery](music.md) (MusicBrainz `/music/catalog` and read-only `/music/itunes`), [member feed](expression.md) (`/feed`) and [communities and taste matches](discovery.md) (`/discovery`). All use the same data and error envelopes.
 
 ## Session errors and browser destinations
 

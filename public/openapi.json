@@ -362,6 +362,7 @@
       "get": {
         "operationId": "getTitle",
         "summary": "Fetch a Nerdo title with credits",
+        "description": "An empty overview may include a verified descriptionSource for an optional client-side Wikidata lookup. Use the Nerdo UUID for all member data.",
         "security": [],
         "parameters": [
           {
@@ -1949,6 +1950,126 @@
           }
         }
       }
+    },
+    "/music/itunes": {
+      "get": {
+        "operationId": "getITunesCatalog",
+        "security": [],
+        "summary": "Search the US iTunes catalogue or look up one iTunes ID",
+        "description": "Experimental metadata only. Supply either q or id. Only searches accept limit. No duplicate or extra parameters. Artist lookups include selected releases. Album lookups include songs from that edition. IDs are scoped to iTunes and kind and cannot be posted or saved.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["artist", "album"]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,15}$",
+              "description": "Positive decimal iTunes ID, at most 9007199254740991. Never a Nerdo UUID or MBID."
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Trimmed before minLength validation. Control characters are rejected.",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Unpadded integer between 1 and 20 (e.g. leading zeros and decimals are rejected).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search or detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "item": {
+                              "oneOf": [
+                                {
+                                  "$ref": "#/components/schemas/ITunesArtistDetail"
+                                },
+                                {
+                                  "$ref": "#/components/schemas/ITunesAlbumDetail"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["item"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "$ref": "#/components/schemas/ITunesArtist"
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/ITunesAlbum"
+                                  }
+                                ]
+                              },
+                              "maxItems": 20
+                            }
+                          },
+                          "required": ["items"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 invalid request, 404 missing entry, 429 request budget or provider cooldown, 502 unexpected response, 503 provider unavailable, 500 internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2120,6 +2241,31 @@
       "Title": {
         "type": "object",
         "properties": {
+          "classification": {
+            "type": "string",
+            "enum": ["anime"],
+            "description": "Optional display label on catalogue results and details. Does not change kind, genres or library identity."
+          },
+          "descriptionSource": {
+            "type": "object",
+            "description": "Detail only, when the overview is blank. The kind matches this title. The external ID is a canonical positive safe integer in decimal notation.",
+            "properties": {
+              "provider": {
+                "type": "string",
+                "enum": ["tmdb"]
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["movie", "tv"]
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,15}$"
+              }
+            },
+            "required": ["provider", "kind", "id"],
+            "additionalProperties": false
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -2652,6 +2798,202 @@
           "media"
         ],
         "additionalProperties": false
+      },
+      "ITunesArtist": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": ["itunes"]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,15}$",
+            "description": "Positive decimal iTunes ID, at most 9007199254740991. Never a Nerdo UUID or MBID."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "genre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "storeUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "Validated Apple Music link for this US entry."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["artist"]
+          }
+        },
+        "required": ["provider", "id", "name", "genre", "storeUrl", "kind"]
+      },
+      "ITunesAlbum": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": ["itunes"]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,15}$",
+            "description": "Positive decimal iTunes ID, at most 9007199254740991. Never a Nerdo UUID or MBID."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "genre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "storeUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "Validated Apple Music link for this US entry."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["album"]
+          },
+          "artistId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,15}$",
+            "description": "Positive decimal iTunes ID, at most 9007199254740991. Never a Nerdo UUID or MBID.",
+            "nullable": true
+          },
+          "artistCredit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "releaseDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "trackCount": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "advisory": {
+            "type": "string",
+            "enum": ["explicit", "cleaned", "notExplicit", null],
+            "nullable": true
+          }
+        },
+        "required": [
+          "provider",
+          "id",
+          "name",
+          "genre",
+          "storeUrl",
+          "kind",
+          "artistId",
+          "artistCredit",
+          "releaseDate",
+          "trackCount",
+          "advisory"
+        ]
+      },
+      "ITunesSong": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,15}$",
+            "description": "Positive decimal iTunes ID, at most 9007199254740991. Never a Nerdo UUID or MBID."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "artistCredit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "disc": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "artistCredit",
+          "disc",
+          "number",
+          "durationMs"
+        ],
+        "additionalProperties": false
+      },
+      "ITunesArtistDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ITunesArtist"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "releases": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ITunesAlbum"
+                },
+                "maxItems": 25
+              }
+            },
+            "required": ["releases"]
+          }
+        ]
+      },
+      "ITunesAlbumDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ITunesAlbum"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "songs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ITunesSong"
+                },
+                "maxItems": 200
+              }
+            },
+            "required": ["songs"]
+          }
+        ]
       }
     }
   }

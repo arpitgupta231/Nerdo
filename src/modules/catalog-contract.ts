@@ -1,9 +1,10 @@
 import { z } from "zod";
-import type { TitleInput } from "./culture-types";
+import type { Title, TitleInput } from "./culture-types";
+import { screenKind, type CatalogSource } from "./catalog-identity";
 
 export const catalogQuery = z
   .strictObject({
-    kind: z.enum(["movie", "tv"]).default("movie"),
+    kind: screenKind.default("movie"),
     section: z
       .enum(["trending", "popular", "upcoming", "search"])
       .default("trending"),
@@ -17,10 +18,17 @@ export const catalogQuery = z
   })
   .refine(({ section, q }) => (section === "search") === (q !== undefined));
 export type CatalogQuery = z.output<typeof catalogQuery>;
+// These hints belong to the current response, outside stored genres and Taste.
+type Classification = { classification?: "anime" };
+export type ScreenMetadata = TitleInput & Classification;
+export type CatalogTitle = Title & Classification;
+export type CatalogDetail = CatalogTitle & {
+  descriptionSource?: Extract<CatalogSource, { provider: "tmdb" }>;
+};
 export interface CatalogProvider {
   readonly name: string;
   list(
     query: CatalogQuery,
-  ): Promise<{ items: TitleInput[]; page: number; pages: number }>;
-  detail(kind: TitleInput["kind"], externalId: string): Promise<TitleInput>;
+  ): Promise<{ items: ScreenMetadata[]; page: number; pages: number }>;
+  detail(kind: TitleInput["kind"], externalId: string): Promise<ScreenMetadata>;
 }

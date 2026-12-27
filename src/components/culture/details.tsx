@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Star } from "lucide-react";
-import type { Title } from "@/modules/culture-types";
+import type { CatalogDetail } from "@/modules/catalog-contract";
 import type { LibraryDetail } from "@/modules/library-types";
 import {
   TitleLoading,
@@ -14,6 +14,7 @@ import {
 import { Remote } from "./remote";
 import { Poster } from "./title";
 import { Personal } from "./personal";
+import { CatalogDescription } from "./catalog-description";
 
 export function TitleDetails({ id, back }: { id: string; back: string }) {
   return (
@@ -27,7 +28,7 @@ export function TitleDetails({ id, back }: { id: string; back: string }) {
           ? "Back to results"
           : "Back to Discover"}
       </Link>
-      <Remote<Title>
+      <Remote<CatalogDetail>
         loading={<TitleLoading />}
         missing={
           <section role="status" className="space-y-3">
@@ -43,10 +44,10 @@ export function TitleDetails({ id, back }: { id: string; back: string }) {
   );
 }
 
-function DetailsBody({ title }: { title: Title }) {
+function DetailsBody({ title }: { title: CatalogDetail }) {
   const { id } = title;
   const [aggregate, setAggregate] =
-    useState<Pick<Title, "average" | "ratingCount">>(title);
+    useState<Pick<CatalogDetail, "average" | "ratingCount">>(title);
   return (
     <>
       {title.backdrop && (
@@ -73,7 +74,8 @@ function DetailsBody({ title }: { title: Title }) {
             </div>
             <div className="min-w-0 space-y-3">
               <p className="text-sm font-bold uppercase tracking-widest">
-                {title.kind === "movie" ? "Movie" : "TV show"}{" "}
+                {title.kind === "movie" ? "Movie" : "TV show"}
+                {title.classification === "anime" && " · Anime"}
                 {title.date && " · " + title.date}
               </p>
               <h1 className="text-4xl wrap-anywhere sm:text-6xl">
@@ -113,9 +115,14 @@ function DetailsBody({ title }: { title: Title }) {
               Jump to my library ↓
             </a>
           )}
-          <p className="max-w-prose text-lg leading-relaxed">
-            {title.overview || "No synopsis available."}
-          </p>
+          <CatalogDescription
+            overview={title.overview}
+            source={
+              title.descriptionSource?.kind === title.kind
+                ? title.descriptionSource
+                : undefined
+            }
+          />
           {title.directors.length > 0 && (
             <section>
               <h2 className="mb-2 text-2xl">Directed by</h2>

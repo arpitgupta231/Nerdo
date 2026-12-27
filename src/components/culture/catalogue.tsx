@@ -1,21 +1,31 @@
 "use client";
 import { OpeningDetails } from "./catalog-loading";
+import { MusicBrainzResults } from "./musicbrainz-results";
 import { MusicResults } from "./music-results";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
-import type { Title } from "@/modules/culture-types";
+import type { CatalogTitle } from "@/modules/catalog-contract";
 import { Remote } from "./remote";
 import { Poster, Meta, Pager, pill } from "./title";
 import { accent, quietInk } from "@/components/ui/editorial-styles";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
-type Query = { kind: string; section: string; q: string; page: number };
-function query({ kind, section, q, page }: Query) {
+type Query = {
+  mb?: boolean;
+  kind: string;
+  section: string;
+  q: string;
+  page: number;
+};
+function query({ kind, section, q, page, mb }: Query) {
   return new URLSearchParams({
     kind,
     section,
     page: String(page),
+    ...(mb && (kind === "artist" || kind === "release-group")
+      ? { source: "musicbrainz" }
+      : {}),
     ...(q ? { q } : {}),
   }).toString();
 }
@@ -44,6 +54,9 @@ export function Catalogue(props: Query) {
           className="flex w-full max-w-md gap-2"
         >
           <input type="hidden" name="kind" value={kind} />
+          {props.mb && (
+            <input type="hidden" name="source" value="musicbrainz" />
+          )}
           <Input
             type="search"
             aria-label={prompt}
@@ -86,7 +99,27 @@ export function Catalogue(props: Query) {
           ))}
         </nav>
         {music ? (
-          <span className="text-sm font-bold">Source &middot; MusicBrainz</span>
+          <div className="flex flex-wrap items-center gap-x-4 text-sm font-bold">
+            {props.mb ? (
+              <span>
+                MusicBrainz &middot; Open an artist or album to tag it in a
+                post.
+              </span>
+            ) : (
+              <span>
+                iTunes (US) &middot; Read-only. These results cannot be tagged
+                in posts or saved to Library.
+              </span>
+            )}
+            <Link
+              className="inline-flex min-h-11 items-center underline underline-offset-4"
+              href={href({ mb: !props.mb })}
+            >
+              {props.mb
+                ? "Browse iTunes (US)"
+                : "Search MusicBrainz to tag a post"}
+            </Link>
+          </div>
         ) : (
           <nav aria-label="Discover" className="flex flex-wrap gap-4">
             {["trending", "popular", "upcoming"].map((s) => (
@@ -112,9 +145,13 @@ export function Catalogue(props: Query) {
         </div>
       )}
       {music ? (
-        <MusicResults key={kind + q} kind={kind} q={q} />
+        props.mb ? (
+          <MusicBrainzResults key={kind + q} kind={kind} q={q} />
+        ) : (
+          <MusicResults key={kind + q} kind={kind} q={q} />
+        )
       ) : (
-        <Remote<{ items: Title[]; page: number; pages: number }>
+        <Remote<{ items: CatalogTitle[]; page: number; pages: number }>
           loading={
             <div role="status">
               <p className="mb-4 text-sm font-semibold text-muted-foreground">

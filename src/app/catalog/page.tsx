@@ -25,6 +25,7 @@ export default async function Page({
       <Catalogue
         kind={music ?? (params.kind === "tv" ? "tv" : "movie")}
         section={section}
+        mb={!!music && params.source === "musicbrainz"}
         q={q}
         page={Math.min(500, Math.max(1, Math.floor(Number(params.page)) || 1))}
       />

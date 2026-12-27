@@ -1,7 +1,10 @@
 import "server-only";
 import { z } from "zod";
-import type { CatalogProvider, CatalogQuery } from "@/modules/catalog-contract";
-import type { TitleInput } from "@/modules/culture-types";
+import type {
+  CatalogProvider,
+  CatalogQuery,
+  ScreenMetadata,
+} from "@/modules/catalog-contract";
 import { createTmdbClient, TmdbError } from "./client";
 import { boundedCache } from "./cache";
 import { ApiError } from "@/lib/api/http";
@@ -30,6 +33,12 @@ const entry = z.object({
   backdrop_path: z.string().nullish(),
   genre_ids: z.array(z.number()).optional(),
   genres: z.array(genre).optional(),
+  original_language: z.string().nullish().catch(null),
+  origin_country: z
+    .array(z.string())
+    .nullish()
+    .transform((value): string[] | null => value ?? [])
+    .catch(null),
   credits: credits.optional(),
   aggregate_credits: credits.optional(),
 });
@@ -43,17 +52,17 @@ const pages = boundedCache<Awaited<ReturnType<CatalogProvider["list"]>>>(
   160,
   300000,
 );
-const details = boundedCache<TitleInput>(400, 3600000);
+const details = boundedCache<ScreenMetadata>(400, 3600000);
 function image(path: string | null | undefined, size: string) {
   return path && /^\/[\w.-]+\.(jpg|png|webp)$/i.test(path)
     ? "https://image.tmdb.org/t/p/" + size + path
     : null;
 }
 function convert(
-  kind: TitleInput["kind"],
+  kind: ScreenMetadata["kind"],
   item: z.output<typeof entry>,
   names?: Map<number, string>,
-): TitleInput {
+): ScreenMetadata {
   const people = item.aggregate_credits ?? item.credits;
   const title = kind === "movie" ? item.title : item.name;
   if (!title) throw new Error("Missing title");
@@ -69,7 +78,16 @@ function convert(
       return name ? [{ id, name }] : [];
     }) ??
     [];
+  // Movie lists often omit country. Do not override contrary origin evidence.
+  const anime =
+    item.original_language === "ja" &&
+    item.origin_country !== null &&
+    (!item.origin_country.length || item.origin_country.includes("JP")) &&
+    (item.genres
+      ? item.genres.some(({ id }) => id === 16)
+      : item.genre_ids?.includes(16));
   return {
+    ...(anime && { classification: "anime" as const }),
     genreRefs: labels.map(({ id, name }) => ({ id: "tmdb:genre:" + id, name })),
     directorRefs: credits.flatMap(({ id, name }) =>
       id ? [{ id: "tmdb:person:" + id, name }] : [],
