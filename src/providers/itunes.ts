@@ -1,21 +1,17 @@
 import "server-only";
 import { z } from "zod";
+import {
+  EditionError,
+  type EditionProvider,
+  type EditionTrack,
+} from "@/modules/edition-contract";
 import type {
   ITunesAlbum,
   ITunesArtist,
   ITunesDetail,
   ITunesItem,
   ITunesKind,
-  ITunesSong,
 } from "@/modules/itunes-contract";
-
-export class ITunesError extends Error {
-  constructor(
-    readonly reason: "missing" | "invalid" | "limited" | "unavailable",
-  ) {
-    super(reason);
-  }
-}
 
 const positive = z.number().int().positive();
 const id = positive.transform(String);
@@ -108,7 +104,7 @@ const song = z.object({
 function songsFor(id: string) {
   return song
     .refine((row) => row.collectionId === id)
-    .transform((row): ITunesSong => ({
+    .transform((row): EditionTrack => ({
       id: row.trackId,
       name: row.trackName,
       artistCredit: row.artistName,
@@ -136,9 +132,9 @@ function detail(
   id: string,
   [parent, ...rows]: unknown[],
 ): ITunesDetail {
-  if (parent === undefined) throw new ITunesError("missing");
+  if (parent === undefined) throw new EditionError("missing");
   const item = (kind === "artist" ? artist : album).safeParse(parent).data;
-  if (!item || item.id !== id) throw new ITunesError("invalid");
+  if (!item || item.id !== id) throw new EditionError("invalid");
   if (item.kind === "artist") {
     const releases = distinct(rows, album, (a) => a.artistId === id).slice(
       0,
@@ -165,7 +161,7 @@ function cooldown(value: string | null) {
 // One process, one request at a time, no retries or response cache.
 export function createITunes(
   fetcher: typeof fetch = (...args) => fetch(...args),
-) {
+): EditionProvider<"itunes"> {
   let active = false;
   let nextStart = 0;
   let pausedUntil = 0;
@@ -174,7 +170,7 @@ export function createITunes(
     path: "search" | "lookup",
     params: Record<string, string>,
   ) {
-    if (active || Date.now() < pausedUntil) throw new ITunesError("limited");
+    if (active || Date.now() < pausedUntil) throw new EditionError("limited");
     active = true;
     try {
       const wait = nextStart - Date.now();
@@ -196,22 +192,22 @@ export function createITunes(
       ) {
         pausedUntil = Date.now() + cooldown(retry);
         await response.body?.cancel();
-        throw new ITunesError("limited");
+        throw new EditionError("limited");
       }
       if (!response.ok) {
         await response.body?.cancel();
-        throw new ITunesError(
+        throw new EditionError(
           path === "lookup" && response.status === 404
             ? "missing"
             : "unavailable",
         );
       }
       const body = results.safeParse(await response.json());
-      if (!body.success) throw new ITunesError("invalid");
+      if (!body.success) throw new EditionError("invalid");
       return body.data.results;
     } catch (error) {
-      if (error instanceof ITunesError) throw error;
-      throw new ITunesError(
+      if (error instanceof EditionError) throw error;
+      throw new EditionError(
         error instanceof SyntaxError ? "invalid" : "unavailable",
       );
     } finally {
@@ -232,7 +228,7 @@ export function createITunes(
       });
       const items =
         kind === "artist" ? distinct(rows, artist) : distinct(rows, album);
-      if (rows.length && !items.length) throw new ITunesError("invalid");
+      if (rows.length && !items.length) throw new EditionError("invalid");
       return items.slice(0, limit);
     },
     async lookup(kind: ITunesKind, id: string) {

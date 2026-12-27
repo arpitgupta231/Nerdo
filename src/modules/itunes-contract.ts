@@ -1,13 +1,17 @@
 import { z } from "zod";
+import { decimalCatalogId, editionKind } from "./catalog-identity";
+import type {
+  AlbumEdition,
+  RecordingArtist,
+  EditionItem,
+  EditionDetail,
+  EditionKind,
+} from "./edition-contract";
 
-export const itunesKind = z.enum(["artist", "album"]);
-export type ITunesKind = z.infer<typeof itunesKind>;
+export const itunesKind = editionKind;
+export type ITunesKind = EditionKind;
 
-// Apple sends JSON numbers. Reject ambiguous or lossy IDs in both directions.
-export const itunesId = z
-  .string()
-  .regex(/^[1-9]\d{0,15}$/)
-  .refine((value) => Number.isSafeInteger(Number(value)));
+export const itunesId = decimalCatalogId;
 export const itunesQuery = z
   .string()
   .trim()
@@ -15,31 +19,7 @@ export const itunesQuery = z
   .max(100)
   .regex(/^[^\p{Cc}]+$/u);
 
-type Summary = {
-  provider: "itunes";
-  id: string;
-  name: string;
-  genre: string | null;
-  storeUrl: string | null;
-};
-export type ITunesArtist = Summary & { kind: "artist" };
-export type ITunesAlbum = Summary & {
-  kind: "album";
-  artistId: string | null;
-  artistCredit: string | null;
-  releaseDate: string | null;
-  trackCount: number | null;
-  advisory: "explicit" | "cleaned" | "notExplicit" | null;
-};
-export type ITunesSong = {
-  id: string;
-  name: string;
-  artistCredit: string | null;
-  disc: number | null;
-  number: number | null;
-  durationMs: number | null;
-};
-export type ITunesItem = ITunesArtist | ITunesAlbum;
-export type ITunesDetail =
-  | (ITunesArtist & { releases: ITunesAlbum[] })
-  | (ITunesAlbum & { songs: ITunesSong[] });
+export type ITunesArtist = RecordingArtist<"itunes">;
+export type ITunesAlbum = AlbumEdition<"itunes">;
+export type ITunesItem = EditionItem<"itunes">;
+export type ITunesDetail = EditionDetail<"itunes">;

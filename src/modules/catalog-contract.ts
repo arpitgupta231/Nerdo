@@ -1,9 +1,10 @@
 import { z } from "zod";
 import type { TitleInput } from "./culture-types";
+import { screenKind } from "./catalog-identity";
 
 export const catalogQuery = z
   .strictObject({
-    kind: z.enum(["movie", "tv"]).default("movie"),
+    kind: screenKind.default("movie"),
     section: z
       .enum(["trending", "popular", "upcoming", "search"])
       .default("trending"),

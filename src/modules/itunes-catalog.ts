@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { ApiError } from "@/lib/api/http";
-import { itunes, ITunesError } from "@/providers/itunes";
+import { itunes } from "@/providers/itunes";
+import { EditionError, type EditionProvider } from "./edition-contract";
 import { itunesKind, itunesId, itunesQuery } from "./itunes-contract";
 
 const request = z.union([
@@ -17,7 +18,10 @@ const request = z.union([
   z.strictObject({ kind: itunesKind, id: itunesId }),
 ]);
 
-export async function readITunesCatalog(params: URLSearchParams) {
+export async function readITunesCatalog(
+  params: URLSearchParams,
+  provider: EditionProvider<"itunes"> = itunes,
+) {
   const input = request.safeParse(Object.fromEntries(params));
   if (!input.success || new Set(params.keys()).size !== params.size)
     throw new ApiError(
@@ -28,13 +32,21 @@ export async function readITunesCatalog(params: URLSearchParams) {
 
   const value = input.data;
   try {
-    if ("id" in value)
-      return { item: await itunes.lookup(value.kind, value.id) };
+    if ("id" in value) {
+      const item = await provider.lookup(value.kind, value.id);
+      if (
+        item.provider !== "itunes" ||
+        item.kind !== value.kind ||
+        item.id !== value.id
+      )
+        throw new EditionError("invalid");
+      return { item };
+    }
     return {
-      items: await itunes.search(value.kind, value.q, value.limit ?? 10),
+      items: await provider.search(value.kind, value.q, value.limit ?? 10),
     };
   } catch (error) {
-    if (!(error instanceof ITunesError)) throw error;
+    if (!(error instanceof EditionError)) throw error;
     switch (error.reason) {
       case "missing":
         throw new ApiError(
