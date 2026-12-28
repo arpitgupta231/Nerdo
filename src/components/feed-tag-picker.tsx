@@ -1,9 +1,8 @@
 "use client";
-import { Popover } from "radix-ui";
 
 import Link from "next/link";
-import { Disc3, Mic2, Plus, Search, Tag, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { Disc3, Mic2, Plus, Search, X } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { z } from "zod";
 import { attachment } from "@/modules/feed-contract";
 import type { Title } from "@/modules/culture-types";
@@ -11,7 +10,7 @@ import type { Community } from "@/modules/discovery-contract";
 import type { MusicItem } from "@/modules/music-contract";
 import { Remote } from "./culture/remote";
 import { Poster } from "./culture/title";
-import { accent, quietInk, paperField } from "./ui/editorial";
+import { quietInk, paperField } from "./ui/editorial";
 import { cn } from "@/lib/utils";
 
 type Item = Title | MusicItem;
@@ -52,20 +51,20 @@ function Summary({ item }: { item: Item }) {
   return (
     <>
       {"title" in item ? (
-        <span className="w-10 shrink-0">
+        <span className="w-7 shrink-0">
           <Poster title={item} />
         </span>
       ) : (
         <Icon
           aria-hidden
-          className="size-10 shrink-0 rounded-full bg-primary p-2"
+          className="size-8 shrink-0 rounded-full bg-primary p-1.5"
         />
       )}
       <span className="min-w-0 grow wrap-anywhere">
-        <strong className="block font-display text-lg leading-tight">
+        <strong className="block truncate font-display text-base leading-tight">
           {"title" in item ? item.title : item.name}
         </strong>
-        <span className="text-sm text-muted-foreground">
+        <span className="block truncate text-xs text-muted-foreground">
           {("title" in item
             ? [
                 item.kind === "movie" ? "Movie" : "TV show",
@@ -110,109 +109,222 @@ function TagSearch({
     initialCommunity === "album" ? "release-group" : initialCommunity,
   );
   const [query, setQuery] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [ready, setReady] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const id = useId();
   const music = kind === "artist" || kind === "release-group";
-  const path = tagSearchPath(kind, query);
   const prompt = "Search " + filters[kind].toLowerCase();
+  const path = tagSearchPath(kind, query);
+  const expanded = !!path && open;
+  useEffect(() => {
+    if (!expanded) return;
+    const timer = setTimeout(() => setReady(path), 350);
+    return () => clearTimeout(timer);
+  }, [expanded, path]);
+
+  // The native top layer escapes the scrolling sheet without moving its controls.
+  useLayoutEffect(() => {
+    const box = list.current,
+      field = input.current;
+    if (!expanded || !box || !field) return;
+    const viewport = window.visualViewport;
+    function position() {
+      if (!field || !box) return;
+      const rect = field.getBoundingClientRect();
+      const bottom =
+        (viewport?.height ?? innerHeight) + (viewport?.offsetTop ?? 0);
+      const top = rect.bottom + 4;
+      Object.assign(box.style, {
+        left: rect.left + "px",
+        top: top + "px",
+        width: rect.width + "px",
+        maxHeight: Math.max(0, Math.min(240, bottom - top - 10)) + "px",
+      });
+    }
+    position();
+    box.showPopover();
+    function dismiss(event: Event) {
+      if (
+        event.target instanceof Node &&
+        field?.closest('[role="dialog"]')?.contains(event.target) &&
+        !box?.contains(event.target) &&
+        event.target !== field
+      )
+        setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    window.addEventListener("scroll", position, true);
+    window.addEventListener("resize", position);
+    viewport?.addEventListener("resize", position);
+    viewport?.addEventListener("scroll", position);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      window.removeEventListener("scroll", position, true);
+      window.removeEventListener("resize", position);
+      viewport?.removeEventListener("resize", position);
+      viewport?.removeEventListener("scroll", position);
+    };
+  }, [expanded]);
+  function show() {
+    setActive(-1);
+    setOpen(true);
+  }
+  const loading = (
+    <p role="status" className="p-3 text-sm">
+      Searching {filters[kind].toLowerCase()}...
+    </p>
+  );
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-2">
       <div
         role="group"
         aria-label="Catalogue type"
-        className="grid grid-cols-2 gap-1 min-[380px]:flex min-[380px]:flex-wrap"
+        className="grid grid-cols-4 gap-0.5 rounded-xl bg-foreground/5 p-0.5"
       >
         {(Object.keys(filters) as Kind[]).map((value) => (
           <button
-            key={value}
             type="button"
+            key={value}
             aria-pressed={kind === value}
-            className="min-h-11 cursor-pointer rounded-full border border-foreground/30 px-2 text-sm font-bold hover:border-foreground aria-pressed:bg-foreground aria-pressed:text-background sm:px-3"
-            onClick={() => setKind(value)}
+            className="min-h-11 cursor-pointer rounded-lg text-xs font-bold hover:bg-foreground/10 aria-pressed:bg-foreground aria-pressed:text-background sm:text-sm"
+            onClick={() => {
+              if (value !== kind) setReady("");
+              setKind(value);
+              show();
+              input.current?.focus();
+            }}
           >
             {filters[value]}
           </button>
         ))}
       </div>
-      <form
-        role="search"
-        aria-label="Tag a post"
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSubmitted(true);
-        }}
-      >
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute top-3 left-3"
+          size={18}
+          aria-hidden
+        />
         <input
+          ref={input}
+          role="combobox"
           type="search"
-
+          autoComplete="off"
           aria-label={prompt}
           placeholder={prompt}
+          aria-autocomplete="list"
+          aria-expanded={expanded}
+          aria-controls={expanded ? id : undefined}
+          aria-activedescendant={
+            expanded && active >= 0 ? id + "-" + active : undefined
+          }
           maxLength={music ? 100 : 120}
-          className={paperField}
+          className={cn(paperField, "pl-10")}
           value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setSubmitted(false);
+          onClick={show}
+          onChange={(e) => {
+            if (tagSearchPath(kind, e.target.value) !== path) setReady("");
+            setQuery(e.target.value);
+            show();
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            const options =
+              list.current?.querySelectorAll<HTMLElement>('[role="option"]');
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (expanded && active >= 0) options?.[active]?.click();
+              else if (path) {
+                setOpen(true);
+                setReady(path);
+              }
+            }
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              if (!expanded) {
+                show();
+                return;
+              }
+              if (!options?.length) return;
+              const next =
+                e.key === "ArrowDown"
+                  ? (active + 1) % options.length
+                  : active <= 0
+                    ? options.length - 1
+                    : active - 1;
+              setActive(next);
+              options[next].scrollIntoView({ block: "nearest" });
+            }
           }}
         />
-        <button
-          type="submit"
-          className={cn(accent, "size-11 shrink-0 px-0")}
-          disabled={!path}
-          aria-label="Search catalogue"
-        >
-          <Search size={19} />
-        </button>
-      </form>
-      {music && !path && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Enter 2–100 characters to search MusicBrainz.
+      </div>
+      {music && query.trim() && !path && (
+        <p role="status" className="text-xs">
+          Enter 2 to 100 characters to search MusicBrainz.
         </p>
       )}
-      {submitted && path && (
-        <Remote<{ items: Item[] }>
-          path={path}
-          loading={
-            <p role="status" className="text-sm">
-              Searching {filters[kind].toLowerCase()}…
-            </p>
-          }
-        >
-          {({ items }) => {
-            const tags = items.flatMap((item) => tagFor(item, kind) ?? []);
-            if (!tags.length)
-              return (
-                <p role="status" className="text-sm">
-                  No matches. Try another spelling.
-                </p>
-              );
-            return (
-              <>
-                <p role="status" className="text-sm text-muted-foreground">
-                  {tags.length} {tags.length === 1 ? "result" : "results"} ·{" "}
-                  {music ? "MusicBrainz" : "TMDB"}
-                </p>
-                <ul
-                  aria-label="Tag results"
-                  className="max-h-[min(32dvh,12rem)] divide-y divide-foreground/20 overflow-y-auto p-2"
-                >
-                  {tags.map((tag) => (
-                    <li key={tag.attachment.id}>
-                      <button
-                        type="button"
-                        onClick={() => choose(tag)}
-                        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-1 py-2.5 text-left hover:bg-foreground/5"
-                      >
-                        {tag.item && <Summary item={tag.item} />}
-                        <Plus aria-hidden size={17} className="shrink-0" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            );
+      {expanded && (
+        <div
+          data-tag-results=""
+          popover="manual"
+          ref={list}
+          onToggle={(event) => {
+            if (event.newState === "closed") {
+              setOpen(false);
+              input.current?.focus();
+            }
           }}
-        </Remote>
+          className="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-xl border border-foreground/25 bg-background p-1 text-foreground shadow-lg"
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <div id={id} role="listbox" aria-label="Tag suggestions">
+            {ready !== path ? (
+              loading
+            ) : (
+              <Remote<{ items: Item[] }> path={path} loading={loading}>
+                {({ items }) => {
+                  const tags = items.flatMap(
+                    (item) => tagFor(item, kind) ?? [],
+                  );
+                  if (!tags.length)
+                    return (
+                      <p className="p-3 text-sm" role="status">
+                        No matches. Try another spelling.
+                      </p>
+                    );
+                  return (
+                    <>
+                      <p
+                        className="px-2 py-1 text-xs text-muted-foreground"
+                        role="status"
+                      >
+                        {tags.length} {tags.length === 1 ? "result" : "results"}{" "}
+                        &middot; {music ? "MusicBrainz" : "TMDB"}
+                      </p>
+                      {tags.map((tag, i) => (
+                        <div
+                          key={tag.attachment.id}
+                          id={id + "-" + i}
+                          role="option"
+                          aria-selected={active === i}
+                          className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-foreground/5 aria-selected:bg-primary/20"
+                          onClick={() => choose(tag)}
+                        >
+                          {tag.item && <Summary item={tag.item} />}
+                          <Plus size={16} aria-hidden className="shrink-0" />
+                        </div>
+                      ))}
+                    </>
+                  );
+                }}
+              </Remote>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -229,20 +341,22 @@ export function FeedTagPicker({
   change: (value?: FeedTag) => void;
   disabled: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const control = useRef<HTMLButtonElement>(null);
+  const control = useRef<HTMLFieldSetElement>(null);
   function update(tag?: FeedTag) {
     change(tag);
-    setOpen(false);
-    requestAnimationFrame(() => control.current?.focus());
+    requestAnimationFrame(() =>
+      control.current
+        ?.querySelector<HTMLElement>(tag ? "button" : "input")
+        ?.focus(),
+    );
   }
   return (
-    <fieldset className="min-w-0" disabled={disabled}>
+    <fieldset ref={control} className="min-w-0" disabled={disabled}>
       <legend className="sr-only">
         Related title, artist or album (optional)
       </legend>
       {selected ? (
-        <div className="flex items-center justify-between gap-3">
+        <div className="inline-flex max-w-full items-center gap-2 rounded-xl border border-foreground/20 bg-foreground/5 pl-2">
           <Link
             href={catalog(selected.attachment.kind, selected.attachment.id)}
             prefetch={false}
@@ -256,7 +370,7 @@ export function FeedTagPicker({
           </Link>
           <button
             type="button"
-            ref={control}
+
             className={quietInk + " size-11 shrink-0"}
             aria-label="Remove tag"
             onClick={() => update()}
@@ -265,45 +379,7 @@ export function FeedTagPicker({
           </button>
         </div>
       ) : (
-        <Popover.Root modal open={open} onOpenChange={setOpen}>
-          <Popover.Trigger asChild>
-            <button
-              type="button"
-              ref={control}
-              className={quietInk + " text-left"}
-              aria-label="Tag a movie, TV show, artist or album"
-            >
-              <Tag size={17} aria-hidden /> Tag media
-            </button>
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Content
-              aria-label="Find media to tag"
-              sideOffset={6}
-              collisionPadding={10}
-              align="start"
-              className="z-[60] max-h-[min(70dvh,var(--radix-popover-content-available-height))] w-[min(26rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-foreground/25 bg-background p-3 shadow-lg"
-              onOpenAutoFocus={(e) => {
-                e.preventDefault();
-                (e.currentTarget as HTMLElement)
-                  .querySelector("input")
-                  ?.focus();
-              }}
-            >
-              <div className="flex items-center justify-between">
-                <strong>Tag media</strong>
-                <Popover.Close
-                  type="button"
-                  aria-label="Close tag search"
-                  className="grid size-11 place-items-center"
-                >
-                  <X size={17} />
-                </Popover.Close>
-              </div>
-              <TagSearch choose={update} initialCommunity={initialCommunity} />
-            </Popover.Content>
-          </Popover.Portal>
-        </Popover.Root>
+        <TagSearch initialCommunity={initialCommunity} choose={update} />
       )}
     </fieldset>
   );

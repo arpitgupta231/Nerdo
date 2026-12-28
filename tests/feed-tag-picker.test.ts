@@ -124,11 +124,14 @@ it("keeps media filters on cursor pages and separates community timelines", () =
   }
   expect(feedQuery.safeParse({ media: "other" }).success).toBe(false);
 });
-it("starts with a collapsed tag dialog trigger", () => {
+it("shows inline media filters and a collapsed search combobox", () => {
   const html = renderToStaticMarkup(
     createElement(FeedTagPicker, { disabled: false, change: vi.fn() }),
   );
-  expect(html).toContain('aria-haspopup="dialog"');
+  expect(html).toContain('role="combobox"');
+  for (const label of ["Movies", "TV shows", "Albums", "Artists"])
+    expect(html).toContain(label);
   expect(html).toContain('aria-expanded="false"');
-  expect(html).not.toContain('type="search"');
+  expect(html).toContain('type="search"');
+  expect(html).not.toContain('role="listbox"');
 });

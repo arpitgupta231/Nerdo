@@ -1,4 +1,5 @@
 "use client";
+import { useRef } from "react";
 import { Avatar, Dialog, DropdownMenu, Separator } from "radix-ui";
 import { Ellipsis, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -102,6 +103,16 @@ export function Sheet({
   close: () => void;
   returnFocus: () => void;
 }) {
+  const content = useRef<HTMLDivElement>(null);
+  function dismissSuggestions(event: Event) {
+    const suggestions = content.current?.querySelector<HTMLElement>(
+      "[data-tag-results]:popover-open",
+    );
+    if (suggestions) {
+      event.preventDefault();
+      suggestions.hidePopover();
+    }
+  }
   return (
     <Dialog.Root
       open
@@ -112,6 +123,9 @@ export function Sheet({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/35" />
         <Dialog.Content
+          ref={content}
+          onEscapeKeyDown={dismissSuggestions}
+          onPointerDownOutside={dismissSuggestions}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             returnFocus();
