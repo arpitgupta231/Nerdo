@@ -14,32 +14,70 @@ import Link from "next/link";
 
 type State = "guest" | "member" | "onboarding" | "unknown" | "unavailable";
 const Session = createContext<State>("unknown");
+const Viewer = createContext<string | null>(null);
+export function useViewerScope() {
+  return useContext(Viewer);
+}
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>("unknown");
   const path = usePathname();
+  const [scope, setScope] = useState<{ path: string; owner: string } | null>(
+    null,
+  );
   useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
+    let active: AbortController | undefined;
+    async function load(controller: AbortController) {
       const result = await fetch("/api/v1/me", {
         cache: "no-store",
         signal: controller.signal,
       });
-      const next =
-        result.status === 401
+      const viewer = result.ok ? (await result.json()).data : null;
+      if (controller.signal.aborted) return;
+      const guest = result.status === 401;
+      setState(
+        guest
           ? "guest"
-          : !result.ok
+          : !viewer
             ? "unavailable"
-            : (await result.json()).data.profile
+            : viewer.profile
               ? "member"
-              : "onboarding";
-      if (!controller.signal.aborted) setState(next);
+              : "onboarding",
+      );
+      setScope(
+        guest
+          ? { path, owner: "guest" }
+          : viewer?.id
+            ? { path, owner: "user:" + viewer.id }
+            : null,
+      );
     }
-    load().catch(() => {
-      if (!controller.signal.aborted) setState("unavailable");
-    });
-    return () => controller.abort();
+    function refresh(event?: Event) {
+      active?.abort();
+      if (event) {
+        setScope(null);
+        if (document.hidden) return;
+      }
+      active = new AbortController();
+      const controller = active;
+      load(controller).catch(() => {
+        if (!controller.signal.aborted) setState("unavailable");
+      });
+    }
+    refresh();
+    if (path === "/catalog")
+      document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active?.abort();
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [path]);
-  return <Session.Provider value={state}>{children}</Session.Provider>;
+  return (
+    <Session.Provider value={state}>
+      <Viewer.Provider value={scope?.path === path ? scope.owner : null}>
+        {children}
+      </Viewer.Provider>
+    </Session.Provider>
+  );
 }
 export function Navigation() {
   return (

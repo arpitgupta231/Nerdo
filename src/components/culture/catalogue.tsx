@@ -3,13 +3,13 @@ import { OpeningDetails } from "./catalog-loading";
 import { MusicBrainzResults } from "./musicbrainz-results";
 import { MusicResults } from "./music-results";
 import Link from "next/link";
-import { ArrowUpRight, Search, X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import type { CatalogTitle } from "@/modules/catalog-contract";
 import { Remote } from "./remote";
 import { Poster, Meta, Pager, pill } from "./title";
-import { accent, quietInk } from "@/components/ui/editorial-styles";
+import { quietInk } from "@/components/ui/editorial-styles";
 import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
+import { DiscoverSearch } from "./discover-search";
 
 type Query = {
   mb?: boolean;
@@ -54,39 +54,14 @@ export function Catalogue(props: Query) {
         <h1 className="text-[min(3rem,15vw)] sm:text-6xl">
           Discover<span className="text-primary">.</span>
         </h1>
-        <form
-          action="/catalog"
-          role="search"
-          className="relative flex w-full max-w-lg items-center"
-        >
-          <input type="hidden" name="kind" value={kind} />
-          {props.mb && (
-            <input type="hidden" name="source" value="musicbrainz" />
-          )}
-          <Input
-            type="search"
-            aria-label={prompt}
-            name="q"
-            maxLength={music ? 100 : 120}
-            pattern={music ? String.raw`\s*|.{2,}` : undefined}
-            title={
-              music
-                ? "Enter at least two characters or clear the search."
-                : undefined
-            }
-            key={kind + ":" + q}
-            defaultValue={q}
-            placeholder={prompt}
-            className="h-13 min-w-0 rounded-full border-[1.5px] border-foreground/60 bg-background pr-14 pl-5 text-base"
-          />
-          <button
-            className={cn(accent, "absolute right-1 size-11 shrink-0 px-0")}
-            aria-label="Search"
-            type="submit"
-          >
-            <Search />
-          </button>
-        </form>
+        <DiscoverSearch
+          key={kind + ":" + q}
+          kind={kind}
+          q={q}
+          music={music}
+          mb={props.mb}
+          prompt={prompt}
+        />
       </div>
       <div className="mt-4 mb-5 flex flex-wrap items-center justify-between gap-x-4 border-y border-foreground/30 py-1.5 sm:mt-6 sm:mb-7">
         <nav
