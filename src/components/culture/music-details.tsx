@@ -3,7 +3,14 @@ import Link from "next/link";
 import { AlbumCover } from "./album-cover";
 import { historicalCovers } from "@/providers/cover-art-archive";
 import type { ReactNode } from "react";
-import { ArtistLoading, AlbumLoading } from "./catalog-loading";
+import {
+  ArtistLoading,
+  AlbumLoading,
+  artistFacts,
+  musicRow,
+  detailTitle,
+  detailLabel,
+} from "./catalog-loading";
 import { Remote } from "./remote";
 import { duration } from "./duration";
 import { Discography } from "./discography";
@@ -80,7 +87,7 @@ function Artist({
         action={action}
       />
       {facts.length ? (
-        <dl className="grid gap-x-5 gap-y-3 rounded-2xl border-2 bg-white p-4 shadow-[4px_4px_0_var(--foreground)] sm:grid-cols-2 sm:p-5">
+        <dl className={artistFacts}>
           {facts.map(([label, value]) => (
             <div key={label} className="min-w-0">
               <dt className="text-sm font-semibold text-muted-foreground">
@@ -124,35 +131,35 @@ export function MusicDetails({
     );
   return (
     <section aria-label={item.name + " details"} className="wrap-anywhere">
-      <header className="flex items-start gap-3 sm:gap-5">
-        <AlbumCover
-          key={item.id}
-          name={item.name}
-          sources={historicalCovers(item.id, item.edition?.id)}
-        />
-        <div className="min-w-0 grow">
-          <h1 className="text-2xl sm:text-4xl">{item.name}</h1>
-          <p className="mt-1 text-base sm:text-lg font-bold">
-            {item.artistCredit ?? "Artist unknown"}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {[
-              item.type,
-              item.firstReleaseDate &&
-                "First released " + item.firstReleaseDate,
-              item.disambiguation,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          {action}
+      <header className="@container border-t-2 pt-4">
+        <div className={musicRow}>
+          <AlbumCover
+            key={item.id}
+            name={item.name}
+            sources={historicalCovers(item.id, item.edition?.id)}
+          />
+          <div className="min-w-0 grow">
+            <p className={detailLabel}>{item.type || "Album"}</p>
+            <h1 className={detailTitle}>{item.name}</h1>
+            <p className="mt-1 text-base sm:text-lg font-bold">
+              {item.artistCredit ?? "Artist unknown"}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {[
+                item.firstReleaseDate &&
+                  "First released " + item.firstReleaseDate,
+                item.disambiguation,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            {action}
+          </div>
         </div>
       </header>
       <LinkedDescription key={item.id + item.wikidataId} item={item} />
-      <div>
-        <h2 className="mt-3 text-lg font-bold tracking-tight">
-          Representative edition
-        </h2>
+      <div className="mt-5 border-t-2 pt-5">
+        <h2 className="text-2xl">Representative edition</h2>
         {edition ? (
           <>
             <p className="mt-1">
@@ -172,11 +179,8 @@ export function MusicDetails({
               </div>
             ) : edition.media.length ? (
               edition.media.map((m) => (
-                <div
-                  key={m.position}
-                  className="mt-3 rounded-2xl border-2 bg-white p-3 shadow-[4px_4px_0_var(--foreground)] sm:p-4"
-                >
-                  <h3 className="border-b-2 pb-2 font-display text-xl font-bold">
+                <div key={m.position} className="mt-5 border-t-2 pt-4">
+                  <h3 className="border-b pb-2 font-display text-xl font-bold">
                     {[
                       edition.media.length > 1
                         ? "Medium " + m.position
@@ -190,7 +194,7 @@ export function MusicDetails({
                     {m.tracks.map((t, i) => (
                       <li
                         key={i}
-                        className="grid grid-cols-[2rem_1fr_auto] gap-2 py-2 text-sm tabular-nums"
+                        className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-2 py-3 text-sm tabular-nums"
                       >
                         <span className="text-muted-foreground">
                           {t.number}

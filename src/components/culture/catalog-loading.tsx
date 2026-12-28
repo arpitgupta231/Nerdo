@@ -68,12 +68,21 @@ export function MusicRowsLoading({ artist }: { artist: boolean }) {
   );
 }
 
-export function ArtistLoading() {
+export const musicRow =
+  "flex flex-col items-start gap-4 @min-[17rem]:flex-row sm:gap-7";
+export const portraitSize = "size-24 shrink-0 sm:size-40 lg:size-48";
+export const detailTitle =
+  "mt-2 text-balance text-3xl @min-[21rem]:text-4xl @min-[32rem]:text-5xl @min-[42rem]:text-6xl";
+export const detailLabel =
+  "border-l-4 border-primary pl-2 text-xs font-extrabold tracking-[0.12em] uppercase";
+export const artistFacts =
+  "grid grid-cols-2 gap-4 border-t border-foreground/20 pt-4 sm:grid-cols-3 lg:grid-cols-5";
+export function ArtistLoading({ store = false }: { store?: boolean }) {
   return (
     <Loading label="artist details and discography">
       <div className="@container border-t-2 border-foreground/20 pt-4">
-        <div className="flex flex-col items-start gap-4 @min-[17rem]:flex-row @min-[17rem]:items-center sm:gap-7">
-          <Block className="size-24 shrink-0 rounded-full bg-primary/35 sm:size-36" />
+        <div className={cn(musicRow, "@min-[17rem]:items-center")}>
+          <Block className={cn(portraitSize, "rounded-full bg-primary/35")} />
           <div className="min-w-0 flex-1 space-y-3 py-2 sm:py-2.5">
             <Block className="h-3 w-16" />
             <Block className="h-9 w-3/4 max-w-sm sm:h-14" />
@@ -82,14 +91,16 @@ export function ArtistLoading() {
           </div>
         </div>
       </div>
-      <div className="mt-4 grid gap-x-5 gap-y-3 rounded-2xl border-2 border-foreground/20 bg-white/60 p-4 sm:grid-cols-2 sm:p-5">
-        {widths.map((width) => (
-          <div key={width} className="space-y-2 py-1">
-            <Block className="h-3 w-20" />
-            <Block className={cn("h-5", width)} />
-          </div>
-        ))}
-      </div>
+      {!store && (
+        <div className={cn(artistFacts, "mt-4")}>
+          {widths.map((width) => (
+            <div key={width} className="space-y-2 py-1">
+              <Block className="h-3 w-20" />
+              <Block className={cn("h-5", width)} />
+            </div>
+          ))}
+        </div>
+      )}
       <div className="mt-12 space-y-4 border-t-2 border-foreground/20 pt-5">
         <Block className="h-7 w-2/3 max-w-xs" />
         <Block className="h-4 w-4/5 max-w-md" />
@@ -107,30 +118,37 @@ export function ArtistLoading() {
   );
 }
 
-export const coverWidth = "w-24 shrink-0 min-[375px]:w-28 sm:w-36";
+export const coverWidth = "w-24 shrink-0 min-[375px]:w-28 sm:w-44 lg:w-56";
 
-export function AlbumLoading() {
+export function AlbumLoading({ store = false }: { store?: boolean }) {
   return (
     <Loading label="album details">
-      <div className="flex gap-3 sm:gap-5">
-        <div className={coverWidth}>
-          <Block className="aspect-square rounded-xl border-2 border-foreground/15 bg-primary/20" />
-          <Block className="mt-2 h-3 w-full" />
-          <Block className="mt-1 h-3 w-2/3" />
-        </div>
-        <div className="min-w-0 flex-1 space-y-3">
-          <Block className="h-6 w-4/5 max-w-sm sm:h-9" />
-          <Block className="h-4 w-1/2" />
-          <Block className="h-3 w-2/3" />
-          <Block className="h-4 w-24 max-w-full" />
+      <div className="@container border-t-2 border-foreground/20 pt-4">
+        <div className={musicRow}>
+          <div className={coverWidth}>
+            <Block className="aspect-square rounded-xl border-2 border-foreground/15 bg-primary/20" />
+            <Block className="mt-2 h-3 w-full" />
+            <Block className="mt-1 h-3 w-2/3" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-3">
+            <Block className="h-3 w-20" />
+            <Block className="h-9 w-4/5 max-w-sm sm:h-14" />
+            <Block className="h-4 w-1/2" />
+            <Block className="h-3 w-2/3" />
+            <Block className="h-4 w-24 max-w-full" />
+          </div>
         </div>
       </div>
-      <div className="mt-4 space-y-2">
-        <Block className="h-5 w-48 max-w-full" />
-        <Block className="h-4 w-2/3 max-w-md" />
-        <Block className="h-3 w-1/2 max-w-xs" />
-      </div>
-      <div className="mt-4 divide-y divide-foreground/15 rounded-2xl border-2 border-foreground/20 bg-white/60 p-3 sm:p-4">
+      {store ? (
+        <Block className="mt-3 h-5 w-40" />
+      ) : (
+        <div className="mt-5 space-y-2 border-t-2 border-foreground/20 pt-5">
+          <Block className="h-5 w-48 max-w-full" />
+          <Block className="h-4 w-2/3 max-w-md" />
+          <Block className="h-3 w-1/2 max-w-xs" />
+        </div>
+      )}
+      <div className="mt-5 divide-y divide-foreground/15 border-t-2 border-foreground/20 pt-4">
         <Block className="mb-3 h-6 w-32" />
         {widths.map((width) => (
           <div
@@ -150,16 +168,14 @@ export function AlbumLoading() {
 export const titleGrid =
   "grid grid-cols-1 items-start gap-8 @min-[43rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[56rem]:grid-cols-[minmax(0,1fr)_23rem]";
 export const posterGrid =
-  "grid grid-cols-1 items-start gap-5 @min-[17rem]:grid-cols-[28%_1fr]";
+  "@container/poster grid grid-cols-1 items-start gap-4 @min-[17rem]:grid-cols-[30%_minmax(0,1fr)] @min-[56rem]:gap-7";
 export const backdropSize =
-  "relative aspect-[2/1] overflow-hidden rounded-3xl border-2 sm:aspect-[3/1]";
+  "relative aspect-[2/1] overflow-hidden rounded-xl sm:aspect-[3/1]";
 
 export function TitleLoading() {
   return (
     <Loading label="title details">
-      <Block
-        className={cn(backdropSize, "border-foreground/15 bg-primary/15")}
-      />
+      <Block className={cn(backdropSize, "bg-primary/15")} />
       <div className={cn(titleGrid, "mt-6")}>
         <div>
           <div className={posterGrid}>
@@ -180,7 +196,16 @@ export function TitleLoading() {
         </div>
         <div className="border-y-2 border-foreground/20 py-5">
           <Block className="h-6 w-1/2" />
-          <Block className="mt-6 h-6 w-3/4" />
+          <Block className="mt-6 h-6 w-3/4" />{" "}
+          <div className="my-4 flex gap-2">
+            <Block className="h-11 flex-1 rounded-full" />
+            <Block className="h-11 flex-1 rounded-full" />
+          </div>
+          {widths.slice(0, 3).map((width) => (
+            <div key={width} className="border-t border-foreground/15 py-3.5">
+              <Block className={cn("h-4", width)} />
+            </div>
+          ))}
         </div>
       </div>
     </Loading>

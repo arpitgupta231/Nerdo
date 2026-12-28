@@ -16,7 +16,7 @@ export function AlbumCover({
   const source = sources[attempt];
   return (
     <figure className={coverWidth}>
-      <div className="grid aspect-square place-items-center overflow-hidden rounded-xl border-2 bg-foreground/5">
+      <div className="grid aspect-square place-items-center overflow-hidden rounded-md border border-foreground/20 bg-primary/10">
         {source ? (
           <Image
             key={source.src}
@@ -37,7 +37,7 @@ export function AlbumCover({
           />
         ) : (
           <div className="text-center text-sm">
-            <Disc3 className="mx-auto mb-1 size-7" aria-hidden />
+            <Disc3 className="mx-auto mb-1 size-8 sm:size-14" aria-hidden />
             Cover unavailable
           </div>
         )}

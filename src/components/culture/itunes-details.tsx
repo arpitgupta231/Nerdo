@@ -4,7 +4,14 @@ import { ArrowUpRight, Mic2 } from "lucide-react";
 import type { ITunesDetail, ITunesKind } from "@/modules/itunes-contract";
 import { quietInk } from "@/components/ui/editorial-styles";
 import { Remote } from "./remote";
-import { AlbumLoading, ArtistLoading } from "./catalog-loading";
+import {
+  AlbumLoading,
+  ArtistLoading,
+  detailTitle,
+  detailLabel,
+  portraitSize,
+  musicRow,
+} from "./catalog-loading";
 import {
   MusicRows,
   itunesHref,
@@ -31,7 +38,7 @@ export function ITunesDetailPage({
   return (
     <Remote<{ item: ITunesDetail }>
       path={"music/itunes?" + new URLSearchParams({ kind, id })}
-      loading={artist ? <ArtistLoading /> : <AlbumLoading />}
+      loading={artist ? <ArtistLoading store /> : <AlbumLoading store />}
       missing={
         <div role="status" className="space-y-3">
           <h1 className="text-4xl">{label} not found</h1>
@@ -84,9 +91,18 @@ function ITunesHeader({
       : null;
   return (
     <header className="@container border-t-2 pt-4">
-      <div className="flex flex-col items-start gap-4 @min-[20rem]:flex-row @min-[20rem]:items-center sm:gap-7">
+      <div
+        className={
+          musicRow +
+          (item.kind === "artist" ? " @min-[17rem]:items-center" : "")
+        }
+      >
         {item.kind === "artist" ? (
-          <div className="grid size-24 shrink-0 place-items-center rounded-full border-2 bg-primary shadow-[4px_4px_0_var(--foreground)] sm:size-36">
+          <div
+            className={
+              portraitSize + " grid place-items-center rounded-full bg-primary"
+            }
+          >
             <Mic2 aria-hidden className="size-1/2" />
           </div>
         ) : (
@@ -97,10 +113,10 @@ function ITunesHeader({
           />
         )}
         <div className="min-w-0 flex-1 wrap-anywhere">
-          <p className="text-xs font-extrabold tracking-[0.16em] uppercase">
+          <p className={detailLabel}>
             {item.kind === "artist" ? "Artist" : "Album"} · iTunes (US)
           </p>
-          <h1 className="mt-2 text-4xl sm:text-6xl">{item.name}</h1>
+          <h1 className={detailTitle}>{item.name}</h1>
           {item.kind === "album" && (
             <p className="mt-1 font-bold">
               {item.artistId && item.artistCredit ? (
@@ -147,8 +163,8 @@ function Tracklist({
     (song) => (song.disc ?? 1) > 1 || song.disc !== item.songs[0]?.disc,
   );
   return (
-    <section className="rounded-2xl border-2 bg-white p-3 shadow-[4px_4px_0_var(--foreground)] sm:p-4">
-      <h2 className="border-b-2 pb-2 text-2xl">Tracklist</h2>
+    <section className="border-t-2 pt-4">
+      <h2 className="border-b pb-2 text-2xl">Tracklist</h2>
       {!item.songs.length ? (
         <p role="status" className="pt-3">
           No tracklist available for this edition.

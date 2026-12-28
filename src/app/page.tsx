@@ -3,7 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowUpRight,
-  Asterisk,
+  Clapperboard,
+  Tv,
+  Mic2,
+  UsersRound,
   Disc3,
   NotebookPen,
   ScanEye,
@@ -15,36 +18,57 @@ const label = "text-xs font-extrabold uppercase tracking-[0.16em]";
 
 function Cover() {
   return (
-    <div className="relative mx-auto w-[88%] max-w-[26rem] rotate-3 border-2 bg-primary shadow-[6px_6px_0_var(--foreground)] md:w-[91%] md:max-w-none">
+    <div className="relative isolate mx-auto w-[97%] max-w-[30rem] md:max-w-none">
       <svg
         aria-hidden="true"
+        className="absolute top-[6%] right-0 -z-10 w-[78%] fill-foreground"
         viewBox="0 0 400 400"
-        className="w-full fill-background"
       >
-        {Array.from({ length: 24 }, (_, i) => (
-          <path
+        <circle cx="200" cy="200" r="200" />
+        {Array.from({ length: 25 }, (_, i) => (
+          <circle
             key={i}
-            transform={`rotate(${i * 15} 200 196)`}
-            d="M200 196 171 -110H208Z"
+            cx="200"
+            cy="200"
+            r={191 - i * 4}
+            className="fill-none stroke-background/40"
+            strokeWidth={i % 6 === 0 ? 2 : 0.65}
           />
         ))}
+        <circle cx="200" cy="200" r="80" className="fill-primary" />
+        <circle cx="200" cy="200" r="10" className="fill-background" />
       </svg>
-      <Image
-        src="/groove.svg"
-        alt="A grinning vinyl record strutting in orange sneakers"
-        width={580}
-        height={540}
-        className="absolute -top-[2%] -left-[4%] w-[108%] max-w-none -rotate-6"
-        unoptimized
-        preload
-      />
-      <div
-        aria-hidden="true"
-        className="flex items-center justify-between border-t-2 bg-background px-3 py-1.5 font-mono text-[11px] font-bold tracking-widest sm:text-sm"
-      >
-        <span>NERDO RECORDS</span>
-        <span className="mx-4 h-1 flex-1 border-y" />
-        <span>SIDE A</span>
+      <div className="relative w-[78%] -rotate-3 border-2 bg-primary shadow-[4px_5px_0_var(--foreground)]">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 400 400"
+          className="w-full fill-background"
+        >
+          {Array.from({ length: 24 }, (_, i) => (
+            <path
+              key={i}
+              transform={`rotate(${i * 15} 200 196)`}
+              d="M200 196 171 -110H208Z"
+            />
+          ))}
+        </svg>
+        <Image
+          src="/groove.svg"
+          alt="A grinning vinyl record strutting in orange sneakers"
+          width={580}
+          height={540}
+          className="absolute -top-[2%] -left-[4%] w-[108%] max-w-none"
+          unoptimized
+          preload
+        />
+        <div
+          aria-hidden="true"
+          className="flex items-center justify-between border-t-2 bg-background px-3 py-1.5 font-mono text-[10px] font-bold tracking-widest sm:text-xs"
+        >
+          <span>NERDO RECORDS</span>
+          <span className="mx-4 h-1 flex-1 border-y" />
+          <span>SIDE A</span>
+        </div>
       </div>
     </div>
   );
@@ -54,20 +78,16 @@ function Hero() {
   return (
     <section
       aria-labelledby="cover-title"
-      className="grid items-center gap-10 py-10 sm:py-14 md:grid-cols-[1.22fr_1fr] md:gap-6 lg:py-20"
+      className="grid items-center gap-8 pt-5 pb-10 sm:py-12 md:grid-cols-[1.1fr_1fr] md:gap-7 lg:py-16"
     >
       <div>
-        <div className={label + " mb-5 flex items-center gap-3"}>
-          <Asterisk
-            strokeWidth={3}
-            aria-hidden
-            className="size-7 rounded-full bg-primary"
-          />
-          Movies / TV / Music
+        <div className={label + " mb-4 flex items-center gap-3"}>
+          <span aria-hidden className="h-2 w-8 bg-primary" /> Movies / TV /
+          Music
         </div>
         <h1
           id="cover-title"
-          className="text-[clamp(3.4rem,17vw,6.5rem)] leading-[0.94] tracking-[-0.08em] md:text-[clamp(4rem,8.6vw,7.25rem)]"
+          className="text-[clamp(3.4rem,18vw,6.5rem)] leading-[0.94] tracking-[-0.08em] md:text-[clamp(4rem,8.6vw,7.25rem)]"
         >
           Your taste,
           <br />
@@ -84,11 +104,11 @@ function Hero() {
           </em>
           .
         </h1>
-        <p className="mt-8 max-w-[27rem] text-lg leading-relaxed font-medium text-muted-foreground lg:text-xl">
-          Discover movies, TV shows and music. Keep a private viewing diary and
-          find the threads that connect your favourites.
+        <p className="mt-5 max-w-[28rem] text-base leading-relaxed font-medium text-muted-foreground lg:text-xl">
+          Log what you watch, explore the music you love and meet people who
+          share your taste.
         </p>
-        <div className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-3">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <Link
             className={cn(
               accent,
@@ -106,6 +126,39 @@ function Hero() {
   );
 }
 
+const channels = [
+  { name: "Movies", kind: "movie", Icon: Clapperboard },
+  { name: "TV shows", kind: "tv", Icon: Tv },
+  { name: "Artists", kind: "artist", Icon: Mic2 },
+  { name: "Albums", kind: "release-group", Icon: Disc3 },
+];
+function IndexLinks() {
+  return (
+    <nav
+      aria-label="Explore the catalogue"
+      className="grid grid-cols-2 border-y-2 border-foreground sm:grid-cols-4"
+    >
+      {channels.map(({ name, kind, Icon }) => (
+        <Link
+          key={kind}
+          href={"/catalog?kind=" + kind}
+          className="group flex min-h-14 items-center gap-2 px-2 font-display text-base font-bold tracking-tight hover:bg-foreground/5 odd:border-r max-sm:nth-[-n+2]:border-b sm:min-h-20 sm:border-r sm:px-4 sm:text-xl sm:last:border-0 lg:gap-4 lg:px-6 lg:text-2xl"
+        >
+          <Icon
+            aria-hidden
+            className="size-5 shrink-0 text-foreground lg:size-7"
+            strokeWidth={1.8}
+          />
+          {name}
+          <ArrowUpRight
+            aria-hidden
+            className="ml-auto size-4 shrink-0 group-hover:stroke-[3] sm:size-5"
+          />
+        </Link>
+      ))}
+    </nav>
+  );
+}
 const features = [
   {
     title: "Keep a diary",
@@ -120,16 +173,19 @@ const features = [
     Icon: ScanEye,
   },
   {
-    title: "Dig into an album",
-    text: "Look up artist credits, release dates and track lists for individual editions.",
-    href: "/catalog?kind=release-group",
-    Icon: Disc3,
+    title: "Find your people",
+    text: "Join a community for films, shows or music. Choose the genres you want to share for taste matches.",
+    href: "/communities",
+    Icon: UsersRound,
   },
 ];
 
 function Contents() {
   return (
-    <section aria-labelledby="contents" className="border-t-2 pb-12 sm:pb-20">
+    <section
+      aria-labelledby="contents"
+      className="pt-6 pb-10 sm:pt-10 sm:pb-14"
+    >
       <h2 id="contents" className={label + " py-5"}>
         Inside Nerdo
       </h2>
@@ -137,7 +193,7 @@ function Contents() {
         <Link
           key={href}
           href={href}
-          className="group grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 border-t border-foreground/30 py-6 @min-[43rem]:grid-cols-[auto_1fr_36%_auto] @min-[43rem]:gap-x-6 lg:py-8"
+          className="group grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 border-t border-foreground/30 py-5 @min-[43rem]:grid-cols-[auto_1fr_36%_auto] @min-[43rem]:gap-x-6 lg:py-6"
         >
           <span className="flex items-center gap-5 font-mono text-sm font-bold">
             0{i + 1}
@@ -165,8 +221,9 @@ function Contents() {
 
 export default function Home() {
   return (
-    <div className="@container -my-8 border-t-2 sm:-my-12">
+    <div className="@container -my-8 sm:-my-12 md:border-t-2">
       <Hero />
+      <IndexLinks />
       <Contents />
       <section className="relative isolate overflow-hidden bg-primary px-6 py-9 sm:px-12 sm:py-14">
         <svg

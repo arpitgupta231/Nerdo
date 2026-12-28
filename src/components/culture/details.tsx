@@ -8,6 +8,7 @@ import type { LibraryDetail } from "@/modules/library-types";
 import {
   TitleLoading,
   titleGrid,
+  detailLabel,
   posterGrid,
   backdropSize,
 } from "./catalog-loading";
@@ -51,7 +52,7 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
   return (
     <>
       {title.backdrop && (
-        <div className={backdropSize + " border-foreground"}>
+        <div className={backdropSize}>
           <Image
             src={title.backdrop}
             fill
@@ -72,24 +73,26 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
             >
               <Poster title={title} />
             </div>
-            <div className="min-w-0 space-y-3">
-              <p className="text-sm font-bold uppercase tracking-widest">
+            <div className="min-w-0 space-y-2 @min-[32rem]/poster:space-y-4">
+              <p className={detailLabel}>
                 {title.kind === "movie" ? "Movie" : "TV show"}
                 {title.classification === "anime" && " · Anime"}
                 {title.date && " · " + title.date}
               </p>
-              <h1 className="text-4xl wrap-anywhere sm:text-6xl">
+              <h1 className="text-balance text-3xl wrap-anywhere @min-[21rem]/poster:text-4xl @min-[32rem]/poster:text-5xl @min-[42rem]/poster:text-6xl">
                 {title.title}
               </h1>
 
-              <p className="font-semibold text-muted-foreground">
-                {title.genres.join(" · ")}
-              </p>
+              {title.genres.length > 0 && (
+                <p className="font-semibold text-muted-foreground">
+                  {title.genres.join(" · ")}
+                </p>
+              )}
               <p
                 aria-live="polite"
-                className="flex flex-wrap items-center gap-1 text-sm font-bold"
+                className="flex items-start gap-1 text-sm font-bold"
               >
-                <Star className="fill-primary" size={18} aria-hidden />
+                <Star className="shrink-0 fill-primary" size={18} aria-hidden />
                 {aggregate.average === null
                   ? "No Nerdo ratings yet"
                   : aggregate.average.toFixed(1) +
@@ -123,17 +126,25 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
                 : undefined
             }
           />
-          {title.directors.length > 0 && (
-            <section>
-              <h2 className="mb-2 text-2xl">Directed by</h2>
-              {title.directors.join(", ")}
-            </section>
-          )}
-          {title.cast.length > 0 && (
-            <section>
-              <h2 className="mb-2 text-2xl">Cast</h2>
-              {title.cast.join(", ")}
-            </section>
+          {(title.directors.length > 0 || title.cast.length > 0) && (
+            <div className="grid grid-cols-2 gap-4 border-t border-foreground/20 pt-4">
+              {title.directors.length > 0 && (
+                <section className="only:col-span-full">
+                  <h2 className="mb-1 font-sans text-sm font-semibold tracking-normal text-muted-foreground">
+                    Directed by
+                  </h2>
+                  {title.directors.join(", ")}
+                </section>
+              )}
+              {title.cast.length > 0 && (
+                <section className="only:col-span-full">
+                  <h2 className="mb-1 font-sans text-sm font-semibold tracking-normal text-muted-foreground">
+                    Cast
+                  </h2>
+                  {title.cast.join(", ")}
+                </section>
+              )}
+            </div>
           )}
         </div>
         <aside

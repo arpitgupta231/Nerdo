@@ -14,7 +14,11 @@ it("keeps discovery and the account fallback available before session resolution
     "/profile",
     "/library?view=diary",
     "/taste",
+    "/catalog?kind=movie",
+    "/catalog?kind=tv",
+    "/catalog?kind=artist",
     "/catalog?kind=release-group",
+    "/communities",
   ])
     expect(html).toContain('href="' + href + '"');
   expect(html).not.toContain('href="/signup"');

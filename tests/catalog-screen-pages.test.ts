@@ -62,3 +62,20 @@ it("keeps a classified series on the existing TV, library and post paths", () =>
   expect(page).toContain("No synopsis available.");
   expect(page).toContain("Back to results");
 });
+
+it("features the first browse item once and preserves the original section", () => {
+  const render = (page: number) =>
+    renderToStaticMarkup(
+      createElement(Catalogue, { kind: "tv", section: "popular", q: "", page }),
+    );
+  const first = render(1);
+  expect(first.match(/The crossing/g)).toHaveLength(1);
+  expect(first).toContain("View details");
+  expect(first).toContain(
+    "/catalog/" +
+      title.id +
+      "?from=" +
+      encodeURIComponent("/catalog?kind=tv&section=popular&page=1"),
+  );
+  expect(render(2)).not.toContain("View details");
+});

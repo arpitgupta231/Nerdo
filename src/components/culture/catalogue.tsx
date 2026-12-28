@@ -3,7 +3,7 @@ import { OpeningDetails } from "./catalog-loading";
 import { MusicBrainzResults } from "./musicbrainz-results";
 import { MusicResults } from "./music-results";
 import Link from "next/link";
-import { Search, X } from "lucide-react";
+import { ArrowUpRight, Search, X } from "lucide-react";
 import type { CatalogTitle } from "@/modules/catalog-contract";
 import { Remote } from "./remote";
 import { Poster, Meta, Pager, pill } from "./title";
@@ -29,6 +29,11 @@ function query({ kind, section, q, page, mb }: Query) {
     ...(q ? { q } : {}),
   }).toString();
 }
+const grid =
+  "grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-x-6";
+const feature = "col-span-full lg:col-span-3";
+const spread =
+  "grid grid-cols-[34%_minmax(0,1fr)] items-center gap-4 border-b border-foreground/25 pb-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[32%_minmax(0,1fr)] lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0";
 export function Catalogue(props: Query) {
   const { kind, q, section } = props;
   const music = kind === "artist" || kind === "release-group";
@@ -38,6 +43,7 @@ export function Catalogue(props: Query) {
     artist: "Artists",
     "release-group": "Albums",
   };
+  const lead = !q && props.page === 1;
   const Heading = q ? "h3" : "h2";
   const prompt = "Search " + labels[kind].toLowerCase();
   const href = (change: Partial<Query>) =>
@@ -45,13 +51,13 @@ export function Catalogue(props: Query) {
   return (
     <section className="mb-auto w-full">
       <div className="flex flex-wrap items-end justify-between gap-4 sm:gap-6">
-        <h1 className="text-[min(3.75rem,20vw)] sm:text-7xl">
+        <h1 className="text-[min(3rem,15vw)] sm:text-6xl">
           Discover<span className="text-primary">.</span>
         </h1>
         <form
           action="/catalog"
           role="search"
-          className="flex w-full max-w-md gap-2"
+          className="relative flex w-full max-w-lg items-center"
         >
           <input type="hidden" name="kind" value={kind} />
           {props.mb && (
@@ -71,10 +77,10 @@ export function Catalogue(props: Query) {
             key={kind + ":" + q}
             defaultValue={q}
             placeholder={prompt}
-            className="min-w-0 rounded-full border border-foreground/60"
+            className="h-13 min-w-0 rounded-full border-[1.5px] border-foreground/60 bg-background pr-14 pl-5 text-base"
           />
           <button
-            className={cn(accent, "size-12 shrink-0 px-0")}
+            className={cn(accent, "absolute right-1 size-11 shrink-0 px-0")}
             aria-label="Search"
             type="submit"
           >
@@ -82,15 +88,18 @@ export function Catalogue(props: Query) {
           </button>
         </form>
       </div>
-      <div className="my-4 flex flex-wrap sm:my-7 items-center justify-between gap-3 border-y border-foreground/30 py-3">
+      <div className="mt-4 mb-5 flex flex-wrap items-center justify-between gap-x-4 border-y border-foreground/30 py-1.5 sm:mt-6 sm:mb-7">
         <nav
           aria-label="Catalogue type"
-          className="grid w-full grid-cols-2 gap-2 min-[405px]:flex min-[405px]:w-auto min-[405px]:flex-wrap min-[405px]:gap-1"
+          className="grid w-full grid-cols-4 gap-0.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-1"
         >
           {Object.keys(labels).map((k) => (
             <Link
               key={k}
-              className={pill}
+              className={cn(
+                pill,
+                "border-0 rounded-lg px-0 text-xs hover:bg-foreground/5 aria-[current=page]:hover:bg-foreground min-[375px]:text-sm sm:px-4",
+              )}
               href={href({ kind: k })}
               aria-current={kind === k ? "page" : undefined}
             >
@@ -121,7 +130,10 @@ export function Catalogue(props: Query) {
             </Link>
           </div>
         ) : (
-          <nav aria-label="Discover" className="flex flex-wrap gap-4">
+          <nav
+            aria-label="Discover"
+            className="flex flex-wrap gap-4 max-sm:w-full max-sm:justify-evenly max-sm:text-sm"
+          >
             {["trending", "popular", "upcoming"].map((s) => (
               <Link
                 key={s}
@@ -138,7 +150,14 @@ export function Catalogue(props: Query) {
       {q && (
         <div className="mb-2 flex flex-wrap sm:mb-6 items-center justify-between gap-x-4">
           <h2 className="min-w-0 text-3xl wrap-anywhere">Results for “{q}”</h2>
-          <Link href={"/catalog?kind=" + kind} className={quietInk}>
+          <Link
+            href={
+              props.mb
+                ? "/catalog?kind=" + kind + "&source=musicbrainz"
+                : "/catalog?kind=" + kind
+            }
+            className={quietInk}
+          >
             <X size={16} aria-hidden />
             Clear search
           </Link>
@@ -154,27 +173,40 @@ export function Catalogue(props: Query) {
         <Remote<{ items: CatalogTitle[]; page: number; pages: number }>
           loading={
             <div role="status">
-              <p className="mb-4 text-sm font-semibold text-muted-foreground">
-                Loading {labels[kind].toLowerCase()}…
+              <p className="sr-only">
+                Loading {labels[kind].toLowerCase()}&hellip;
               </p>
               <div
                 aria-hidden
-                className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+                className={cn(grid, "motion-safe:animate-pulse")}
               >
-                {Array.from({ length: 5 }, (_, i) => (
+                {lead && (
+                  <div className={cn(feature, spread)}>
+                    <div className="aspect-[2/3] rounded-xl bg-foreground/10" />
+                    <div className="space-y-4">
+                      <div className="h-3 w-1/3 bg-foreground/10" />
+                      <div className="h-9 w-4/5 bg-foreground/10" />
+                      <div className="h-16 bg-foreground/10" />
+                    </div>
+                  </div>
+                )}
+                {Array.from({ length: lead ? 2 : 5 }, (_, i) => (
                   <div
                     key={i}
-                    className={cn(
-                      "aspect-[2/3] rounded-xl bg-foreground/10",
+                    className={
                       [
                         "",
                         "",
                         "hidden sm:block",
                         "hidden md:block",
                         "hidden lg:block",
-                      ][i],
-                    )}
-                  />
+                      ][i]
+                    }
+                  >
+                    <div className="aspect-[2/3] rounded-xl bg-foreground/10" />
+                    <div className="mt-3 h-4 w-4/5 bg-foreground/10" />
+                    <div className="mt-2 h-3 w-1/2 bg-foreground/10" />
+                  </div>
                 ))}
               </div>
             </div>
@@ -195,27 +227,67 @@ export function Catalogue(props: Query) {
                       : "No titles here yet. Try another section above."}
                 </p>
               ) : (
-                <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                  {items.map((title) => (
-                    <li key={title.id}>
-                      <Link
-                        href={
-                          "/catalog/" +
-                          title.id +
-                          "?from=" +
-                          encodeURIComponent("/catalog?" + query(props))
-                        }
-                        className="group relative block rounded-xl"
+                <ul className={grid}>
+                  {items.map((title, index) => {
+                    const featured = lead && index === 0;
+                    return (
+                      <li
+                        className={cn("min-w-0", featured && feature)}
+                        key={title.id}
                       >
-                        <Poster title={title} />
-                        <Heading className="mt-4 font-display text-lg leading-tight font-bold tracking-tight wrap-anywhere underline-offset-4 group-hover:underline">
-                          {title.title}
-                        </Heading>
-                        <Meta title={title} />
-                        <OpeningDetails />
-                      </Link>
-                    </li>
-                  ))}
+                        <Link
+                          href={
+                            "/catalog/" +
+                            title.id +
+                            "?from=" +
+                            encodeURIComponent("/catalog?" + query(props))
+                          }
+                          className={cn(
+                            "group relative block",
+                            featured ? spread : "rounded-xl",
+                          )}
+                        >
+                          <Poster title={title} />
+                          <div className="min-w-0">
+                            {featured && (
+                              <p className="mb-2 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest">
+                                <span
+                                  aria-hidden
+                                  className="h-1.5 w-5 bg-primary"
+                                />
+                                {section}
+                              </p>
+                            )}
+                            <Heading
+                              className={cn(
+                                "font-display leading-tight font-bold tracking-tight wrap-anywhere underline-offset-4 group-hover:underline",
+                                featured
+                                  ? "mb-1 text-2xl sm:text-4xl"
+                                  : "mt-3 text-base sm:text-lg",
+                              )}
+                            >
+                              {title.title}
+                            </Heading>
+                            <Meta title={title} />
+                            {featured && (
+                              <>
+                                {title.overview && (
+                                  <p className="mt-3 line-clamp-3 text-sm leading-relaxed wrap-anywhere sm:line-clamp-4 lg:text-base">
+                                    {title.overview}
+                                  </p>
+                                )}
+                                <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold">
+                                  View details{" "}
+                                  <ArrowUpRight aria-hidden size={16} />
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          <OpeningDetails />
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
               <Pager
