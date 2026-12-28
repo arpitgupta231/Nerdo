@@ -18,13 +18,14 @@ export default async function Profile({
 }) {
   const params = await searchParams;
   const target = destination(params.returnTo);
+  const posts = params.view === "posts";
+  const resume = target ?? (posts ? "/profile?view=posts" : undefined);
   const viewer = await getViewer();
-  if (!viewer) redirect(via("/login", target));
+  if (!viewer) redirect(via("/login", resume));
   const { profile } = viewer;
-  if (!profile) redirect(via("/onboarding", target));
+  if (!profile) redirect(via("/onboarding", resume));
   if (target) redirect(target);
 
-  const posts = params.view === "posts";
   const parsed = feedQuery.safeParse({
     member: viewer.id,
     media: params.media,

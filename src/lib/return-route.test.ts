@@ -25,3 +25,34 @@ it("preserves nested searches and limits the back link", () => {
   expect(catalogBack("/taste")).toBe("/catalog");
   expect(via("/login", "/taste")).toBe("/login?returnTo=%2Ftaste");
 });
+
+it.each([
+  "/feed?following=yes",
+  "/feed?media=movie&following=yes",
+  "/feed?community=album",
+  "/profile?view=posts",
+  ...["movie", "tv", "artist", "album"].map((kind) => "/feed?media=" + kind),
+])("retains the exact social destination %s", (target) => {
+  expect(destination(target)).toBe(target);
+  expect(via("/login", target)).toBe(
+    "/login?returnTo=" + encodeURIComponent(target),
+  );
+});
+it.each([
+  "/feed?following=true",
+  "/feed?following=yes&following=yes",
+  "/feed?media=movies",
+  "/feed?media=movie%26next%3Dfoo",
+  "/feed?community=unknown",
+  "/feed?community=tv&media=tv",
+  "/feed?community=artist&following=yes",
+  "/feed?kind=title",
+  "/feed?id=123",
+  "/feed?kind=artist&id=42",
+  "/profile?view=other",
+  "/profile?view=posts&view=posts",
+  "/profile?view=posts&returnTo=/feed",
+  "/profile?view=posts&member=other",
+])("rejects unsupported social destinations %s", (target) =>
+  expect(destination(target)).toBeUndefined(),
+);

@@ -1,0 +1,42 @@
+import { it, expect, vi } from "vitest";
+import Feed from "@/app/feed/page";
+import Profile from "@/app/profile/page";
+import { getViewer } from "@/modules/viewer";
+import { readFeed } from "@/modules/feed";
+vi.mock("@/modules/viewer", () => ({ getViewer: vi.fn() }));
+vi.mock("@/modules/feed", () => ({ readFeed: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(url);
+  },
+}));
+it.each([
+  "/feed?following=yes",
+  "/feed?media=movie",
+  "/feed?community=tv",
+  "/profile?view=posts",
+])(
+  "preserves %s through login and onboarding before reading posts",
+  async (url) => {
+    const [path, query] = url.split("?");
+    const page = path === "/feed" ? Feed : Profile;
+    const searchParams = Promise.resolve(
+      Object.fromEntries(new URLSearchParams(query)),
+    );
+    for (const route of ["/login", "/onboarding"]) {
+      vi.mocked(getViewer).mockResolvedValueOnce(
+        route === "/login"
+          ? null
+          : {
+              id: "10000000-0000-4000-8000-000000000001",
+              email: null,
+              profile: null,
+            },
+      );
+      await expect(page({ searchParams })).rejects.toThrow(
+        new Error(route + "?returnTo=" + encodeURIComponent(url)),
+      );
+    }
+    expect(readFeed).not.toHaveBeenCalled();
+  },
+);

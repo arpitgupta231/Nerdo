@@ -1,3 +1,6 @@
+import { community } from "@/modules/discovery-contract";
+import { attachment } from "@/modules/feed-contract";
+
 // Only known page paths. Re-encode queries and never accept an authority or an auth route.
 export function destination(value: unknown) {
   if (
@@ -6,6 +9,7 @@ export function destination(value: unknown) {
     /[\\#]|\p{Cc}/u.test(value)
   )
     return;
+  if (value === "/profile?view=posts") return value;
   const path = value.split("?")[0];
   if (
     !/^\/(catalog(\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?|communities|feed|library|taste|spotify|profile\/edit)$/.test(
@@ -16,7 +20,7 @@ export function destination(value: unknown) {
   const query = new URLSearchParams(value.slice(path.length + 1));
   const allowed =
     path === "/feed"
-      ? ["kind", "id", "community"]
+      ? ["kind", "id", "community", "following", "media"]
       : path === "/catalog"
         ? ["kind", "section", "q", "page"]
         : path === "/library"
@@ -26,6 +30,23 @@ export function destination(value: unknown) {
             : [];
   for (const key of query.keys())
     if (!allowed.includes(key) || query.getAll(key).length !== 1) return;
+  if (path === "/feed") {
+    if (query.has("following") && query.get("following") !== "yes") return;
+    if (
+      query.has("community") &&
+      (query.has("following") || query.has("media"))
+    )
+      return;
+    for (const key of ["community", "media"])
+      if (query.has(key) && !community.safeParse(query.get(key)).success)
+        return;
+    if (
+      (query.has("kind") || query.has("id")) &&
+      !attachment.safeParse({ kind: query.get("kind"), id: query.get("id") })
+        .success
+    )
+      return;
+  }
   return path + (query.size ? "?" + query : "");
 }
 export function via(path: string, value: unknown) {
