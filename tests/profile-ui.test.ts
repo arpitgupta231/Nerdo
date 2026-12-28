@@ -10,6 +10,7 @@ const viewer = {
   id: "10000000-0000-4000-8000-000000000001",
   email: "member@example.test",
   profile: {
+    id: "10000000-0000-4000-8000-000000000001",
     display_name: "Aarav Sharma",
     username: "aarav_frames",
     bio: "Late-night rewatches.",
@@ -99,4 +100,13 @@ it("loads only the signed-in profile's posts with its media filter", async () =>
   });
   expect(html).toContain("No visible posts tagged with TV shows");
   expect(html).not.toContain("Find members");
+});
+
+it("identifies a profile without an email by its handle", async () => {
+  const { getViewer } = await import("@/modules/viewer");
+  vi.mocked(getViewer).mockResolvedValueOnce({ ...viewer, email: null });
+  const html = renderToStaticMarkup(
+    await Profile({ searchParams: Promise.resolve({}) }),
+  );
+  expect(html.split("Signed in as")[1]).toContain("@aarav_frames");
 });

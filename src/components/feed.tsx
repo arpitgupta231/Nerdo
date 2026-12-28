@@ -8,8 +8,6 @@ import {
   ArrowDown,
   ArrowUpRight,
   ChevronDown,
-  Clapperboard,
-  Disc3,
   Heart,
   LockKeyhole,
   MessageCircle,
@@ -98,7 +96,7 @@ export function Audience({
 function Reference({ post: p }: { post: Post }) {
   const id = p.title_id ?? p.music_id;
   if (!id) return null;
-  const Icon = p.music_kind ? Disc3 : Clapperboard;
+  const { Icon, tint } = topics[p.music_kind ?? "movie"];
   const fallback =
     p.music_kind === "artist"
       ? "Artist"
@@ -112,10 +110,7 @@ function Reference({ post: p }: { post: Post }) {
       className="group mb-1 inline-flex max-w-full items-center gap-2 py-1 font-display text-lg leading-tight font-bold tracking-tight sm:text-xl"
     >
       <span
-        className={
-          "grid size-7 shrink-0 place-items-center rounded-lg " +
-          (p.music_kind ? "bg-[#c8dcd5]" : "bg-[#ffda91]")
-        }
+        className={"grid size-7 shrink-0 place-items-center rounded-lg " + tint}
       >
         <Icon size={18} />
       </span>
@@ -446,92 +441,87 @@ export function MemberFeed({
             }
           >
             <section className="min-w-0">
-              {!personal && (
-                <nav
-                  aria-label="Feed filters"
-                  className="grid grid-cols-2 gap-1 rounded-2xl bg-foreground/[0.055] p-1 min-[440px]:flex"
-                >
-                  {[
-                    [
-                      "All",
-                      "/feed",
-                      !query.member &&
-                        !query.following &&
-                        !replyCursor &&
-                        !topic,
-                    ],
-                    [
-                      "Following",
-                      filtered("following=yes", query.media ? filter : ""),
-                      !!query.following,
-                    ],
-                    [
-                      "My posts",
-                      "/profile?view=posts" + (query.media ? "&" + filter : ""),
-                      query.member === data.me,
-                    ],
-                  ].map(([name, url, active]) => (
-                    <Link
-                      key={String(name)}
-                      aria-current={active ? "page" : undefined}
-                      className="inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-sm font-bold hover:bg-foreground/10 aria-[current]:bg-foreground aria-[current]:text-background sm:px-4"
-                      href={String(url)}
-                    >
-                      {name}
-                    </Link>
-                  ))}
-                  <Link
-                    className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl px-2 text-sm font-bold hover:bg-foreground/10 min-[440px]:ml-auto"
-                    href="/communities"
+              <div className="flex flex-col border-y border-foreground/25 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                {!personal && (
+                  <nav
+                    aria-label="Feed filters"
+                    className="flex justify-between gap-3 border-b border-foreground/15 sm:gap-6 sm:border-b-0"
                   >
-                    Communities{" "}
-                    <ArrowUpRight
-                      size={16}
-                      aria-hidden
-                      className="hidden sm:block"
-                    />
-                  </Link>
-                </nav>
-              )}
-              <div className="flex items-center gap-3 border-b border-foreground/20 py-2">
-                <label htmlFor="feed-filter" className="text-sm font-bold">
-                  {personal ? "Filter posts" : "Filter feed"}
-                </label>
-                <select
-                  id="feed-filter"
-                  value={filter}
-                  className="min-h-11 min-w-0 flex-1 cursor-pointer rounded-full border border-foreground/40 bg-background px-3 text-sm font-bold sm:max-w-xs"
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    router.push(
-                      personal
-                        ? "/profile?view=posts" + (v ? "&" + v : "")
-                        : filtered(v.startsWith("community=") ? "" : scope, v),
-                      { scroll: false },
-                    );
-                  }}
-                >
-                  <option value="">All media</option>
-                  {(personal ? ["media"] : ["media", "community"]).map(
-                    (mode) => (
-                      <optgroup
-                        key={mode}
-                        label={
-                          mode === "media" ? "Tagged media" : "Communities"
-                        }
+                    {[
+                      [
+                        "All",
+                        "/feed",
+                        !query.member &&
+                          !query.following &&
+                          !replyCursor &&
+                          !topic,
+                      ],
+                      [
+                        "Following",
+                        filtered("following=yes", query.media ? filter : ""),
+                        !!query.following,
+                      ],
+                      [
+                        "My posts",
+                        "/profile?view=posts" +
+                          (query.media ? "&" + filter : ""),
+                        query.member === data.me,
+                      ],
+                    ].map(([name, url, active]) => (
+                      <Link
+                        key={String(name)}
+                        aria-current={active ? "page" : undefined}
+                        className="inline-flex min-h-11 items-center justify-center border-b-[3px] border-transparent px-1 text-sm font-bold text-muted-foreground hover:text-foreground aria-[current]:border-primary aria-[current]:text-foreground sm:min-h-14"
+                        href={String(url)}
                       >
-                        {Object.entries(topics).map(
-                          ([key, { name: label }]) => (
-                            <option key={key} value={mode + "=" + key}>
-                              {label}
-                              {mode === "community" ? " community" : ""}
-                            </option>
-                          ),
-                        )}
-                      </optgroup>
-                    ),
-                  )}
-                </select>
+                        {name}
+                      </Link>
+                    ))}
+                  </nav>
+                )}
+                <div className="flex min-w-0 items-center gap-3 py-1.5">
+                  <label htmlFor="feed-filter" className="text-sm font-bold">
+                    {personal ? "Filter posts" : "Filter feed"}
+                  </label>
+                  <select
+                    id="feed-filter"
+                    value={filter}
+                    className="min-h-11 min-w-0 flex-1 cursor-pointer rounded-lg border border-foreground/30 bg-background px-2 text-sm font-bold md:w-52 md:flex-none"
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      router.push(
+                        personal
+                          ? "/profile?view=posts" + (v ? "&" + v : "")
+                          : filtered(
+                              v.startsWith("community=") ? "" : scope,
+                              v,
+                            ),
+                        { scroll: false },
+                      );
+                    }}
+                  >
+                    <option value="">All media</option>
+                    {(personal ? ["media"] : ["media", "community"]).map(
+                      (mode) => (
+                        <optgroup
+                          key={mode}
+                          label={
+                            mode === "media" ? "Tagged media" : "Communities"
+                          }
+                        >
+                          {Object.entries(topics).map(
+                            ([key, { name: label }]) => (
+                              <option key={key} value={mode + "=" + key}>
+                                {label}
+                                {mode === "community" ? " feed" : ""}
+                              </option>
+                            ),
+                          )}
+                        </optgroup>
+                      ),
+                    )}
+                  </select>
+                </div>
               </div>
               {topic && (
                 <div className="space-y-1 border-b border-foreground/20 py-4">
@@ -621,7 +611,7 @@ export function MemberFeed({
               {data.posts.map((p) => (
                 <article
                   key={p.id}
-                  className="border-b border-foreground/20 py-2 sm:py-3"
+                  className="border-b border-foreground/20 py-2"
                 >
                   <header className="flex items-center gap-2">
                     <Monogram small handle={p.handle} />
@@ -641,7 +631,13 @@ export function MemberFeed({
                         <time dateTime={p.created} title={p.created}>
                           {date.format(new Date(p.created))} UTC
                         </time>{" "}
-                        · {labels[p.audience]}
+                        ·{" "}
+                        <span className="inline-flex items-center gap-1 font-semibold">
+                          {p.audience === "private" && (
+                            <LockKeyhole size={12} aria-hidden />
+                          )}
+                          {labels[p.audience]}
+                        </span>
                       </p>
                     </div>
                     <Options
@@ -674,13 +670,13 @@ export function MemberFeed({
                       }
                     />
                   </header>
-                  <div className="mt-1 sm:ml-10">
+                  <div className="sm:ml-10">
                     <Reference post={p} />
                     <p className="text-base leading-relaxed whitespace-pre-wrap">
                       {p.body}
                     </p>
                     <Collapsible.Root defaultOpen={!!replyCursor}>
-                      <div className="mt-2 flex items-center gap-2">
+                      <div className="mt-1.5 flex items-center gap-2">
                         <button
                           className={
                             actionStyle +
@@ -832,12 +828,19 @@ export function MemberFeed({
             </section>
             {!personal && (
               <>
-                <aside className="hidden space-y-4 border-l border-foreground/15 pl-5 lg:block">
+                <aside className="hidden space-y-3 border-l border-foreground/15 pl-5 lg:block">
                   <nav
                     aria-label="Community feeds"
                     className="border-b border-foreground/20 pb-3"
                   >
-                    <h2 className="mb-2 text-xl">Communities</h2>
+                    <h2 className="text-xl">
+                      <Link
+                        href="/communities"
+                        className="flex min-h-11 items-center justify-between hover:underline"
+                      >
+                        Communities <ArrowUpRight size={18} aria-hidden />
+                      </Link>
+                    </h2>
                     {communities.map((key) => {
                       const { Icon, tint, name } = topics[key];
                       return (
@@ -861,7 +864,7 @@ export function MemberFeed({
                       );
                     })}
                   </nav>
-                  <h2 className="flex min-h-11 items-center border-b border-foreground/25 text-xl">
+                  <h2 className="flex min-h-11 items-center text-xl">
                     Find members
                   </h2>
                   {directory}

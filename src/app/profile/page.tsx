@@ -8,7 +8,7 @@ import { ArrowUpRight, Pencil } from "lucide-react";
 import { getViewer } from "@/modules/viewer";
 import { AccountForm } from "@/components/account-form";
 import { Monogram, Rule } from "@/components/ui/editorial";
-import { accent } from "@/components/ui/editorial-styles";
+import { quietInk } from "@/components/ui/editorial-styles";
 
 export const metadata = { title: "My profile" };
 export default async function Profile({
@@ -56,19 +56,19 @@ export default async function Profile({
   ];
 
   return (
-    <section className="@container mx-auto mb-auto w-full max-w-3xl wrap-anywhere">
-      <header className="pb-7">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 flex-col items-start gap-4 @min-[17rem]:flex-row sm:gap-5">
+    <section className="mx-auto -mt-4 mb-auto w-full max-w-3xl wrap-anywhere sm:-mt-6">
+      <header className="pb-5 sm:pb-7">
+        <div className="flex items-start justify-between gap-2 sm:gap-5">
+          <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-5">
             <Monogram
-              handle={profile.display_name}
-              className="size-16 border border-foreground/15 text-3xl sm:size-20 sm:text-4xl"
+              handle={profile.username}
+              className="size-14 border border-foreground/15 text-2xl sm:size-24 sm:text-5xl"
             />
-            <div className="min-w-0 @min-[17rem]:flex-1">
+            <div className="min-w-0 flex-1">
               <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
                 My profile
               </p>
-              <h1 className="mt-1 text-3xl min-[390px]:text-4xl sm:text-5xl">
+              <h1 className="mt-1 text-3xl min-[390px]:text-4xl sm:text-6xl">
                 {profile.display_name}
               </h1>
               <p className="mt-1.5 text-sm font-semibold text-muted-foreground sm:text-base">
@@ -76,9 +76,15 @@ export default async function Profile({
               </p>
             </div>
           </div>
-          <Link href="/profile/edit" className={accent + " w-fit shrink-0"}>
+          <Link
+            href="/profile/edit"
+            className={
+              quietInk +
+              " min-w-11 shrink-0 rounded-full border border-foreground/30 px-3 sm:px-4"
+            }
+          >
             <Pencil size={16} aria-hidden="true" />
-            Edit profile
+            <span className="sr-only sm:not-sr-only">Edit profile</span>
           </Link>
         </div>
         {profile.bio && (
@@ -92,7 +98,7 @@ export default async function Profile({
 
       <nav
         aria-label="Profile sections"
-        className="flex gap-6 border-b border-foreground/20 font-bold"
+        className="flex gap-7 border-b border-foreground/20 font-bold"
       >
         {[
           ["Overview", "/profile"],
@@ -102,7 +108,7 @@ export default async function Profile({
             key={href}
             href={href}
             aria-current={Number(posts) === i ? "page" : undefined}
-            className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-muted-foreground aria-[current]:border-foreground aria-[current]:text-foreground"
+            className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-muted-foreground aria-[current]:border-primary aria-[current]:text-foreground"
           >
             {label}
           </Link>
@@ -117,29 +123,27 @@ export default async function Profile({
         />
       ) : (
         <>
-          <nav aria-label="My culture" className="py-5">
-            <h2 className="mb-2 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
-              Your space
-            </h2>
-            <ul className="divide-y divide-foreground/15">
+          <nav aria-label="My culture" className="pt-7 pb-5">
+            <h2 className="mb-2 text-3xl">Your space</h2>
+            <ul className="divide-y divide-foreground/15 sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               {cultureLinks.map(({ href, title, description }) => (
-                <li key={href}>
+                <li key={href} className="sm:px-5 sm:first:pl-0 sm:last:pr-0">
                   <Link
                     href={href}
-                    className="group flex min-h-14 items-center justify-between gap-4 py-3.5 transition-colors hover:bg-foreground/[0.03]"
+                    className="group flex min-h-14 items-center justify-between gap-3 py-3.5 sm:items-start sm:py-2 transition-colors hover:bg-foreground/[0.03]"
                   >
                     <span className="min-w-0">
                       <span className="block font-display text-xl font-bold tracking-tight group-hover:underline group-hover:underline-offset-4">
                         {title}
                       </span>
-                      <span className="block text-sm text-muted-foreground">
+                      <span className="mt-1 block text-sm text-muted-foreground">
                         {description}
                       </span>
                     </span>
                     <ArrowUpRight
                       size={18}
                       aria-hidden="true"
-                      className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                      className="shrink-0 sm:mt-1 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
                     />
                   </Link>
                 </li>
@@ -162,7 +166,9 @@ export default async function Profile({
                   <p className="text-sm font-semibold text-muted-foreground">
                     Signed in as
                   </p>
-                  <p className="font-semibold">{viewer.email}</p>
+                  <p className="font-semibold">
+                    {viewer.email || "@" + profile.username}
+                  </p>
                 </div>
                 <AccountForm
                   action="logout"

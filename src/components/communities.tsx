@@ -1,7 +1,7 @@
 "use client";
 
 import { topics } from "./community-topics";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
@@ -93,14 +93,22 @@ export function Communities({ data, suggestions }: Props) {
 
   return (
     <article className="mx-auto -mt-4 mb-auto w-full max-w-5xl wrap-anywhere sm:-mt-6">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 pb-5">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 pb-2 lg:pb-5">
         <h1 className="text-[2rem] sm:text-5xl">
           Communities<span className="text-primary">.</span>
         </h1>
         {data.participating && (
-          <Link href="/feed" className={quietInk}>
-            Member feed <ArrowUpRight size={17} aria-hidden />
-          </Link>
+          <nav
+            aria-label="Community navigation"
+            className="flex flex-wrap items-center gap-x-5"
+          >
+            <Link href="/feed" className={quietInk}>
+              Member feed <ArrowUpRight size={17} aria-hidden />
+            </Link>
+            <a href="#matches" className={quietInk + " lg:hidden"}>
+              Taste matches <ArrowDown size={16} aria-hidden />
+            </a>
+          </nav>
         )}
       </header>
       {!data.participating ? (
@@ -116,13 +124,21 @@ export function Communities({ data, suggestions }: Props) {
           </Link>
         </section>
       ) : (
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-12">
-          <section className="min-w-0 border-t border-foreground/30 pt-4">
-            <h2 className="text-2xl">Topic feeds</h2>
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
+          <section className="min-w-0 border-t-2 border-foreground pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-3xl">Topic feeds</h2>
+              <span className="text-sm font-semibold text-muted-foreground">
+                {data.communities.length} joined
+              </span>
+            </div>
             <p className="mt-3 text-sm leading-relaxed">
               Join to read tagged posts from other participants. New posts you
               tag and share with <strong>Members</strong> appear in that topic
-              too. Leaving removes your posts from the topic. They stay on your
+              too.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Leaving removes your posts from the topic. They stay on your
               profile. If you rejoin, only your new posts appear here.
             </p>
             <ul className="mt-4 divide-y divide-foreground/15 border-y border-foreground/20">
@@ -130,27 +146,33 @@ export function Communities({ data, suggestions }: Props) {
                 const { name, Icon, tint } = topics[community];
                 const joined = data.communities.includes(community);
                 const action = joined ? "Leave" : "Join";
+                const topicLabel = (
+                  <>
+                    <span
+                      className={cn(
+                        "grid size-10 shrink-0 place-items-center rounded-full",
+                        tint,
+                      )}
+                    >
+                      <Icon size={20} aria-hidden />
+                    </span>
+                    {name}
+                  </>
+                );
                 return (
                   <li key={community} className="py-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="flex items-center gap-2 font-display text-lg font-bold tracking-tight">
-                        <span
-                          className={
-                            "grid size-10 shrink-0 place-items-center rounded-full " +
-                            tint
-                          }
-                        >
-                          <Icon size={20} aria-hidden />
-                        </span>
+                      <h3 className="flex min-w-0 flex-1 items-center gap-3 font-display text-lg font-bold tracking-tight">
                         {joined ? (
                           <Link
-                            className={cn(quietInk, "text-lg")}
+                            className="flex min-h-11 flex-1 items-center gap-3 underline-offset-4 hover:underline"
                             href={"/feed?community=" + community}
                           >
-                            {name} <ArrowUpRight size={17} aria-hidden />
+                            {topicLabel}
+                            <ArrowUpRight size={17} aria-hidden />
                           </Link>
                         ) : (
-                          name
+                          topicLabel
                         )}
                       </h3>
                       <button
@@ -160,9 +182,9 @@ export function Communities({ data, suggestions }: Props) {
                           joined
                             ? cn(
                                 quiet,
-                                "rounded-full border border-foreground/25 px-4",
+                                "min-w-20 rounded-full border border-foreground/25 px-4",
                               )
-                            : cn(accent, "px-4")
+                            : cn(accent, "min-w-20 px-4")
                         }
                         onClick={() =>
                           send(
@@ -182,9 +204,9 @@ export function Communities({ data, suggestions }: Props) {
               })}
             </ul>
           </section>
-          <section className="min-w-0 border-t border-foreground/30 pt-4">
+          <section className="min-w-0 border-t-2 border-foreground pt-4">
             <h2
-              className="scroll-mt-6 text-2xl"
+              className="scroll-mt-6 text-3xl"
               id="matches"
               ref={matchingTitle}
               tabIndex={-1}
