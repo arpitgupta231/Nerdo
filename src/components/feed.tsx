@@ -8,6 +8,8 @@ import {
   ArrowDown,
   ArrowUpRight,
   ChevronDown,
+  Compass,
+  Blend,
   Heart,
   LockKeyhole,
   MessageCircle,
@@ -107,7 +109,7 @@ function Reference({ post: p }: { post: Post }) {
     <Link
       href={catalog(p.music_kind ?? "title", id)}
       prefetch={false}
-      className="group mb-1 inline-flex max-w-full items-center gap-2 py-1 font-display text-lg leading-tight font-bold tracking-tight sm:text-xl"
+      className="group col-span-full inline-flex min-h-11 w-fit max-w-full items-center gap-2 font-display text-lg leading-tight font-bold tracking-tight sm:col-start-2 xl:col-span-1 xl:col-start-3 xl:max-w-80"
     >
       <span
         className={"grid size-7 shrink-0 place-items-center rounded-lg " + tint}
@@ -355,7 +357,7 @@ export function MemberFeed({
       className={
         personal
           ? "pt-4"
-          : "mx-auto -mt-4 mb-auto w-full max-w-5xl wrap-anywhere sm:-mt-6"
+          : "-mt-6 mb-auto w-full wrap-anywhere sm:-mt-8 lg:[--rail:18rem] xl:[--rail:20rem]"
       }
       onFocusCapture={(e) => {
         if (e.target.closest("button[aria-haspopup=menu]"))
@@ -365,7 +367,7 @@ export function MemberFeed({
       <header
         className={
           "flex flex-wrap items-center justify-between gap-2 pb-3 " +
-          (personal ? "" : "lg:mr-[20rem]")
+          (personal ? "" : "lg:mr-[calc(var(--rail)+2rem)]")
         }
       >
         {personal ? (
@@ -437,7 +439,7 @@ export function MemberFeed({
             className={
               personal
                 ? ""
-                : "grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-12"
+                : "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:gap-8"
             }
           >
             <section className="min-w-0">
@@ -613,7 +615,7 @@ export function MemberFeed({
                   key={p.id}
                   className="border-b border-foreground/20 py-2"
                 >
-                  <header className="flex items-center gap-2">
+                  <header className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 xl:grid-cols-[2rem_minmax(0,1fr)_auto_auto]">
                     <Monogram small handle={p.handle} />
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
                       <h2 className="min-w-0 font-sans text-sm font-bold tracking-tight">
@@ -640,39 +642,41 @@ export function MemberFeed({
                         </span>
                       </p>
                     </div>
-                    <Options
-                      label={"Post options for @" + p.handle}
-                      items={
-                        p.author === data.me
-                          ? [
-                              {
-                                name: "Change audience",
-                                choose: () =>
-                                  open("Change audience", p.id, p.audience),
-                              },
-                              {
-                                name: "Delete post",
-                                danger: true,
-                                choose: () => open("Delete post", p.id),
-                              },
-                            ]
-                          : [
-                              {
-                                name: "Report post",
-                                choose: () => open("Report post", p.id),
-                              },
-                              {
-                                name: "Block member",
-                                danger: true,
-                                choose: () => open("Block member", p.author),
-                              },
-                            ]
-                      }
-                    />
+                    <Reference post={p} />
+                    <div className="col-end-[-1] row-start-1">
+                      <Options
+                        label={"Post options for @" + p.handle}
+                        items={
+                          p.author === data.me
+                            ? [
+                                {
+                                  name: "Change audience",
+                                  choose: () =>
+                                    open("Change audience", p.id, p.audience),
+                                },
+                                {
+                                  name: "Delete post",
+                                  danger: true,
+                                  choose: () => open("Delete post", p.id),
+                                },
+                              ]
+                            : [
+                                {
+                                  name: "Report post",
+                                  choose: () => open("Report post", p.id),
+                                },
+                                {
+                                  name: "Block member",
+                                  danger: true,
+                                  choose: () => open("Block member", p.author),
+                                },
+                              ]
+                        }
+                      />
+                    </div>
                   </header>
                   <div className="sm:ml-10">
-                    <Reference post={p} />
-                    <p className="text-base leading-relaxed whitespace-pre-wrap">
+                    <p className="max-w-[76ch] text-base leading-relaxed whitespace-pre-wrap">
                       {p.body}
                     </p>
                     <Collapsible.Root defaultOpen={!!replyCursor}>
@@ -828,12 +832,12 @@ export function MemberFeed({
             </section>
             {!personal && (
               <>
-                <aside className="hidden space-y-3 border-l border-foreground/15 pl-5 lg:block">
+                <aside className="hidden space-y-2 border-l border-foreground/15 pl-6 lg:block">
                   <nav
                     aria-label="Community feeds"
-                    className="border-b border-foreground/20 pb-3"
+                    className="grid grid-cols-2 gap-x-1 gap-y-1 border-b border-foreground/20 pb-3"
                   >
-                    <h2 className="text-xl">
+                    <h2 className="col-span-full text-xl">
                       <Link
                         href="/communities"
                         className="flex min-h-11 items-center justify-between hover:underline"
@@ -849,7 +853,7 @@ export function MemberFeed({
                           prefetch={false}
                           href={"/feed?community=" + key}
                           aria-current={topic === key ? "page" : undefined}
-                          className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold hover:bg-foreground/5 aria-[current]:bg-primary/15"
+                          className="flex min-h-11 items-center gap-2 rounded-lg bg-foreground/5 px-2 text-sm font-bold hover:bg-foreground/10 aria-[current]:bg-primary/15 aria-[current]:ring-1 aria-[current]:ring-foreground/50"
                         >
                           <span
                             className={
@@ -868,6 +872,43 @@ export function MemberFeed({
                     Find members
                   </h2>
                   {directory}
+                  <nav
+                    aria-label="Discover more"
+                    className="border-t border-foreground/20 pt-2"
+                  >
+                    {[
+                      {
+                        href: "/communities#matches",
+                        label: "Taste matches",
+                        hint: "Meet members through shared genres",
+                        Icon: Blend,
+                      },
+                      {
+                        href: "/catalog",
+                        label: "Search the catalogue",
+                        hint: "Find a title or artist to post about",
+                        Icon: Compass,
+                      },
+                    ].map(({ href, label, hint, Icon }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        prefetch={false}
+                        className="group flex min-h-11 items-center gap-3 rounded-lg py-2 text-sm hover:bg-foreground/5"
+                      >
+                        <Icon size={19} aria-hidden className="shrink-0" />
+                        <span className="flex-1">
+                          <strong className="block group-hover:underline">
+                            {label}
+                          </strong>
+                          <span className="text-xs text-muted-foreground">
+                            {hint}
+                          </span>
+                        </span>
+                        <ArrowUpRight size={16} aria-hidden />
+                      </Link>
+                    ))}
+                  </nav>
                   <Rule />
                   {privacy}
                 </aside>

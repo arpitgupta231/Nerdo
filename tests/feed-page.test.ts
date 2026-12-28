@@ -28,6 +28,15 @@ it("requires joining before composing or browsing", () => {
   expect(html).not.toContain("New post");
   expect(html).not.toContain("Find members");
 });
+it("links joined members to each community, taste matches and catalogue discovery", () => {
+  const html = render({ ...empty, joined: true });
+  for (const topic of ["movie", "tv", "album", "artist"]) {
+    expect(html).toContain('href="/feed?community=' + topic + '"');
+  }
+  expect(html).toContain('href="/communities#matches"');
+  expect(html).toContain('href="/catalog"');
+  expect(render(empty)).not.toContain("Discover more");
+});
 it("defaults to private and renders only internal catalogue links and safe text", () => {
   const html = render({
     ...empty,
@@ -81,6 +90,7 @@ it("keeps management in the personal Posts section", () => {
   expect(html).toContain("My posts");
   expect(html).toContain("Filter posts");
   expect(html).not.toContain("Find members");
+  expect(html).not.toContain("Discover more");
   expect(html).toContain("shared any posts yet");
 });
 
