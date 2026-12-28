@@ -100,7 +100,8 @@ function ITunesHeader({
         {item.kind === "artist" ? (
           <div
             className={
-              portraitSize + " grid place-items-center rounded-full bg-primary"
+              portraitSize +
+              " grid place-items-center rounded-full bg-primary text-primary-foreground"
             }
           >
             <Mic2 aria-hidden className="size-1/2" />

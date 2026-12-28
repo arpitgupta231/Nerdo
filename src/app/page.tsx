@@ -21,7 +21,7 @@ function Cover() {
     <div className="relative isolate mx-auto w-[97%] max-w-[30rem] md:max-w-none">
       <svg
         aria-hidden="true"
-        className="absolute top-[6%] right-0 -z-10 w-[78%] fill-foreground"
+        className="absolute top-[6%] right-0 -z-10 w-[78%] fill-ink"
         viewBox="0 0 400 400"
       >
         <circle cx="200" cy="200" r="200" />
@@ -31,18 +31,18 @@ function Cover() {
             cx="200"
             cy="200"
             r={191 - i * 4}
-            className="fill-none stroke-background/40"
+            className="fill-none stroke-paper/40"
             strokeWidth={i % 6 === 0 ? 2 : 0.65}
           />
         ))}
         <circle cx="200" cy="200" r="80" className="fill-primary" />
-        <circle cx="200" cy="200" r="10" className="fill-background" />
+        <circle cx="200" cy="200" r="10" className="fill-paper" />
       </svg>
-      <div className="relative w-[78%] -rotate-3 border-2 bg-primary shadow-[4px_5px_0_var(--foreground)]">
+      <div className="relative w-[78%] -rotate-3 border-2 border-ink bg-primary text-ink shadow-[4px_5px_0_var(--print-shadow)]">
         <svg
           aria-hidden="true"
           viewBox="0 0 400 400"
-          className="w-full fill-background"
+          className="w-full fill-paper"
         >
           {Array.from({ length: 24 }, (_, i) => (
             <path
@@ -63,7 +63,7 @@ function Cover() {
         />
         <div
           aria-hidden="true"
-          className="flex items-center justify-between border-t-2 bg-background px-3 py-1.5 font-mono text-[10px] font-bold tracking-widest sm:text-xs"
+          className="flex items-center justify-between border-t-2 bg-paper px-3 py-1.5 font-mono text-[10px] font-bold tracking-widest sm:text-xs"
         >
           <span>NERDO RECORDS</span>
           <span className="mx-4 h-1 flex-1 border-y" />
@@ -112,7 +112,7 @@ function Hero() {
           <Link
             className={cn(
               accent,
-              "border-2 shadow-[3px_3px_0_var(--foreground)] min-h-12 max-[375px]:px-3 max-[375px]:text-sm text-base",
+              "border-2 shadow-[3px_3px_0_var(--print-shadow)] min-h-12 max-[375px]:px-3 max-[375px]:text-sm text-base",
             )}
             href="/catalog"
           >
@@ -225,11 +225,11 @@ export default function Home() {
       <Hero />
       <IndexLinks />
       <Contents />
-      <section className="relative isolate overflow-hidden bg-primary px-6 py-9 sm:px-12 sm:py-14">
+      <section className="relative isolate overflow-hidden bg-primary text-ink px-6 py-9 sm:px-12 sm:py-14">
         <svg
           aria-hidden="true"
           viewBox="0 0 300 300"
-          className="absolute top-1/2 -right-[10%] -z-10 hidden w-[48%] -translate-y-1/2 fill-foreground @min-[35rem]:block"
+          className="absolute top-1/2 -right-[10%] -z-10 hidden w-[48%] -translate-y-1/2 fill-ink @min-[35rem]:block"
         >
           <circle cx="150" cy="150" r="150" />
           {[142, 138, 123, 115, 97, 94, 83, 70].map((r) => (
@@ -238,11 +238,11 @@ export default function Home() {
               cx="150"
               cy="150"
               r={r}
-              className="fill-none stroke-background/40"
+              className="fill-none stroke-paper/40"
               strokeWidth=".7"
             />
           ))}
-          <circle cx="150" cy="150" r="54" className="fill-background" />
+          <circle cx="150" cy="150" r="54" className="fill-paper" />
           <circle cx="150" cy="150" r="8" />
         </svg>
         <h2 className="mb-6 max-w-[12ch] text-4xl @min-[35rem]:text-5xl @min-[56rem]:text-7xl">

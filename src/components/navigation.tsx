@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ThemeMenu } from "./theme-menu";
 import { via } from "@/lib/return-route";
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -87,7 +88,7 @@ function HeaderLinks({
         className={
           "min-h-11 items-center justify-center font-bold decoration-primary decoration-4 underline-offset-8 hover:text-foreground hover:underline aria-[current=page]:text-foreground aria-[current=page]:underline " +
           (visibility
-            ? visibility + " text-sm text-foreground"
+            ? visibility + " text-xs min-[375px]:text-sm text-foreground"
             : "inline-flex min-w-11 shrink-0 text-muted-foreground")
         }
       >
@@ -108,10 +109,13 @@ function HeaderLinks({
   }
   return (
     <>
-      {account("inline-flex md:hidden")}
+      <div className="flex items-center gap-1 min-[375px]:gap-3 md:hidden">
+        <ThemeMenu />
+        {account("inline-flex")}
+      </div>
       <nav
         aria-label="Explore"
-        className="mt-3 flex w-full flex-wrap justify-between border-y border-foreground/25 text-xs min-[375px]:text-sm sm:justify-center sm:gap-x-5 sm:text-base md:mt-0 md:w-auto md:border-0 md:text-sm lg:gap-x-8 lg:text-base"
+        className="mt-3 flex w-full flex-wrap justify-between border-y border-foreground/25 text-xs min-[375px]:text-sm sm:justify-center sm:gap-x-4 sm:text-base md:mt-0 md:w-auto md:border-0 md:text-sm lg:gap-x-8 lg:text-base"
       >
         {link("/catalog", "Discover")}
         {link("/feed", "Feed")}
@@ -120,7 +124,10 @@ function HeaderLinks({
         {link("/library", "Library")}
         {link("/taste", "Taste")}
       </nav>
-      {account("hidden md:inline-flex")}
+      <div className="hidden items-center gap-2 md:flex lg:gap-4">
+        <ThemeMenu />
+        {account("inline-flex")}
+      </div>
     </>
   );
 }
@@ -141,7 +148,7 @@ export function HomeActions({ closing = false }: { closing?: boolean }) {
         className={
           "inline-flex min-h-12 items-center justify-center rounded-full px-5 font-extrabold " +
           (closing
-            ? "bg-foreground text-background hover:underline"
+            ? "bg-ink text-paper hover:underline"
             : "border-2 max-[375px]:px-3 hover:bg-foreground hover:text-background")
         }
       >

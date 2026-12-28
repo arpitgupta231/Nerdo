@@ -42,7 +42,7 @@ export function Monogram({
     <Avatar.Root
       aria-hidden
       className={cn(
-        "inline-grid shrink-0 place-items-center rounded-full font-display font-bold uppercase",
+        "inline-grid shrink-0 place-items-center rounded-full text-ink font-display font-bold uppercase",
         small ? "size-8 text-base" : "size-10 text-xl",
         className,
       )}
@@ -63,7 +63,7 @@ export function Options({
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         aria-label={label}
-        className="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-black/5 hover:text-foreground data-[state=open]:bg-black/5 data-[state=open]:text-foreground"
+        className="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-[state=open]:bg-foreground/10 data-[state=open]:text-foreground"
       >
         <Ellipsis size={20} />
       </DropdownMenu.Trigger>
@@ -71,7 +71,7 @@ export function Options({
         <DropdownMenu.Content
           align="end"
           collisionPadding={14}
-          className="z-40 min-w-44 rounded-xl border border-foreground/20 bg-white p-1.5 shadow-lg"
+          className="z-40 min-w-44 rounded-xl border border-foreground/20 bg-surface p-1.5 shadow-lg"
         >
           {items.map((i) => (
             <DropdownMenu.Item
@@ -121,7 +121,7 @@ export function Sheet({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/35" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
         <Dialog.Content
           ref={content}
           onEscapeKeyDown={dismissSuggestions}
@@ -137,7 +137,7 @@ export function Sheet({
             <Dialog.Title className="text-3xl">{title}</Dialog.Title>
             <Dialog.Close
               aria-label="Close"
-              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-black/5"
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-foreground/10"
             >
               <X size={20} />
             </Dialog.Close>

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 export function Poster({ title }: { title: Title }) {
   return (
-    <div className="relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl border-2 border-foreground bg-[#ffcb36] shadow-[3px_3px_0_var(--foreground)]">
+    <div className="relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl border-2 border-foreground bg-[#ffcb36] text-ink shadow-[3px_3px_0_var(--print-shadow)]">
       {title.poster ? (
         <Image
           src={title.poster}

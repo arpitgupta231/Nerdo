@@ -56,7 +56,7 @@ function Rating({
           return (
             <label
               key={score}
-              className="relative flex h-11 cursor-pointer items-center overflow-hidden rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-blue-700"
+              className="relative flex h-11 cursor-pointer items-center overflow-hidden rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-focus"
               onPointerEnter={(e) => {
                 if (!pending && e.pointerType === "mouse") setHover(score);
               }}
@@ -84,7 +84,7 @@ function Rating({
                   (i % 2 ? "-left-3.5 " : "-right-3.5 ") +
                   ((hover ?? value ?? 0) >= score
                     ? "fill-primary"
-                    : "fill-white")
+                    : "fill-surface")
                 }
               />
             </label>

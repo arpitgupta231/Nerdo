@@ -57,7 +57,7 @@ function Summary({ item }: { item: Item }) {
       ) : (
         <Icon
           aria-hidden
-          className="size-8 shrink-0 rounded-full bg-primary p-1.5"
+          className="size-8 shrink-0 rounded-full bg-primary p-1.5 text-primary-foreground"
         />
       )}
       <span className="min-w-0 grow wrap-anywhere">
@@ -278,7 +278,7 @@ function TagSearch({
               input.current?.focus();
             }
           }}
-          className="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-xl border border-foreground/25 bg-background p-2 text-foreground shadow-lg"
+          className="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-xl border border-foreground/25 bg-surface p-2 text-foreground shadow-lg"
           onMouseDown={(e) => e.preventDefault()}
         >
           <div id={id} role="listbox" aria-label="Tag suggestions">

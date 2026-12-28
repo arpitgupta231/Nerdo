@@ -67,7 +67,7 @@ export function Audience({
     <label
       className={
         quietInk +
-        " relative has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-[#2252ae] has-[:focus-visible]:outline-offset-4"
+        " relative has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-focus has-[:focus-visible]:outline-offset-4"
       }
     >
       {value === "private" ? (
@@ -570,7 +570,7 @@ export function MemberFeed({
                   </div>
                 ))}
               {(selected || draft) && (
-                <div className="my-4 flex items-center gap-2 rounded-xl border border-foreground/15 bg-white/60 px-3 py-2 sm:px-4">
+                <div className="my-4 flex items-center gap-2 rounded-xl border border-foreground/15 bg-surface/75 px-3 py-2 sm:px-4">
                   <Monogram handle={handle} small />
                   <button
                     className="min-h-11 min-w-0 flex-1 cursor-pointer line-clamp-2 text-left text-[15px] text-muted-foreground"

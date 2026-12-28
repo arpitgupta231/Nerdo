@@ -25,7 +25,7 @@ export function ArtistHeader({
       <div className={musicRow + " @min-[17rem]:items-center"}>
         <div className={portraitSize + " relative grid place-items-center"}>
           {!loaded && (
-            <div className="grid size-full place-items-center rounded-full bg-primary">
+            <div className="grid size-full place-items-center rounded-full bg-primary text-primary-foreground">
               <Mic2 aria-hidden className="size-1/2" />
             </div>
           )}
