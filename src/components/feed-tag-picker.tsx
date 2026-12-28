@@ -136,7 +136,7 @@ function TagSearch({
       const rect = field.getBoundingClientRect();
       const bottom =
         (viewport?.height ?? innerHeight) + (viewport?.offsetTop ?? 0);
-      const top = rect.bottom + 4;
+      const top = rect.bottom + 8;
       Object.assign(box.style, {
         left: rect.left + "px",
         top: top + "px",
@@ -278,7 +278,7 @@ function TagSearch({
               input.current?.focus();
             }
           }}
-          className="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-xl border border-foreground/25 bg-background p-1 text-foreground shadow-lg"
+          className="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-xl border border-foreground/25 bg-background p-2 text-foreground shadow-lg"
           onMouseDown={(e) => e.preventDefault()}
         >
           <div id={id} role="listbox" aria-label="Tag suggestions">
@@ -299,7 +299,7 @@ function TagSearch({
                   return (
                     <>
                       <p
-                        className="px-2 py-1 text-xs text-muted-foreground"
+                        className="mb-1 border-b border-foreground/10 px-2 pt-1 pb-2 text-xs text-muted-foreground"
                         role="status"
                       >
                         {tags.length} {tags.length === 1 ? "result" : "results"}{" "}
@@ -311,7 +311,7 @@ function TagSearch({
                           id={id + "-" + i}
                           role="option"
                           aria-selected={active === i}
-                          className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-foreground/5 aria-selected:bg-primary/20"
+                          className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 hover:bg-foreground/5 aria-selected:bg-primary/20"
                           onClick={() => choose(tag)}
                         >
                           {tag.item && <Summary item={tag.item} />}
