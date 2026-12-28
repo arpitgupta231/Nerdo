@@ -1,4 +1,5 @@
 import "server-only";
+import { albumSearch, rankArtists } from "./itunes-ranking";
 import { z } from "zod";
 import {
   EditionError,
@@ -158,7 +159,7 @@ function cooldown(value: string | null) {
   return Math.max(60_000, delay || 0);
 }
 
-// One process, one request at a time, no retries or response cache.
+// One process, one upstream request at a time, no retries or response cache.
 export function createITunes(
   fetcher: typeof fetch = (...args) => fetch(...args),
 ): EditionProvider<"itunes"> {
@@ -224,12 +225,37 @@ export function createITunes(
         term: q,
         media: "music",
         entity: kind === "artist" ? "musicArtist" : "album",
-        limit: String(limit),
+        limit: kind === "artist" ? "20" : "50",
       });
-      const items =
-        kind === "artist" ? distinct(rows, artist) : distinct(rows, album);
+      if (kind === "artist") {
+        const items = distinct(rows, artist);
+        if (rows.length && !items.length) throw new EditionError("invalid");
+        return rankArtists(items, q).slice(0, limit);
+      }
+      const items = distinct(rows, album);
       if (rows.length && !items.length) throw new EditionError("invalid");
-      return items.slice(0, limit);
+      const search = albumSearch(q);
+      const id = search.expansion(items);
+      if (id) {
+        try {
+          const parent = detail(
+            "artist",
+            id,
+            await read("lookup", { id, entity: "album", limit: "25" }),
+          );
+          if (parent.kind === "artist" && search.accepts(parent.name)) {
+            const seen = new Set(items.map((item) => item.id));
+            for (const release of parent.releases) {
+              if (!seen.has(release.id) && search.relevant(release))
+                items.push(release);
+            }
+          }
+        } catch (error) {
+          // Optional expansion must not discard a successful search.
+          if (!(error instanceof EditionError)) throw error;
+        }
+      }
+      return search.rank(items).slice(0, limit);
     },
     async lookup(kind: ITunesKind, id: string) {
       const rows = await read("lookup", {

@@ -99,7 +99,7 @@ it("searches US music with a literal term and keeps same-name artist IDs distinc
   expect(response.headers.get("cache-control")).toContain("no-store");
   expect(f).toHaveBeenCalledTimes(1);
   expect(String(f.mock.calls[0][0])).toBe(
-    "https://itunes.apple.com/search?term=A+%26+B&media=music&entity=musicArtist&limit=4&country=US",
+    "https://itunes.apple.com/search?term=A+%26+B&media=music&entity=musicArtist&limit=20&country=US",
   );
   expect(f.mock.calls[0][1]).toMatchObject({
     redirect: "error",
@@ -136,7 +136,7 @@ it("keeps album editions separate and discards artwork, unsafe links and optiona
   );
   const items = await createITunes(f).search("album", "Example", 10);
   expect(String(f.mock.calls[0][0])).toBe(
-    "https://itunes.apple.com/search?term=Example&media=music&entity=album&limit=10&country=US",
+    "https://itunes.apple.com/search?term=Example&media=music&entity=album&limit=50&country=US",
   );
   const first = {
     kind: "album",
@@ -276,3 +276,130 @@ it.each([403, 429, 503])(
     expect(f).toHaveBeenCalledTimes(1);
   },
 );
+
+const carti = { ...artist, artistName: "Playboi Carti", artistId: 982372505 };
+const single = {
+  ...album,
+  collectionName: "Miss The Rage - Single",
+  artistName: "Trippie Redd & Playboi Carti",
+  trackCount: 1,
+};
+const credited = {
+  ...album,
+  collectionId: 55,
+  artistName: carti.artistName,
+  artistId: carti.artistId,
+  collectionName: "Other - Single",
+  trackCount: 1,
+};
+const music = {
+  ...credited,
+  collectionId: 1802175271,
+  collectionName: "MUSIC",
+  trackCount: 30,
+};
+it.each(["MUSIC playboi carti", "Playboi Carti - MUSIC"])(
+  "recovers %s from the credited artist before cutting off results",
+  async (q) => {
+    vi.useFakeTimers();
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(
+        result(
+          single,
+          {
+            ...single,
+            collectionId: 56,
+            collectionName: "4 The People (feat. Playboi Carti) - Single",
+            artistName: "Ethereal",
+          },
+          {
+            ...single,
+            collectionId: 57,
+            collectionName: "Timeless - Single",
+            artistName: "The Weeknd & Playboi Carti",
+          },
+          credited,
+        ),
+      )
+      .mockResolvedValueOnce(
+        result(
+          carti,
+          { ...music, artistId: 1, collectionId: 33 },
+          credited,
+          music,
+        ),
+      );
+    vi.stubGlobal("fetch", f);
+    const { GET } = await import("@/app/api/v1/music/itunes/route");
+    const response = GET(
+      request(String(new URLSearchParams({ kind: "album", q, limit: "1" }))),
+    );
+    await vi.advanceTimersByTimeAsync(3500);
+    expect((await (await response).json()).data.items).toMatchObject([
+      { id: "1802175271", name: "MUSIC", artistId: "982372505" },
+    ]);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(String(f.mock.calls[1][0])).toContain(
+      "lookup?id=982372505&entity=album",
+    );
+  },
+);
+it("ranks exact album and artist credits above a single and unrelated namesakes", async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValue(
+      result(
+        { ...music, artistName: "Other", artistId: 13, collectionId: 4 },
+        { ...credited, collectionName: "MUSIC - Single" },
+        music,
+      ),
+    );
+  const a = await createITunes(f).search("album", "music Playboi CARTI", 2);
+  expect(a.map((x) => x.id)).toEqual(["1802175271", "55"]);
+  expect(f).toHaveBeenCalledOnce();
+});
+it("does not choose among same-name artist IDs or use a collaboration as a solo ID", async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValue(
+      result(single, credited, { ...credited, collectionId: 56, artistId: 35 }),
+    );
+  await createITunes(f).search("album", "MUSIC Playboi Carti", 10);
+  expect(f).toHaveBeenCalledOnce();
+});
+it("keeps the original results if expansion is unavailable", async () => {
+  vi.useFakeTimers();
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(result(credited))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }));
+  const items = createITunes(f).search("album", "MUSIC Playboi Carti", 10);
+  await vi.advanceTimersByTimeAsync(3500);
+  expect(await items).toMatchObject([{ id: "55" }]);
+  expect(f).toHaveBeenCalledTimes(2);
+});
+it.each([
+  "Playboi Carti",
+  "Frank Ocean",
+  "The Weeknd",
+  "Travis Scott",
+  "Don Toliver",
+  "Kanye West",
+  "Ye",
+])("puts an exact artist first without alias merging for %s", async (name) => {
+  const f = vi.fn().mockResolvedValue(
+    result(
+      { ...artist, artistId: 55, artistName: name + " Fans" },
+      {
+        ...artist,
+        artistName: name === "Ye" ? "Kanye West" : "Ye",
+        artistId: 99,
+      },
+      { ...artist, artistName: name },
+    ),
+  );
+  expect(
+    (await createITunes(f).search("artist", name.toLowerCase(), 1))[0].id,
+  ).toBe("42");
+});

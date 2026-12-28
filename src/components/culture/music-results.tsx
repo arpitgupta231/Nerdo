@@ -29,13 +29,11 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
           <p role="status">No US iTunes matches. Try another spelling.</p>
         ) : (
           <>
-            {!artist && (
-              <p className="text-sm text-muted-foreground">
-                For a specific edition, include the artist’s name or browse
-                their releases under Artists.
-              </p>
-            )}
             <MusicRows items={items} search={{ kind: entity, q }} />
+            <p className="mt-4 text-sm text-muted-foreground">
+              Store entries are for browsing. Open a result to find post
+              options.
+            </p>
           </>
         )
       }

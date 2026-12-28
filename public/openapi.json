@@ -1074,7 +1074,7 @@
         "operationId": "getMusicCatalog",
         "security": [],
         "summary": "Search MusicBrainz or look up one MBID",
-        "description": "Supply exactly one of q or id. Only searches accept limit. No duplicate or extra parameters.",
+        "description": "Supply exactly one of q or id. Search ranks exact artist names and title/artist matches before applying limit. Album search may include releases from a single matching artist lookup. Only searches accept limit. No duplicate or extra parameters.",
         "parameters": [
           {
             "name": "kind",

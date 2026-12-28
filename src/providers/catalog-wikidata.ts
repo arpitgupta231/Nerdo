@@ -33,6 +33,8 @@ const binding = z.object({
   description: z.unknown().optional(),
   releases: z.unknown().optional(),
   groups: z.unknown().optional(),
+  artist: z.unknown().optional(),
+  owner: z.unknown().optional(),
 });
 const result = z.object({
   results: z.object({ bindings: z.tuple([binding]) }),
@@ -42,6 +44,7 @@ export type CatalogMetadata = {
   itemId: string;
   description?: string;
   cover?: CoverCandidate;
+  music?: { kind: "artist" | "album"; mbid: string };
 };
 
 // A concatenation of multiple distinct IDs cannot parse as one MBID. Keep the
@@ -79,16 +82,22 @@ export async function lookupWikidata(
   // A second item or a second direct ID on this item also yields a second row.
   const property = properties[kind];
   const album = kind === "album";
+  const artist = kind === "artist";
+  // Keep reverse owners in separate rows so a shared MBID fails the one-row check.
   const coverFields = album
     ? `
     (GROUP_CONCAT(DISTINCT COALESCE(?release, ""); SEPARATOR="|") AS ?releases)
-    (GROUP_CONCAT(DISTINCT COALESCE(?group, ""); SEPARATOR="|") AS ?groups)`
-    : "";
+    (GROUP_CONCAT(DISTINCT COALESCE(?group, ""); SEPARATOR="|") AS ?groups) ?owner`
+    : artist
+      ? " ?artist ?owner"
+      : "";
   const coverLinks = album
     ? `
     OPTIONAL { ?item wdt:P5813 ?release . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }
-    OPTIONAL { ?item wdt:P436 ?group . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }`
-    : "";
+    OPTIONAL { ?item wdt:P436 ?group . ?owner wdt:P436 ?group . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }`
+    : artist
+      ? `OPTIONAL { ?item wdt:P434 ?artist . ?owner wdt:P434 ?artist . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }`
+      : "";
   const query = `SELECT DISTINCT ?item ?externalId ?description${coverFields} WHERE {
     ?item wdt:${property} "${id}" ; wdt:${property} ?externalId .
     OPTIONAL {
@@ -96,7 +105,7 @@ export async function lookupWikidata(
       FILTER(LANG(?description) = "en")
       FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 }
     }${coverLinks}
-  }${album ? " GROUP BY ?item ?externalId ?description" : ""} LIMIT 2`;
+  }${album ? " GROUP BY ?item ?externalId ?description ?owner" : ""} LIMIT 2`;
   const url = new URL("https://query.wikidata.org/sparql");
   url.search = new URLSearchParams({ query, format: "json" }).toString();
   try {
@@ -119,11 +128,24 @@ export async function lookupWikidata(
     const text = description.safeParse(row.description).data?.value;
     if (text && /\bdisambiguation page\b/i.test(text)) return null;
     const cover = album ? albumCover(row, itemId) : undefined;
-    if (!text && !cover) return null;
+    const owner = z
+      .object({ type: z.literal("uri"), value: z.literal(row.item.value) })
+      .safeParse(row.owner);
+    const musicId = artist
+      ? identifiers.safeParse(row.artist).data?.value
+      : album && cover
+        ? identifiers.safeParse(row.groups).data?.value
+        : undefined;
+    const music =
+      owner.success && musicId && (kind === "album" || kind === "artist")
+        ? ({ kind, mbid: musicId } as const)
+        : undefined;
+    if (!text && !cover && !music) return null;
     return {
       itemId,
       ...(text && { description: text }),
       ...(cover && { cover }),
+      ...(music && { music }),
     };
   } catch {
     return null;

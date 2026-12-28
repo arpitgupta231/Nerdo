@@ -108,27 +108,21 @@ export function Catalogue(props: Query) {
           ))}
         </nav>
         {music ? (
-          <div className="flex flex-wrap items-center gap-x-4 text-sm font-bold">
-            {props.mb ? (
-              <span>
-                MusicBrainz &middot; Open an artist or album to tag it in a
-                post.
-              </span>
-            ) : (
-              <span>
-                iTunes (US) &middot; Read-only. These results cannot be tagged
-                in posts or saved to Library.
-              </span>
-            )}
-            <Link
-              className="inline-flex min-h-11 items-center underline underline-offset-4"
-              href={href({ mb: !props.mb })}
-            >
-              {props.mb
-                ? "Browse iTunes (US)"
-                : "Search MusicBrainz to tag a post"}
-            </Link>
-          </div>
+          <nav
+            aria-label="Music source"
+            className="flex items-center gap-4 text-sm"
+          >
+            {[false, true].map((mb) => (
+              <Link
+                key={String(mb)}
+                href={href({ mb })}
+                aria-current={!!props.mb === mb ? "page" : undefined}
+                className="inline-flex min-h-11 items-center text-muted-foreground hover:underline aria-[current=page]:font-bold aria-[current=page]:text-foreground"
+              >
+                {mb ? "MusicBrainz" : "iTunes (US)"}
+              </Link>
+            ))}
+          </nav>
         ) : (
           <nav
             aria-label="Discover"

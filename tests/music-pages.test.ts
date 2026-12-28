@@ -1,3 +1,4 @@
+import { MusicActions } from "@/components/culture/itunes-details";
 import Discover from "@/app/catalog/page";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -199,8 +200,10 @@ it("links iTunes releases and credits while retaining the original search", asyn
     expect(release).toContain(text);
   for (const html of [artistPage, release]) {
     expect(html).not.toMatch(
-      /<img|<audio|<video|\/feed|\/library|MusicBrainz|Wikidata|previewUrl/i,
+      /<img|<audio|<video|\/feed|\/library|Wikidata|previewUrl/i,
     );
+    expect(html).toContain("Find a MusicBrainz match");
+    expect(html).toContain("source=musicbrainz");
     expect(html).not.toMatch(/tabindex="-1"/);
   }
 });
@@ -271,4 +274,21 @@ it("shows available artist fields without an external CTA", () => {
   for (const value of ["Canadian singer", "Canada", "Toronto", "Person"])
     expect(html).toContain(value);
   expect(html).not.toContain("href=");
+});
+
+it("links verified music identities to post-capable pages without treating a store ID as a tag", () => {
+  for (const entry of [
+    { ...artist, releases: [] },
+    { ...album, songs: [] },
+  ]) {
+    const html = renderToStaticMarkup(
+      createElement(MusicActions, {
+        item: entry,
+        music: { kind: entry.kind, mbid: id },
+      }),
+    );
+    expect(html).toContain("/catalog/music/" + entry.kind + "/" + id + "?");
+    expect(html).not.toMatch(/\/feed|\/library/);
+    expect(html).toContain(entry.kind === "album" ? "album group" : "artist");
+  }
 });

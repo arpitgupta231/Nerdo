@@ -223,3 +223,44 @@ it("drops a late result after timeout or navigation", async () => {
   expect(await second).toBeNull();
   expect(fetcher.mock.calls[1][1]?.signal?.aborted).toBe(true);
 });
+
+it("links an artist by unique P434 and an album by P436 even with a different edition MBID", async () => {
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      result({ ...row, owner: row.item, artist: literal(release) }),
+    )
+    .mockResolvedValueOnce(result({ ...linked, owner: row.item }));
+  vi.stubGlobal("fetch", fetcher);
+  expect((await lookupWikidata("artist", "456"))?.music).toEqual({
+    kind: "artist",
+    mbid: release,
+  });
+  expect(
+    new URL(String(fetcher.mock.calls[0][0])).searchParams.get("query"),
+  ).toContain("?owner wdt:P434 ?artist");
+  expect((await lookupWikidata("album", "456"))?.music).toEqual({
+    kind: "album",
+    mbid: group,
+  });
+});
+it("never substitutes an edition, ambiguous artist or unrelated owner for a catalogue link", async () => {
+  const a = { ...row, owner: row.item, artist: literal(group) };
+  for (const rows of [
+    [a, { ...a, artist: literal(release) }],
+    [
+      {
+        ...a,
+        owner: { ...row.item, value: "http://www.wikidata.org/entity/Q999" },
+      },
+    ],
+    [{ ...a, artist: literal("invalid") }],
+  ]) {
+    vi.stubGlobal("fetch", async () => result(...rows));
+    expect((await lookupWikidata("artist", "456"))?.music).toBeUndefined();
+  }
+  vi.stubGlobal("fetch", async () =>
+    result({ ...linked, owner: row.item, groups: literal("") }),
+  );
+  expect((await lookupWikidata("album", "456"))?.music).toBeUndefined();
+});

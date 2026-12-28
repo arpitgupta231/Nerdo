@@ -42,8 +42,9 @@ it.each(["movie", "tv", "artist", "release-group"])(
       const music = kind === "artist" || kind === "release-group";
       expectCredits(html, music ? 0 : 1);
       if (music) {
-        expect(html).toContain("iTunes (US) \u00b7 Read-only");
-        expect(html).toContain("cannot be tagged in posts or saved to Library");
+        expect(html).toContain('aria-label="Music source"');
+        expect(html).toContain("iTunes (US)");
+        expect(html).not.toContain("These results cannot be tagged");
       }
     }
   },

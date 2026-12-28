@@ -20,6 +20,7 @@ import {
 } from "./music-results";
 import { duration } from "./duration";
 import { useCatalogMetadata, WikidataDescription } from "./catalog-description";
+import type { CatalogMetadata } from "@/providers/catalog-wikidata";
 import { AlbumCover } from "./album-cover";
 import { permittedCover } from "@/modules/album-cover";
 import { storeCovers } from "@/providers/cover-art-archive";
@@ -148,10 +149,52 @@ function ITunesHeader({
         </div>
       </div>
       <WikidataDescription result={metadata} />
-      <p className="mt-3 text-sm text-muted-foreground">
-        Read-only · Store ID {item.id}
-      </p>
+      <MusicActions item={item} music={metadata?.music} />
     </header>
+  );
+}
+
+export function MusicActions({
+  item,
+  music,
+}: {
+  item: ITunesDetail;
+  music?: CatalogMetadata["music"];
+}) {
+  const artist = item.kind === "artist";
+  const q = item.name.slice(0, 100);
+  const match = music?.kind === item.kind ? music : undefined;
+  const href = match
+    ? "/catalog/music/" +
+      match.kind +
+      "/" +
+      match.mbid +
+      "?" +
+      new URLSearchParams({ q })
+    : "/catalog?" +
+      new URLSearchParams({
+        kind: artist ? "artist" : "release-group",
+        source: "musicbrainz",
+        q,
+      });
+  return (
+    <div className="mt-3 text-sm">
+      <p className="text-muted-foreground">
+        Read-only &middot; Store ID {item.id}. Library saves are unavailable for
+        music.
+      </p>
+      <Link
+        prefetch={false}
+        className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+        href={href}
+      >
+        {match
+          ? artist
+            ? "Open artist to write a post"
+            : "Open album group to write a post"
+          : "Find a MusicBrainz match to tag a post"}
+      </Link>
+    </div>
   );
 }
 
