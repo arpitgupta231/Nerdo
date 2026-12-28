@@ -85,10 +85,10 @@ function HeaderLinks({
           href === "/login" || href === "/onboarding" ? via(href, target) : href
         }
         className={
-          "min-h-11 items-center font-bold decoration-primary decoration-4 underline-offset-8 hover:text-foreground hover:underline aria-[current=page]:text-foreground aria-[current=page]:underline " +
+          "min-h-11 items-center justify-center font-bold decoration-primary decoration-4 underline-offset-8 hover:text-foreground hover:underline aria-[current=page]:text-foreground aria-[current=page]:underline " +
           (visibility
-            ? visibility + " text-foreground"
-            : "inline-flex text-muted-foreground")
+            ? visibility + " text-sm text-foreground"
+            : "inline-flex min-w-11 shrink-0 text-muted-foreground")
         }
       >
         {label}
@@ -111,10 +111,12 @@ function HeaderLinks({
       {account("inline-flex md:hidden")}
       <nav
         aria-label="Explore"
-        className="flex w-full flex-wrap justify-center gap-x-4 gap-y-1 pt-3 sm:gap-x-5 md:w-auto md:pt-0"
+        className="mt-3 flex w-full flex-wrap justify-between border-y border-foreground/25 text-xs min-[375px]:text-sm sm:justify-center sm:gap-x-5 sm:text-base md:mt-0 md:w-auto md:border-0 md:text-sm lg:gap-x-8 lg:text-base"
       >
         {link("/catalog", "Discover")}
         {link("/feed", "Feed")}
+        {(state === "member" || current === "/communities") &&
+          link("/communities", "Communities")}
         {link("/library", "Library")}
         {link("/taste", "Taste")}
       </nav>

@@ -40,7 +40,8 @@ it("offers a starting point without pretending an empty library has a taste prof
   const html = render([]);
   expect(html).toContain("Find a title");
   expect(html).toContain("Only you");
-  expect(html).not.toContain("Genres in your library");
+  expect(html).not.toContain("Explore your library");
+  expect(html).not.toContain(">Genres</h2>");
 });
 
 it("renders inspectable title evidence, not a score or a broad claim from one film", () => {
@@ -67,10 +68,21 @@ it("leads with a real shared pattern and does not invent an endorsement for diar
   const pair = [row, { ...row, title: { id: "two", name: "Second film" } }];
   const favourites = render(pair.map((x) => ({ ...x, favourite: true })));
   expect(favourites).toContain("You marked both");
-  expect(favourites).toContain("One genre they share:");
+  expect(favourites).toContain("Both are in");
   expect(favourites).toContain("<strong>Drama</strong>");
   const diary = render(pair.map((x) => ({ ...x, rating: null })));
   expect(diary).toContain("more than once");
   expect(diary).not.toContain("You marked both");
   expect(diary).not.toContain("at least four stars");
+});
+
+it("links to library activity and counts repeat viewings separately from supporting titles", () => {
+  const html = render([row]);
+  expect(html).toMatch(
+    /href="\/library\?view=diary"[^>]*><span[^>]*>2<\/span>/,
+  );
+  expect(html).toContain('href="/library?view=ratings"');
+  expect(html).toContain('href="/library?view=favourites"');
+  expect(html).toContain("1 title");
+  expect(html).not.toContain("2 titles");
 });

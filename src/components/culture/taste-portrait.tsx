@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { accent } from "@/components/ui/editorial-styles";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, LockKeyhole } from "lucide-react";
 import type { buildTastePortrait, TasteInsight } from "@/modules/taste";
 
 type Portrait = ReturnType<typeof buildTastePortrait>;
@@ -31,13 +31,13 @@ function TitleEvidence({ title }: { title: Example }) {
   return (
     <>
       <Link
-        className="font-bold underline decoration-1 underline-offset-4 hover:decoration-2"
+        className="inline-flex min-h-11 max-w-full items-center font-bold underline decoration-1 underline-offset-4 hover:decoration-2"
         href={"/catalog/" + title.id}
       >
         {title.name}
         {context && " (" + context + ")"}
       </Link>
-      <span className="text-muted-foreground"> — {actions(title)}</span>
+      <span className="block text-muted-foreground">{actions(title)}</span>
     </>
   );
 }
@@ -52,22 +52,31 @@ function Connections({
   empty: string;
 }) {
   return (
-    <section className="min-w-0 border-t-2 pt-5">
-      <h2 className="mb-5 text-3xl">{heading}</h2>
+    <section className="min-w-0">
+      <h2 className="border-b-2 pb-3 text-3xl sm:text-4xl">{heading}</h2>
       {items.length ? (
-        <ul className="divide-y-2">
+        <ul className="divide-y divide-foreground/25">
           {items.map((item) => (
             <li
-              className="min-w-0 space-y-2 py-4 first:pt-0 last:pb-0 wrap-anywhere"
+              className="min-w-0 space-y-1 py-5 last:pb-0 wrap-anywhere"
               key={item.id ?? "legacy:" + item.name}
             >
-              <h3 className="font-display text-xl font-bold">{item.name}</h3>
-              <p className="text-sm">
-                {item.supportingTitles === 1
-                  ? "One title behind this connection:"
-                  : `This shows up across ${item.supportingTitles} titles in your library. For example:`}
-              </p>
-              <ul className="space-y-1 text-sm">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                <h3 className="font-display text-2xl font-bold tracking-tight">
+                  {item.name}
+                </h3>
+                <p className="text-sm font-bold text-muted-foreground tabular-nums">
+                  {item.supportingTitles === 1
+                    ? "1 title"
+                    : item.supportingTitles + " titles"}
+                </p>
+              </div>
+              {item.supportingTitles > item.examples.length && (
+                <p className="pt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Examples
+                </p>
+              )}
+              <ul className="space-y-2 text-sm">
                 {item.examples.map((title) => (
                   <li key={title.id}>
                     <TitleEvidence title={title} />
@@ -75,8 +84,8 @@ function Connections({
                 ))}
               </ul>
               {item.contrast && (
-                <p className="text-sm">
-                  <strong>A different reaction: </strong>
+                <p className="mt-3 border-l-2 border-primary pl-3 text-sm">
+                  <strong className="block">A different reaction</strong>
                   <TitleEvidence title={item.contrast} />
                 </p>
               )}
@@ -84,7 +93,7 @@ function Connections({
           ))}
         </ul>
       ) : (
-        <p className="text-muted-foreground">{empty}</p>
+        <p className="pt-5 text-muted-foreground">{empty}</p>
       )}
     </section>
   );
@@ -94,8 +103,8 @@ function Introduction({ portrait }: { portrait: Portrait }) {
   if (portrait.titleCount === 1)
     return (
       <>
-        One title is a starting point, not a verdict. Here’s what it tells us so
-        far.
+        One title is a starting point. Rate or log another to see what they
+        share.
       </>
     );
   const genre = portrait.genres.find((item) => item.supportingTitles > 1);
@@ -138,7 +147,7 @@ function Introduction({ portrait }: { portrait: Portrait }) {
       {action}{" "}
       {genre ? (
         <>
-          One genre they share: <strong>{lead.name}</strong>.
+          Both are in <strong>{lead.name}</strong>.
         </>
       ) : (
         <>
@@ -146,6 +155,39 @@ function Introduction({ portrait }: { portrait: Portrait }) {
         </>
       )}
     </>
+  );
+}
+function Activity({ portrait }: { portrait: Portrait }) {
+  const links = [
+    { view: "ratings", label: "Ratings", count: portrait.ratings },
+    { view: "favourites", label: "Favourites", count: portrait.favourites },
+    { view: "diary", label: "Diary logs", count: portrait.viewings },
+  ];
+  return (
+    <nav
+      aria-label="Explore your library"
+      className="grid grid-cols-3 divide-x divide-foreground/25 border-y border-foreground/30 py-4"
+    >
+      {links.map(({ view, label, count }) => (
+        <Link
+          key={view}
+          href={"/library?view=" + view}
+          className="group flex min-w-0 flex-col items-center gap-1"
+        >
+          <span className="max-w-full font-display text-3xl font-bold tracking-tight tabular-nums wrap-anywhere sm:text-5xl">
+            {count}
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs font-bold underline decoration-primary decoration-2 underline-offset-4 group-hover:decoration-foreground sm:text-sm">
+            {label}
+            <ArrowUpRight
+              aria-hidden
+              size={14}
+              className="hidden min-[375px]:inline"
+            />
+          </span>
+        </Link>
+      ))}
+    </nav>
   );
 }
 export function TastePortrait({
@@ -159,12 +201,15 @@ export function TastePortrait({
   return (
     <article className="mx-auto mb-auto w-full max-w-4xl space-y-7">
       <header className="space-y-3">
-        <p className="font-bold wrap-anywhere">@{username} · Only you</p>
+        <p className="flex items-center gap-2 text-sm font-bold wrap-anywhere">
+          <LockKeyhole aria-hidden size={15} className="shrink-0" />@{username}{" "}
+          · Only you
+        </p>
         <h1 className="text-5xl sm:text-7xl">
           Your taste<span className="text-primary">.</span>
         </h1>
         {!!titleCount && (
-          <p className="max-w-prose wrap-anywhere text-base">
+          <p className="max-w-prose wrap-anywhere text-lg sm:text-xl">
             <Introduction portrait={portrait} />
           </p>
         )}
@@ -183,16 +228,17 @@ export function TastePortrait({
         </section>
       ) : (
         <>
-          <div className="grid items-start gap-6 sm:grid-cols-2">
+          <Activity portrait={portrait} />
+          <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-14">
             <Connections
-              heading="Genres in your library"
+              heading="Genres"
               items={genres}
-              empty="No genre pattern to show yet. A title needs genre credits and a positive signal from your library to appear here."
+              empty="No genre pattern to show yet. Try rating a title with genre credits."
             />
             <Connections
-              heading="Directors in your library"
+              heading="Directors"
               items={directors}
-              empty="No director pattern to show yet. A title needs a director credit and a positive signal from your library to appear here."
+              empty="No director pattern to show yet. Try rating a title with a director credit."
             />
           </div>
           <details className="border-t border-foreground/30 py-3">
@@ -201,7 +247,7 @@ export function TastePortrait({
             </summary>
             <p className="mt-2 max-w-prose text-sm">
               Higher ratings and favourites carry the most weight. Diary entries
-              contribute a little, up to the first three per title; a viewing
+              contribute a little, up to the first three per title. A viewing
               alone doesn’t mean you loved it. Lower ratings pull a connection
               down. Each title splits its contribution among its genres and
               separately among its directors.
@@ -211,35 +257,15 @@ export function TastePortrait({
               review text and other people’s ratings aren’t used.
             </p>
           </details>
-          <nav
-            aria-label="Explore your library"
-            className="flex flex-wrap gap-x-6 gap-y-1 border-t border-foreground/30 pt-2 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center text-sm font-bold"
-          >
-            <Link
-              className="underline underline-offset-4"
-              href="/library?view=ratings"
-            >
-              Your ratings ({portrait.ratings})
+          <aside className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-foreground/30 pt-4">
+            <p className="max-w-md text-sm">
+              Your taste stays private. You choose which genres to use for
+              matching.
+            </p>
+            <Link className={accent} href="/communities#matches">
+              Choose genres for matching <ArrowUpRight aria-hidden size={18} />
             </Link>
-            <Link
-              className="underline underline-offset-4"
-              href="/library?view=favourites"
-            >
-              Favourites ({portrait.favourites})
-            </Link>
-            <Link
-              className="underline underline-offset-4"
-              href="/library?view=diary"
-            >
-              Diary ({portrait.viewings})
-            </Link>
-            <Link
-              className="underline underline-offset-4"
-              href="/communities#matches"
-            >
-              Choose genres for matching
-            </Link>
-          </nav>
+          </aside>
         </>
       )}
     </article>
