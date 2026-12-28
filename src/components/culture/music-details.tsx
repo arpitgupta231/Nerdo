@@ -1,5 +1,6 @@
 ﻿"use client";
 import Link from "next/link";
+import { AlbumRatingPanel } from "./album-rating";
 import { AlbumCover } from "./album-cover";
 import { historicalCovers } from "@/providers/cover-art-archive";
 import type { ReactNode } from "react";
@@ -157,6 +158,7 @@ export function MusicDetails({
           </div>
         </div>
       </header>
+      <AlbumRatingPanel source={{ provider: "musicbrainz", id: item.id }} />
       <LinkedDescription key={item.id + item.wikidataId} item={item} />
       <div className="mt-5 border-t-2 pt-5">
         <h2 className="text-2xl">Representative edition</h2>

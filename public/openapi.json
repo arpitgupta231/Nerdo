@@ -1965,7 +1965,7 @@
         "operationId": "getITunesCatalog",
         "security": [],
         "summary": "Search the US iTunes catalogue or look up one iTunes ID",
-        "description": "Experimental metadata only. Supply either q or id. Only searches accept limit. No duplicate or extra parameters. Artist lookups include selected releases. Album lookups include songs from that edition. IDs are scoped to iTunes and kind and cannot be posted or saved.",
+        "description": "Experimental metadata only. Supply either q or id. Only searches accept limit. No duplicate or extra parameters. Artist lookups include selected releases. Album lookups include songs from that edition. IDs are scoped to iTunes and kind. Album ratings use the authenticated Library album endpoint.",
         "parameters": [
           {
             "name": "kind",
@@ -2078,6 +2078,156 @@
             }
           }
         }
+      }
+    },
+    "/library/album": {
+      "get": {
+        "summary": "Read my album rating",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["itunes", "musicbrainz"]
+            }
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "description": "Apple collection ID or MusicBrainz release group UUID, matching provider",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private member rating and Nerdo aggregate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AlbumRating"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid source or rating"
+          },
+          "401": {
+            "description": "Sign in"
+          },
+          "403": {
+            "description": "Complete onboarding"
+          },
+          "404": {
+            "description": "Album missing"
+          },
+          "409": {
+            "description": "Album scope changed or link conflict"
+          },
+          "429": {
+            "description": "Provider rate limit"
+          },
+          "503": {
+            "description": "Album verification unavailable"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Rate or clear an album",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["source", "target", "rating"],
+                "properties": {
+                  "source": {
+                    "$ref": "#/components/schemas/AlbumSource"
+                  },
+                  "rating": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 5,
+                    "multipleOf": 0.5,
+                    "nullable": true
+                  },
+                  "target": {
+                    "$ref": "#/components/schemas/AlbumSource"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private member rating and Nerdo aggregate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AlbumRating"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid source or rating"
+          },
+          "401": {
+            "description": "Sign in"
+          },
+          "403": {
+            "description": "Complete onboarding"
+          },
+          "404": {
+            "description": "Album missing"
+          },
+          "409": {
+            "description": "Album scope changed or link conflict"
+          },
+          "429": {
+            "description": "Provider rate limit"
+          },
+          "503": {
+            "description": "Album verification unavailable"
+          }
+        },
+        "description": "Send the original source and echo the exact target from GET. The server independently resolves the identity. A null rating clears only your own rating."
       }
     }
   },
@@ -2396,7 +2546,110 @@
                   "type": "boolean"
                 },
                 "title": {
-                  "$ref": "#/components/schemas/Title"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Title"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "classification": {
+                          "type": "string",
+                          "enum": ["anime"],
+                          "description": "Optional display label on catalogue results and details. Does not change kind, genres or library identity."
+                        },
+                        "descriptionSource": {
+                          "type": "object",
+                          "description": "Detail only, when the overview is blank. The kind matches this title. The external ID is a canonical positive safe integer in decimal notation.",
+                          "properties": {
+                            "provider": {
+                              "type": "string",
+                              "enum": ["tmdb"]
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": ["movie", "tv"]
+                            },
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,15}$"
+                            }
+                          },
+                          "required": ["provider", "kind", "id"],
+                          "additionalProperties": false
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": ["album"]
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "overview": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string",
+                          "format": "date",
+                          "nullable": true
+                        },
+                        "poster": {
+                          "type": "string",
+                          "format": "uri",
+                          "nullable": true
+                        },
+                        "backdrop": {
+                          "type": "string",
+                          "format": "uri",
+                          "nullable": true
+                        },
+                        "genres": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "directors": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "cast": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "average": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "ratingCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "title",
+                        "overview",
+                        "date",
+                        "poster",
+                        "backdrop",
+                        "genres",
+                        "directors",
+                        "cast",
+                        "average",
+                        "ratingCount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 },
                 "diaryId": {
                   "type": "string",
@@ -3003,6 +3256,64 @@
             "required": ["songs"]
           }
         ]
+      },
+      "AlbumSource": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["provider", "id"],
+            "properties": {
+              "provider": {
+                "type": "string",
+                "enum": ["itunes"]
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,15}$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["provider", "id"],
+            "properties": {
+              "provider": {
+                "type": "string",
+                "enum": ["musicbrainz"]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        ]
+      },
+      "AlbumRating": {
+        "type": "object",
+        "required": ["target", "rating", "average", "ratingCount"],
+        "properties": {
+          "rating": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 5,
+            "multipleOf": 0.5,
+            "nullable": true
+          },
+          "average": {
+            "type": "number",
+            "nullable": true
+          },
+          "ratingCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "target": {
+            "$ref": "#/components/schemas/AlbumSource"
+          }
+        }
       }
     }
   }

@@ -38,9 +38,11 @@ export function Remote<T>({
   path,
   missing,
   loading,
+  guestMessage,
   children,
 }: {
   path: string;
+  guestMessage?: string;
   missing?: ReactNode;
   loading?: ReactNode;
   children: (value: T, refresh: () => void) => ReactNode;
@@ -51,6 +53,7 @@ export function Remote<T>({
       key={path + ":" + retry}
       retried={retry > 0}
       path={path}
+      guestMessage={guestMessage}
       missing={missing}
       loading={loading}
       refresh={() => setRetry((n) => n + 1)}
@@ -62,6 +65,7 @@ export function Remote<T>({
 
 function Load<T>({
   retried,
+  guestMessage,
   path,
   missing,
   loading,
@@ -69,6 +73,7 @@ function Load<T>({
   children,
 }: {
   retried: boolean;
+  guestMessage?: string;
   path: string;
   missing?: ReactNode;
   loading?: ReactNode;
@@ -104,7 +109,10 @@ function Load<T>({
   ) {
     return (
       <div className="space-y-4 py-6">
-        <p>Keep a private diary, rate titles and build collections.</p>
+        <p>
+          {guestMessage ??
+            "Keep a private diary, rate titles and build collections."}
+        </p>
         <Button asChild>
           <Link
             href={via(

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AlbumRatingPanel } from "./album-rating";
 import { ArrowUpRight, Mic2 } from "lucide-react";
 import type { ITunesDetail, ITunesKind } from "@/modules/itunes-contract";
 import { quietInk } from "@/components/ui/editorial-styles";
@@ -161,40 +162,26 @@ export function MusicActions({
   item: ITunesDetail;
   music?: CatalogMetadata["music"];
 }) {
-  const artist = item.kind === "artist";
-  const q = item.name.slice(0, 100);
   const match = music?.kind === item.kind ? music : undefined;
-  const href = match
-    ? "/catalog/music/" +
-      match.kind +
-      "/" +
-      match.mbid +
-      "?" +
-      new URLSearchParams({ q })
-    : "/catalog?" +
-      new URLSearchParams({
-        kind: artist ? "artist" : "release-group",
-        source: "musicbrainz",
-        q,
-      });
   return (
-    <div className="mt-3 text-sm">
-      <p className="text-muted-foreground">
-        Read-only &middot; Store ID {item.id}. Library saves are unavailable for
-        music.
-      </p>
-      <Link
-        prefetch={false}
-        className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
-        href={href}
-      >
-        {match
-          ? artist
-            ? "Open artist to write a post"
-            : "Open album group to write a post"
-          : "Find a MusicBrainz match to tag a post"}
-      </Link>
-    </div>
+    <>
+      {item.kind === "album" && (
+        <AlbumRatingPanel source={{ provider: "itunes", id: item.id }} />
+      )}
+      {match ? (
+        <Link
+          prefetch={false}
+          className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+          href={"/feed?kind=" + match.kind + "&id=" + match.mbid}
+        >
+          Write a post
+        </Link>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">
+          No linked post tag available.
+        </p>
+      )}
+    </>
   );
 }
 

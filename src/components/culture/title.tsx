@@ -1,14 +1,16 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Clapperboard, Star } from "lucide-react";
-import type { Title } from "@/modules/culture-types";
+import { Clapperboard, Star, Disc3 } from "lucide-react";
+import type { LibraryRow } from "@/modules/library-types";
 import type { CatalogTitle } from "@/modules/catalog-contract";
 import { Button } from "@/components/ui/button";
 
-export function Poster({ title }: { title: Title }) {
+export function Poster({ title }: { title: LibraryRow["title"] }) {
   return (
     <div className="relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl border-2 border-foreground bg-[#ffcb36] text-ink shadow-[3px_3px_0_var(--print-shadow)]">
-      {title.poster ? (
+      {title.kind === "album" ? (
+        <Disc3 aria-hidden size={40} />
+      ) : title.poster ? (
         <Image
           src={title.poster}
           alt=""
@@ -27,13 +29,15 @@ export function Meta({
   title,
   labelAverage = false,
 }: {
-  title: CatalogTitle;
+  title: CatalogTitle | LibraryRow["title"];
   labelAverage?: boolean;
 }) {
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-muted-foreground">
-      {title.kind === "tv" ? "TV" : "Movie"}
-      {title.classification === "anime" && " · Anime"}
+      {title.kind === "album" ? "Album" : title.kind === "tv" ? "TV" : "Movie"}
+      {"classification" in title &&
+        title.classification === "anime" &&
+        " · Anime"}
       {title.date && " · " + title.date.slice(0, 4)}
       {title.average !== null && (
         <span className="inline-flex items-center gap-1" title="Nerdo average">

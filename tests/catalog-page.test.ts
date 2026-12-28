@@ -5,9 +5,14 @@ import { Pager } from "@/components/culture/title";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+const destination = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/database", () => ({ albumDestination: destination }));
 const lookupTitle = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/catalog-store", () => ({ lookupTitle }));
 vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw Error(path);
+  },
   notFound: () => {
     throw new Error("404");
   },
@@ -88,4 +93,21 @@ it("offers a working return path instead of impossible page counts", () => {
   );
   expect(markup).not.toContain("2 of 1");
   expect(markup).toContain('href="/catalog?q=Arrival&amp;page=1"');
+});
+
+it("routes a rated album's Library UUID to its exact provider detail", async () => {
+  const id = "4d49bf82-b584-4ad0-aff9-f38aa9b2f1c6";
+  lookupTitle.mockResolvedValue(null);
+  for (const [provider, key, segment] of [
+    ["itunes", "1802175271", "itunes/album"],
+    ["musicbrainz", id, "album"],
+  ]) {
+    destination.mockResolvedValueOnce({ provider, id: key });
+    await expect(
+      Page({
+        params: Promise.resolve({ id }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow("/catalog/music/" + segment + "/" + key);
+  }
 });

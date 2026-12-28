@@ -11,6 +11,14 @@ export function destination(value: unknown) {
     return;
   if (value === "/profile?view=posts") return value;
   const path = value.split("?")[0];
+  // Resume the same album after login, dropping optional navigation context.
+  if (
+    /^\/catalog\/music\/itunes\/album\/[1-9]\d{0,15}$/.test(path) ||
+    /^\/catalog\/music\/album\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+      path,
+    )
+  )
+    return path;
   if (
     !/^\/(catalog(\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?|communities|feed|library|taste|spotify|profile\/edit)$/.test(
       path,

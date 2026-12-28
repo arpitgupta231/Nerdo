@@ -6,9 +6,9 @@ import * as repository from "./library-repository";
 import type { LibraryQuery } from "./library-validation";
 import type { LibraryDetail, LibraryPage } from "./library-types";
 
-async function withMember<T>(
+export async function withMember<T>(
   request: Request,
-  work: (db: Prisma.TransactionClient) => Promise<T>,
+  work: (db: Prisma.TransactionClient, memberId: string) => Promise<T>,
 ) {
   const { user } = await identity(request);
   return asViewer(user.id, async (db) => {
@@ -22,7 +22,7 @@ async function withMember<T>(
         "onboarding_required",
         "Complete onboarding to use your library.",
       );
-    return work(db);
+    return work(db, user.id);
   });
 }
 export function readLibrary(request: Request, query: LibraryQuery) {

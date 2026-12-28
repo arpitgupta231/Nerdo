@@ -11,7 +11,7 @@ export type UpdatedEntry = LibraryEntry &
   Pick<Title, "average" | "ratingCount">;
 export type Collection = { id: string; name: string; included: boolean };
 export type LibraryRow = LibraryEntry & {
-  title: Title;
+  title: Title | (Omit<Title, "kind"> & { kind: "album" });
   diaryId: string | null;
   date: string | null;
   note: string | null;

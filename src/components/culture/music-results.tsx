@@ -28,13 +28,7 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
         items.length === 0 ? (
           <p role="status">No US iTunes matches. Try another spelling.</p>
         ) : (
-          <>
-            <MusicRows items={items} search={{ kind: entity, q }} />
-            <p className="mt-4 text-sm text-muted-foreground">
-              Store entries are for browsing. Open a result to find post
-              options.
-            </p>
-          </>
+          <MusicRows items={items} search={{ kind: entity, q }} />
         )
       }
     </Remote>

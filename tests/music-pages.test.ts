@@ -61,6 +61,8 @@ vi.mock("@/components/culture/remote", () => ({
     ) => ReactNode;
     path: string;
   }) => {
+    if (path.startsWith("library/album?"))
+      return createElement("span", null, "Rating panel");
     if (path.startsWith("music/itunes?")) {
       const params = new URLSearchParams(path.split("?")[1]);
       const isArtist = params.get("kind") === "artist";
@@ -171,7 +173,7 @@ async function itunesPage(kind: string, id: string, from?: string) {
 it("links iTunes releases and credits while retaining the original search", async () => {
   const artistPage = await itunesPage("artist", artist.id);
   expect(artistPage).not.toContain("Cover unavailable");
-  expect(artistPage).toContain("Read-only · Store ID 42");
+  expect(artistPage).not.toContain("Rating panel");
   expect(artistPage).toContain(
     'href="https://music.apple.com/us/artist/the-weeknd/42"',
   );
@@ -187,7 +189,7 @@ it("links iTunes releases and credits while retaining the original search", asyn
     'href="/catalog?kind=release-group&amp;q=a+%26+b"',
   );
   for (const text of [
-    "Read-only · Store ID 53",
+    "Rating panel",
     "2013-09-10",
     "Explicit",
     "Showing 3 of 10",
@@ -202,8 +204,8 @@ it("links iTunes releases and credits while retaining the original search", asyn
     expect(html).not.toMatch(
       /<img|<audio|<video|\/feed|\/library|Wikidata|previewUrl/i,
     );
-    expect(html).toContain("Find a MusicBrainz match");
-    expect(html).toContain("source=musicbrainz");
+    expect(html).not.toMatch(/Read-only|Store ID|Find a MusicBrainz match/);
+    expect(html).toContain("No linked post tag");
     expect(html).not.toMatch(/tabindex="-1"/);
   }
 });
@@ -287,8 +289,8 @@ it("links verified music identities to post-capable pages without treating a sto
         music: { kind: entry.kind, mbid: id },
       }),
     );
-    expect(html).toContain("/catalog/music/" + entry.kind + "/" + id + "?");
-    expect(html).not.toMatch(/\/feed|\/library/);
-    expect(html).toContain(entry.kind === "album" ? "album group" : "artist");
+    expect(html).toContain("/feed?kind=" + entry.kind + "&amp;id=" + id);
+    expect(html).toContain("Write a post");
+    expect(html).not.toContain("&amp;id=" + entry.id + '"');
   }
 });

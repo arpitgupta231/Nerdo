@@ -197,3 +197,12 @@ export async function setMembership(
  and collection_id=${id}::uuid and title_id=${titleId}::uuid`;
   return { id };
 }
+
+export function albumRating(db: DB, id: string) {
+  return one(db.$queryRaw<
+    Pick<UpdatedEntry, "rating" | "average" | "ratingCount">[]
+  >`
+ select e.rating,t.average,t.rating_count as "ratingCount" from public.catalog_titles t
+ left join public.library_entries e on e.title_id=t.id and e.user_id=auth.uid()
+ where t.id=${id}::uuid and t.kind='album'`);
+}

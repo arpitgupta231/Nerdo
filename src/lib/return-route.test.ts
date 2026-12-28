@@ -56,3 +56,12 @@ it.each([
 ])("rejects unsupported social destinations %s", (target) =>
   expect(destination(target)).toBeUndefined(),
 );
+
+it("resumes a specific album after login without accepting arbitrary music paths", () => {
+  for (const path of [
+    "/catalog/music/album/3ce9f73e-5eb0-45dc-90d6-016a1aee2ffd",
+    "/catalog/music/itunes/album/1802175271",
+  ])
+    expect(destination(path + "?q=test")).toBe(path);
+  expect(destination("/catalog/music/itunes/album/../feed")).toBeUndefined();
+});
