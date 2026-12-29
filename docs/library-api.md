@@ -25,3 +25,11 @@ Send JSON bodies, including on DELETE. A successful PATCH on the library returns
 Ratings are native values from 0.5 through 5 in half-star steps. Null clears a rating or review. Supply spoiler alongside review to change its warning. Reviews must contain 1–5,000 characters after trimming, subject to the API body-size limit. Clients must conceal spoiler text until the owner explicitly reveals it. A review belongs to a title, while repeat diary entries record individual viewings with optional notes. Diary dates accept the next UTC day to accommodate local time zones.
 
 Deleting a collection removes its memberships only. Favourites, watchlist status, ratings, diary entries and reviews remain independent.
+
+## Album ratings
+
+Use `GET /api/v1/library/album?provider=itunes&id=1802175271` or supply `provider=musicbrainz` and a release-group UUID. The member must have completed onboarding. The response contains `target` (provider and id), the member's nullable `rating`, the nullable `average` and `ratingCount`. No other member's entry or review is returned.
+
+PATCH the same endpoint without query parameters. Send `source` with the original provider and id, the exact `target` from the read, and `rating` from 0.5 to 5 in half steps or null to clear. The server resolves the identity independently. A stale target returns 409. A failed identity check cannot be used to change or clear a different vote. The [album identity rules](music.md#album-ratings) apply before the first import.
+
+Album rows in the ratings list use kind `album`. Opening their Nerdo UUID routes to the verified group or the original edition. Only the exact edition is rated when no edition-level crosswalk exists. No schema or policy changes are required.

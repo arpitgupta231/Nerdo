@@ -26,7 +26,7 @@ function today() {
     .slice(0, 10);
 }
 
-function Rating({
+export function Rating({
   value,
   change,
   pending,

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { lookupWikidata } from "@/providers/catalog-wikidata";
+import { lookupWikidata, albumEvidence } from "@/providers/catalog-wikidata";
 
 const row = {
   item: { type: "uri", value: "http://www.wikidata.org/entity/Q123" },
@@ -263,4 +263,45 @@ it("never substitutes an edition, ambiguous artist or unrelated owner for a cata
     result({ ...linked, owner: row.item, groups: literal("") }),
   );
   expect((await lookupWikidata("album", "456"))?.music).toBeUndefined();
+});
+
+it("distinguishes a confirmed lack of links from unavailable or ambiguous album evidence", async () => {
+  const empty = { ...row, releases: literal(""), groups: literal("") };
+  for (const bindings of [[], [empty]]) {
+    vi.stubGlobal("fetch", async () => result(...bindings));
+    expect(await albumEvidence("456")).toEqual({ scope: "edition" });
+  }
+  for (const bindings of [
+    [row],
+    [empty, empty],
+    [{ ...empty, disambiguation: literal("true") }],
+    [{ ...empty, releases: literal(release) }],
+    [linked],
+  ]) {
+    vi.stubGlobal("fetch", async () => result(...bindings));
+    expect(await albumEvidence("456")).toBeNull();
+  }
+  vi.stubGlobal("fetch", async () => new Response(null, { status: 503 }));
+  expect(await albumEvidence("456")).toBeNull();
+  vi.stubGlobal("fetch", async () => result({ ...linked, owner: row.item }));
+  expect(await albumEvidence("456")).toEqual({
+    scope: "group",
+    releaseId: release,
+    id: group,
+    itemId: "Q123",
+  });
+});
+
+it("keeps Apple editions distinct when the only shared evidence is a group", async () => {
+  for (const id of ["1802175271", "1804427542"]) {
+    vi.stubGlobal("fetch", async () =>
+      result({
+        ...linked,
+        externalId: literal(id),
+        owner: row.item,
+        releases: literal(""),
+      }),
+    );
+    expect(await albumEvidence(id)).toEqual({ scope: "edition" });
+  }
 });

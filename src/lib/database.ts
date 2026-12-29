@@ -1,4 +1,5 @@
 import "server-only";
+import type { AlbumSource } from "@/modules/album-contract";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, Prisma } from "@/generated/prisma/client";
 import type { TitleInput, Title } from "@/modules/culture-types";
@@ -103,6 +104,93 @@ export async function catalogRows(
       },
       { timeout: 10000 },
     );
+  } catch {
+    throw new ApiError(503, "unavailable", "Catalogue storage unavailable.");
+  }
+}
+
+// Fixed importer statements only. Private ratings always run through asViewer.
+type AlbumIdentity = { id: string; target: AlbumSource };
+async function albumRow(tx: Prisma.TransactionClient, source: AlbumSource) {
+  const [row] = await tx.$queryRaw<AlbumIdentity[]>`
+ select i.title_id as id,jsonb_build_object('provider',coalesce(g.provider,i.provider),
+ 'id',coalesce(g.external_id,i.external_id)) as target
+ from public.catalog_identifiers i left join public.catalog_identifiers g
+ on g.title_id=i.title_id and g.provider='musicbrainz' and g.kind='album'
+ where i.kind='album' and i.provider=${source.provider} and i.external_id=${source.id}`;
+  return row;
+}
+
+export async function findAlbum(source: AlbumSource) {
+  try {
+    return await albumRow(client(), source);
+  } catch {
+    throw new ApiError(
+      503,
+      "unavailable",
+      "Album ratings are temporarily unavailable.",
+    );
+  }
+}
+
+export async function importAlbum(
+  source: AlbumSource,
+  title: string,
+  collection?: string,
+) {
+  try {
+    return await client().$transaction(async (tx) => {
+      const batch = JSON.stringify([
+        {
+          kind: "album",
+          externalId: source.id,
+          title,
+          overview: "",
+          genres: [],
+          directors: [],
+          cast: [],
+        },
+      ]);
+      let row = await albumRow(tx, source);
+      if (!row) {
+        await tx.$executeRaw`select private.import_titles(${source.provider},${batch}::jsonb)`;
+        row = await albumRow(tx, source);
+      }
+      if (
+        !row ||
+        row.target.provider !== source.provider ||
+        row.target.id !== source.id
+      )
+        throw new ApiError(
+          409,
+          "conflict",
+          "Album identity changed. Reload the album.",
+        );
+      if (collection) {
+        await tx.$executeRaw`insert into public.catalog_identifiers(provider,kind,external_id,title_id)
+ values ('itunes','album',${collection},${row.id}::uuid) on conflict do nothing`;
+        const alias = await albumRow(tx, {
+          provider: "itunes",
+          id: collection,
+        });
+        if (alias?.id !== row.id)
+          throw new ApiError(409, "conflict", "The album link needs review.");
+      }
+      return row;
+    });
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(503, "unavailable", "Album storage unavailable.");
+  }
+}
+
+export async function albumDestination(id: string) {
+  try {
+    const [source] = await client().$queryRaw<AlbumSource[]>`
+ select provider,external_id as id from public.catalog_identifiers
+ where kind='album' and title_id=${id}::uuid and provider in ('musicbrainz','itunes')
+ order by (provider='musicbrainz') desc limit 1`;
+    return source;
   } catch {
     throw new ApiError(503, "unavailable", "Catalogue storage unavailable.");
   }

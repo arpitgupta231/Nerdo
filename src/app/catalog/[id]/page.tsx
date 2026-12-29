@@ -1,5 +1,7 @@
 import { catalogBack } from "@/lib/return-route";
-import { notFound } from "next/navigation";
+import { albumDestination } from "@/lib/database";
+import { albumSource } from "@/modules/album-contract";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { TitleDetails } from "@/components/culture/details";
 import { Attribution } from "@/components/attribution";
@@ -15,7 +17,17 @@ export default async function Page({
   const { id } = await params;
   // Resolve the local ID before sending a successful page shell. Only the
   // details API refreshes provider metadata.
-  if (!z.uuid().safeParse(id).success || !(await lookupTitle(id))) notFound();
+  if (!z.uuid().safeParse(id).success) notFound();
+  if (!(await lookupTitle(id))) {
+    const album = albumSource.safeParse(await albumDestination(id)).data;
+    if (!album) notFound();
+    redirect(
+      "/catalog/music/" +
+        (album.provider === "itunes" ? "itunes/" : "") +
+        "album/" +
+        album.id,
+    );
+  }
   return (
     <>
       <TitleDetails back={catalogBack((await searchParams).from)} id={id} />

@@ -28,13 +28,7 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
         items.length === 0 ? (
           <p role="status">No US iTunes matches. Try another spelling.</p>
         ) : (
-          <>
-            <MusicRows items={items} search={{ kind: entity, q }} />
-            <p className="mt-4 text-sm text-muted-foreground">
-              Store entries are for browsing. Open a result to find post
-              options.
-            </p>
-          </>
+          <MusicRows items={items} search={{ kind: entity, q }} />
         )
       }
     </Remote>
@@ -70,16 +64,18 @@ export function albumFacts(item: ITunesAlbum, fullDate = false) {
 export function MusicRows({
   items,
   search,
+  discography = false,
 }: {
   items: ITunesItem[];
   search?: MusicSearch;
+  discography?: boolean;
 }) {
   const names = new Map<string, number>();
   for (const item of items)
     names.set(item.name, (names.get(item.name) ?? 0) + 1);
   return (
     <ul className="divide-y divide-foreground/20">
-      {items.map((item) => {
+      {items.map((item, index) => {
         const Icon = item.kind === "artist" ? Mic2 : Disc3;
         return (
           <li key={item.id}>
@@ -98,12 +94,14 @@ export function MusicRows({
                 </strong>
                 {item.kind === "artist"
                   ? item.genre
-                  : [item.artistCredit, albumFacts(item)]
+                  : [item.artistCredit, albumFacts(item, discography)]
                       .filter(Boolean)
                       .join(" · ")}
                 {(names.get(item.name) ?? 0) > 1 && (
                   <span className="block text-sm text-muted-foreground">
-                    Store ID {item.id}
+                    {discography
+                      ? "Listing " + (index + 1)
+                      : "Store ID " + item.id}
                   </span>
                 )}
               </span>

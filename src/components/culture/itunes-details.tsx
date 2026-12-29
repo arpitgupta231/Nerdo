@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AlbumRatingPanel } from "./album-rating";
 import { ArrowUpRight, Mic2 } from "lucide-react";
 import type { ITunesDetail, ITunesKind } from "@/modules/itunes-contract";
 import { quietInk } from "@/components/ui/editorial-styles";
@@ -43,7 +44,7 @@ export function ITunesDetailPage({
       missing={
         <div role="status" className="space-y-3">
           <h1 className="text-4xl">{label} not found</h1>
-          <p>This entry is unavailable in the US iTunes catalogue.</p>
+          <p>Try another search in Discover.</p>
         </div>
       }
     >
@@ -59,7 +60,11 @@ export function ITunesDetailPage({
                     Albums, EPs and singles credited to this artist in the US
                     store. Some collaborations and editions may be missing.
                   </p>
-                  <MusicRows items={item.releases} search={search} />
+                  <MusicRows
+                    items={item.releases}
+                    search={search}
+                    discography
+                  />
                 </>
               ) : (
                 <p role="status" className="mt-2">
@@ -116,7 +121,7 @@ function ITunesHeader({
         )}
         <div className="min-w-0 flex-1 wrap-anywhere">
           <p className={detailLabel}>
-            {item.kind === "artist" ? "Artist" : "Album"} · iTunes (US)
+            {item.kind === "artist" ? "Artist" : "Album"}
           </p>
           <h1 className={detailTitle}>{item.name}</h1>
           {item.kind === "album" && (
@@ -161,40 +166,33 @@ export function MusicActions({
   item: ITunesDetail;
   music?: CatalogMetadata["music"];
 }) {
-  const artist = item.kind === "artist";
-  const q = item.name.slice(0, 100);
   const match = music?.kind === item.kind ? music : undefined;
-  const href = match
-    ? "/catalog/music/" +
-      match.kind +
-      "/" +
-      match.mbid +
-      "?" +
-      new URLSearchParams({ q })
-    : "/catalog?" +
-      new URLSearchParams({
-        kind: artist ? "artist" : "release-group",
-        source: "musicbrainz",
-        q,
-      });
   return (
-    <div className="mt-3 text-sm">
-      <p className="text-muted-foreground">
-        Read-only &middot; Store ID {item.id}. Library saves are unavailable for
-        music.
-      </p>
-      <Link
-        prefetch={false}
-        className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
-        href={href}
-      >
-        {match
-          ? artist
-            ? "Open artist to write a post"
-            : "Open album group to write a post"
-          : "Find a MusicBrainz match to tag a post"}
-      </Link>
-    </div>
+    <>
+      {item.kind === "album" && (
+        <AlbumRatingPanel source={{ provider: "itunes", id: item.id }} />
+      )}
+      {match ? (
+        <Link
+          prefetch={false}
+          className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+          href={"/feed?kind=" + match.kind + "&id=" + match.mbid}
+        >
+          Tag a post
+        </Link>
+      ) : (
+        <details className="mt-1">
+          <summary className="w-fit cursor-pointer py-3 text-sm font-bold">
+            Tag a post
+          </summary>
+          <p className="text-sm text-muted-foreground" role="status">
+            {item.kind === "artist"
+              ? "This artist can’t be tagged yet."
+              : "This album can’t be tagged yet."}
+          </p>
+        </details>
+      )}
+    </>
   );
 }
 

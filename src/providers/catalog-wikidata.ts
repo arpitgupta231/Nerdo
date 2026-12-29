@@ -35,6 +35,7 @@ const binding = z.object({
   groups: z.unknown().optional(),
   artist: z.unknown().optional(),
   owner: z.unknown().optional(),
+  disambiguation: z.unknown().optional(),
 });
 const result = z.object({
   results: z.object({ bindings: z.tuple([binding]) }),
@@ -66,11 +67,12 @@ function albumCover(
     : { ...identity, kind: "release-group", mbid: group };
 }
 
-export async function lookupWikidata(
+async function resolveWikidata(
   kind: keyof typeof properties,
   id: string,
   signal?: AbortSignal,
-): Promise<CatalogMetadata | null> {
+  forRating = false,
+): Promise<CatalogMetadata | "absent" | null> {
   if (
     signal?.aborted ||
     !Object.hasOwn(properties, kind) ||
@@ -87,12 +89,13 @@ export async function lookupWikidata(
   const coverFields = album
     ? `
     (GROUP_CONCAT(DISTINCT COALESCE(?release, ""); SEPARATOR="|") AS ?releases)
-    (GROUP_CONCAT(DISTINCT COALESCE(?group, ""); SEPARATOR="|") AS ?groups) ?owner`
+    (GROUP_CONCAT(DISTINCT COALESCE(?group, ""); SEPARATOR="|") AS ?groups) ?owner ?disambiguation`
     : artist
       ? " ?artist ?owner"
       : "";
   const coverLinks = album
     ? `
+    OPTIONAL { ?item wdt:P31 wd:Q4167410 . BIND(true AS ?disambiguation) }
     OPTIONAL { ?item wdt:P5813 ?release . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }
     OPTIONAL { ?item wdt:P436 ?group . ?owner wdt:P436 ?group . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }`
     : artist
@@ -105,13 +108,21 @@ export async function lookupWikidata(
       FILTER(LANG(?description) = "en")
       FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 }
     }${coverLinks}
-  }${album ? " GROUP BY ?item ?externalId ?description ?owner" : ""} LIMIT 2`;
+  }${album ? " GROUP BY ?item ?externalId ?description ?owner ?disambiguation" : ""} LIMIT 2`;
   const url = new URL("https://query.wikidata.org/sparql");
   url.search = new URLSearchParams({ query, format: "json" }).toString();
   try {
     const timeout = AbortSignal.timeout(5000);
     const deadline = signal ? AbortSignal.any([timeout, signal]) : timeout;
     const response = await fetch(url, {
+      ...(forRating
+        ? {
+            headers: {
+              "User-Agent":
+                "Nerdo/0.1.0 (https://github.com/arpitgupta231/Nerdo)",
+            },
+          }
+        : {}),
       credentials: "omit",
       referrerPolicy: "no-referrer",
       redirect: "error",
@@ -121,12 +132,32 @@ export async function lookupWikidata(
       await response.body?.cancel();
       return null;
     }
-    const row = result.safeParse(await response.json()).data?.results
-      .bindings[0];
-    if (deadline.aborted || !row || row.externalId.value !== id) return null;
+    const payload = await response.json();
+    if (
+      !deadline.aborted &&
+      Array.isArray(payload?.results?.bindings) &&
+      payload.results.bindings.length === 0
+    )
+      return "absent";
+    const row = result.safeParse(payload).data?.results.bindings[0];
+    if (
+      deadline.aborted ||
+      !row ||
+      row.disambiguation !== undefined ||
+      row.externalId.value !== id
+    )
+      return null;
     const itemId = row.item.value.slice(row.item.value.lastIndexOf("/") + 1);
     const text = description.safeParse(row.description).data?.value;
     if (text && /\bdisambiguation page\b/i.test(text)) return null;
+    if (
+      forRating &&
+      album &&
+      row.owner === undefined &&
+      identifiers.safeParse(row.groups).data?.value === "" &&
+      identifiers.safeParse(row.releases).data?.value === ""
+    )
+      return "absent";
     const cover = album ? albumCover(row, itemId) : undefined;
     const owner = z
       .object({ type: z.literal("uri"), value: z.literal(row.item.value) })
@@ -150,4 +181,31 @@ export async function lookupWikidata(
   } catch {
     return null;
   }
+}
+
+export async function lookupWikidata(
+  kind: keyof typeof properties,
+  id: string,
+  signal?: AbortSignal,
+) {
+  const match = await resolveWikidata(kind, id, signal);
+  return match === "absent" ? null : match;
+}
+
+// An outage, an ambiguous item or a release-only match is never evidence
+// that a collection should receive a new edition identity.
+export async function albumEvidence(id: string) {
+  const result = await resolveWikidata("album", id, undefined, true);
+  if (result === "absent") return { scope: "edition" } as const;
+  if (result?.music?.kind === "album") {
+    // A group is suitable for a post, but cannot establish the store edition.
+    if (result.cover?.kind !== "release") return { scope: "edition" } as const;
+    return {
+      releaseId: result.cover.mbid,
+      scope: "group",
+      id: result.music.mbid,
+      itemId: result.itemId,
+    } as const;
+  }
+  return null;
 }
