@@ -17,6 +17,10 @@ Set DATABASE_URL to the same project's PostgreSQL URI. Use the session pooler on
 3. Store GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the ignored .env.local for setup. Only Supabase Auth needs the Google secret. The Next.js application never reads it. With an authenticated Supabase CLI, preview only the provider settings using `node --env-file=.env.local node_modules/supabase/dist/supabase.js config diff --workdir supabase/google --remote=<project-ref>`. Verify the destination and changes, then replace `diff` with `push` and confirm interactively. Avoid pushing the full local stack config. Remove the Google credentials from the application environment after configuration and retain them in a secure credential manager.
 4. Open /login or /signup from the configured origin. The Google button appears when the hosted settings report Google enabled. Complete consent in the same browser. A new account goes through onboarding, while an existing profile opens directly. Check cancellation, logout and repeat sign-in.
 
+## Optional Upstash Redis
+
+The [public music cache](music-cache.md) uses server-only `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Leave both unset for direct catalogue access. Review provider terms, isolation and command costs before enabling this in any environment.
+
 ## TMDB
 
 Set TMDB_ACCESS_TOKEN to a server-only API Read Access Token. The previous TMDB_READ_ACCESS_TOKEN name is accepted as a fallback. The v3 client refuses redirects, times out after five seconds and validates responses with Zod. See [catalogue requests and limits](catalog-api.md).

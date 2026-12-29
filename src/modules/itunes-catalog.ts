@@ -1,9 +1,17 @@
 import "server-only";
 import { z } from "zod";
 import { ApiError } from "@/lib/api/http";
+import { cachedMusic } from "@/integrations/music/cache";
+import { itunesDetail, itunesSearch } from "@/integrations/music/metadata";
 import { itunes } from "@/providers/itunes";
 import { EditionError, type EditionProvider } from "./edition-contract";
-import { itunesKind, itunesId, itunesQuery } from "./itunes-contract";
+import {
+  itunesKind,
+  itunesId,
+  itunesQuery,
+  type ITunesItem,
+  type ITunesDetail,
+} from "./itunes-contract";
 
 const request = z.union([
   z.strictObject({
@@ -17,6 +25,40 @@ const request = z.union([
   }),
   z.strictObject({ kind: itunesKind, id: itunesId }),
 ]);
+
+// Opt in only at the public GET boundary. Internal identity checks must use
+// the direct provider and share its existing pacing and cooldown budget.
+const busy = () => new EditionError("limited");
+const publicProvider: EditionProvider<"itunes"> = {
+  lookup(kind, id) {
+    return cachedMusic<ITunesDetail>(
+      {
+        request: { source: "itunes:US", kind, id },
+        schema: itunesDetail(kind, id),
+        busy,
+      },
+      () => itunes.lookup(kind, id),
+    );
+  },
+  search(kind, q, limit) {
+    return cachedMusic<ITunesItem[]>(
+      {
+        request: { source: "itunes:US", kind, q, limit },
+        schema: itunesSearch(kind, limit),
+        busy,
+      },
+      (incomplete) =>
+        itunes.search(kind, q, limit, {
+          lookup: publicProvider.lookup,
+          incomplete,
+        }),
+    );
+  },
+};
+
+export function readPublicITunesCatalog(params: URLSearchParams) {
+  return readITunesCatalog(params, publicProvider);
+}
 
 export async function readITunesCatalog(
   params: URLSearchParams,
