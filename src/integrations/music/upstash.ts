@@ -60,12 +60,22 @@ export function configuredStore(
   );
 }
 
+export function storeFromSettings(
+  settings: Record<string, string | undefined>,
+) {
+  // Select a complete, valid pair before making any requests. Never combine
+  // a database URL from one integration with a token from the other.
+  return (
+    configuredStore(
+      settings.UPSTASH_REDIS_REST_URL,
+      settings.UPSTASH_REDIS_REST_TOKEN,
+    ) ?? configuredStore(settings.KV_REST_API_URL, settings.KV_REST_API_TOKEN)
+  );
+}
+
 let store: MusicStore | undefined;
 
 export function musicStore() {
   if (process.env.NODE_ENV === "test") return;
-  return (store ??= configuredStore(
-    process.env.UPSTASH_REDIS_REST_URL,
-    process.env.UPSTASH_REDIS_REST_TOKEN,
-  ));
+  return (store ??= storeFromSettings(process.env));
 }

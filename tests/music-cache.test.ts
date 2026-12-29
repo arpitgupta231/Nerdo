@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { createMusicCache, type Policy } from "@/integrations/music/cache";
-import { configuredStore, type MusicStore } from "@/integrations/music/upstash";
+import {
+  configuredStore,
+  storeFromSettings,
+  type MusicStore,
+} from "@/integrations/music/upstash";
 
 vi.mock("@/integrations/music/upstash", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/integrations/music/upstash")>()),
@@ -71,6 +75,70 @@ it("disables missing or invalid configuration and passes through without Redis",
   await direct(policy, load);
   await direct(policy, load);
   expect(load).toHaveBeenCalledTimes(2);
+  expect(provider).not.toHaveBeenCalled();
+});
+
+const primary = {
+  UPSTASH_REDIS_REST_URL: "https://primary.upstash.io",
+  UPSTASH_REDIS_REST_TOKEN: "primary-fixture",
+};
+const kv = {
+  KV_REST_API_URL: "https://secondary.upstash.io",
+  KV_REST_API_TOKEN: "secondary-fixture",
+};
+
+it.each([
+  ["primary alone", primary, "primary"],
+  ["KV alone", kv, "secondary"],
+  ["both complete", { ...kv, ...primary }, "primary"],
+  [
+    "partial primary",
+    { ...kv, UPSTASH_REDIS_REST_URL: primary.UPSTASH_REDIS_REST_URL },
+    "secondary",
+  ],
+  [
+    "invalid primary",
+    { ...kv, ...primary, UPSTASH_REDIS_REST_TOKEN: " " },
+    "secondary",
+  ],
+] as const)(
+  "uses a matching REST pair for %s",
+  async (_, settings, selected) => {
+    const store = storeFromSettings(settings);
+    provider.mockResolvedValueOnce(Response.json({ result: null }));
+    await store!.read("slot");
+    expect(provider).toHaveBeenCalledTimes(1);
+    const [url, init] = provider.mock.calls[0];
+    expect(new URL(url).hostname).toBe(selected + ".upstash.io");
+    expect(new Headers(init.headers).get("authorization")).toBe(
+      "Bearer " + selected + "-fixture",
+    );
+  },
+);
+
+it("disables Redis for mixed pairs, read-only tokens and non-REST URLs", () => {
+  for (const settings of [
+    {},
+    {
+      UPSTASH_REDIS_REST_URL: primary.UPSTASH_REDIS_REST_URL,
+      KV_REST_API_TOKEN: kv.KV_REST_API_TOKEN,
+    },
+    {
+      KV_REST_API_URL: kv.KV_REST_API_URL,
+      UPSTASH_REDIS_REST_TOKEN: primary.UPSTASH_REDIS_REST_TOKEN,
+    },
+    {
+      KV_REST_API_URL: kv.KV_REST_API_URL,
+      KV_REST_API_READ_ONLY_TOKEN: "fixture",
+    },
+    {
+      KV_URL: kv.KV_REST_API_URL,
+      REDIS_URL: kv.KV_REST_API_URL,
+      KV_REST_API_TOKEN: "fixture",
+    },
+    { ...kv, KV_REST_API_URL: "https://example.invalid" },
+  ])
+    expect(storeFromSettings(settings)).toBeUndefined();
   expect(provider).not.toHaveBeenCalled();
 });
 
