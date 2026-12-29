@@ -13,6 +13,7 @@ export function AlbumRatingPanel({ source }: { source: AlbumSource }) {
       <Remote<AlbumRating>
         path={"library/album?" + new URLSearchParams(source)}
         guestMessage="Sign in to rate this album."
+        failureDisclosure="Rate album"
         loading={
           <p className="py-2 text-sm" role="status">
             Loading ratings…
@@ -38,7 +39,7 @@ export function AlbumStars({
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1">
         <h2 className="text-base font-bold">
-          {edition ? "Rate this edition" : "Rate this album"}
+          {edition ? "Rate this edition" : "Rate album"}
         </h2>
         <p className="text-xs text-muted-foreground" aria-live="polite">
           {entry.average === null

@@ -204,8 +204,17 @@ it("links iTunes releases and credits while retaining the original search", asyn
     expect(html).not.toMatch(
       /<img|<audio|<video|\/feed|\/library|Wikidata|previewUrl/i,
     );
-    expect(html).not.toMatch(/Read-only|Store ID|Find a MusicBrainz match/);
-    expect(html).toContain("No linked post tag");
+    expect(html).not.toMatch(
+      /Read-only|Store ID|Find a MusicBrainz match|No linked post tag|iTunes \(US\)|Library saves are unavailable/,
+    );
+    expect(html).toMatch(
+      /<details class="[^"]*"><summary[^>]*>Tag a post<\/summary>/,
+    );
+    expect(html).toContain(
+      html === artistPage
+        ? "This artist can’t be tagged yet."
+        : "This album can’t be tagged yet.",
+    );
     expect(html).not.toMatch(/tabindex="-1"/);
   }
 });
@@ -226,6 +235,18 @@ it("distinguishes same-name artists and editions even when the metadata matches"
     }
     expect(html).not.toMatch(/wikidata|previewUrl|<img/i);
   }
+});
+it("keeps duplicate album links distinct without store identifiers in the artist discography", () => {
+  const html = renderToStaticMarkup(
+    createElement(MusicRows, {
+      items: [album, { ...album, id: "98" }],
+      discography: true,
+    }),
+  );
+  expect(html).not.toContain("Store ID");
+  expect(html).toContain("/catalog/music/itunes/album/53");
+  expect(html).toContain("/catalog/music/itunes/album/98");
+  expect(html).toContain("2013-09-10");
 });
 it("shows empty iTunes release and track states", async () => {
   expect(await itunesPage("artist", "99")).toContain("No releases available");
@@ -290,7 +311,19 @@ it("links verified music identities to post-capable pages without treating a sto
       }),
     );
     expect(html).toContain("/feed?kind=" + entry.kind + "&amp;id=" + id);
-    expect(html).toContain("Write a post");
+    expect(html).toContain("Tag a post");
+    expect(html).not.toContain("<details");
     expect(html).not.toContain("&amp;id=" + entry.id + '"');
   }
+});
+
+it("does not offer an album tag for an artist identity", () => {
+  const html = renderToStaticMarkup(
+    createElement(MusicActions, {
+      item: { ...album, songs: [] },
+      music: { kind: "artist", mbid: id },
+    }),
+  );
+  expect(html).not.toContain("/feed");
+  expect(html).toContain("<summary");
 });

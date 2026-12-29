@@ -55,7 +55,7 @@ export function MusicDetailPage({
                 item.id
               }
             >
-              Write a post
+              Tag a post
             </Link>
           }
         />

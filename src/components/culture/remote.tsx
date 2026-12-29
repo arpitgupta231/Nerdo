@@ -39,10 +39,12 @@ export function Remote<T>({
   missing,
   loading,
   guestMessage,
+  failureDisclosure,
   children,
 }: {
   path: string;
   guestMessage?: string;
+  failureDisclosure?: string;
   missing?: ReactNode;
   loading?: ReactNode;
   children: (value: T, refresh: () => void) => ReactNode;
@@ -54,6 +56,7 @@ export function Remote<T>({
       retried={retry > 0}
       path={path}
       guestMessage={guestMessage}
+      failureDisclosure={failureDisclosure}
       missing={missing}
       loading={loading}
       refresh={() => setRetry((n) => n + 1)}
@@ -66,6 +69,7 @@ export function Remote<T>({
 function Load<T>({
   retried,
   guestMessage,
+  failureDisclosure,
   path,
   missing,
   loading,
@@ -74,6 +78,7 @@ function Load<T>({
 }: {
   retried: boolean;
   guestMessage?: string;
+  failureDisclosure?: string;
   path: string;
   missing?: ReactNode;
   loading?: ReactNode;
@@ -126,23 +131,38 @@ function Load<T>({
       </div>
     );
   }
+  const retryButton = (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={refresh}
+      ref={(button) => {
+        if (button && retried && document.activeElement === document.body)
+          button.focus();
+      }}
+    >
+      <RefreshCw aria-hidden />
+      Try again
+    </Button>
+  );
+  if (failureDisclosure)
+    return (
+      <details open={retried}>
+        <summary className="w-fit cursor-pointer py-3 font-bold">
+          {failureDisclosure}
+        </summary>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+          <p role="status">{message(error)}</p>
+          {retryButton}
+        </div>
+      </details>
+    );
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-destructive py-2 pl-4">
       <p role="alert" className="max-w-prose wrap-anywhere font-semibold">
         {message(error)}
       </p>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={refresh}
-        ref={(button) => {
-          if (button && retried && document.activeElement === document.body)
-            button.focus();
-        }}
-      >
-        <RefreshCw aria-hidden />
-        Try again
-      </Button>
+      {retryButton}
     </div>
   );
 }
