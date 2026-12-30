@@ -83,7 +83,7 @@ it("links to library activity and counts repeat viewings separately from support
   );
   expect(html).toContain('href="/library?view=ratings"');
   expect(html).toContain('href="/library?view=favourites"');
-  expect(html).toContain('href="/profile?view=matching"');
+  expect(html).toContain('href="/taste?view=matching"');
   expect(html).toContain("space-y-8 sm:space-y-7");
   expect(html).toContain("gap-10 sm:gap-8");
   expect(html).toContain("1 title");

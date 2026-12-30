@@ -206,11 +206,11 @@ export function Communities({
           >
             Looking for people with similar taste?{" "}
             <Link
-              href="/profile?view=matching"
+              href="/taste?view=matching"
               prefetch={false}
               className="font-bold underline"
             >
-              Manage taste matching in your profile.
+              Manage taste matching in Taste.
             </Link>
           </p>
         </section>

@@ -6,6 +6,7 @@ import { tasteFor } from "@/modules/taste-repository";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import * as library from "@/modules/library-repository";
+import { profileFavouriteRows } from "@/modules/profile-favourites";
 
 it("scopes Prisma to the authenticated role and isolates pooled viewer identities", async () => {
   const ids = [crypto.randomUUID(), crypto.randomUUID()];
@@ -218,6 +219,67 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       expect((await timeline(reader, { olderReply })).posts).toEqual([]);
     } finally {
       await db.$executeRaw`delete from auth.users where id in (${author}::uuid,${reader}::uuid)`;
+      await db.$disconnect();
+    }
+  },
+);
+
+it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
+  "isolates profile favourites by owner and caps each media kind at three",
+  async () => {
+    const db = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url.href }),
+    });
+    const owner = crypto.randomUUID();
+    const other = crypto.randomUUID();
+    const movies = Array.from({ length: 4 }, () => crypto.randomUUID()).sort();
+    const albums = Array.from({ length: 4 }, () => crypto.randomUUID()).sort();
+    const tv = crypto.randomUUID();
+    const ratedOnly = crypto.randomUUID();
+    const rollback = new Error("rollback favourite fixture");
+    try {
+      await expect(
+        db.$transaction(async (tx) => {
+          for (const uid of [owner, other]) {
+            await tx.$executeRaw`insert into auth.users(id) values (${uid}::uuid)`;
+            await tx.$executeRaw`insert into public.profiles(id,username,display_name) values (${uid}::uuid,${"qa_" + uid.slice(0, 8)},'Fixture')`;
+          }
+          for (const [kind, ids] of [
+            ["movie", [...movies, ratedOnly]],
+            ["album", albums],
+            ["tv", [tv]],
+          ] as const)
+            for (const id of ids)
+              await tx.$executeRaw`insert into public.catalog_titles(id,kind,title) values (${id}::uuid,${kind},'Favourite fixture')`;
+          await tx.$executeRaw`set local role authenticated`;
+          await tx.$queryRaw`select set_config('request.jwt.claim.sub',${owner},true)`;
+          for (const id of [...movies, ...albums, tv])
+            await library.updateEntry(tx, { id, favourite: true });
+          await library.updateEntry(tx, { id: ratedOnly, rating: 5 });
+          const rows = await profileFavouriteRows(tx);
+          expect(
+            rows.filter((row) => row.kind === "movie").map((row) => row.id),
+          ).toEqual(movies.slice(1).reverse());
+          expect(
+            rows.filter((row) => row.kind === "album").map((row) => row.id),
+          ).toEqual(albums.slice(1).reverse());
+          expect(rows.map((row) => row.id)).not.toContain(tv);
+          expect(rows.map((row) => row.id)).not.toContain(ratedOnly);
+          expect(
+            (await library.list(tx, { view: "favourites", page: 1 })).items,
+          ).toHaveLength(9);
+          await tx.$queryRaw`select set_config('request.jwt.claim.sub',${other},true)`;
+          expect(await profileFavouriteRows(tx)).toEqual([]);
+          await library.updateEntry(tx, { id: movies[0], favourite: true });
+          expect(await profileFavouriteRows(tx)).toMatchObject([
+            { id: movies[0], kind: "movie" },
+          ]);
+          await tx.$queryRaw`select set_config('request.jwt.claim.sub',${owner},true)`;
+          expect(await profileFavouriteRows(tx)).toEqual(rows);
+          throw rollback;
+        }),
+      ).rejects.toBe(rollback);
+    } finally {
       await db.$disconnect();
     }
   },

@@ -63,7 +63,7 @@ it("links only joined topics, labels each action and explains visibility before 
   expect(html).toContain("share with <strong>Members</strong>");
   expect(html).toContain("Leaving removes your posts from the topic.");
   expect(html).toContain("If you rejoin, only your new posts");
-  expect(html).toContain('href="/profile?view=matching"');
+  expect(html).toContain('href="/taste?view=matching"');
   expect(html).not.toContain("Choose up to five genres");
   expect(html).not.toContain("Edit genres");
   expect(html).toContain('aria-label="Feed sections"');

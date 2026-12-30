@@ -34,7 +34,7 @@ it("links joined members to each community, taste matches and catalogue discover
   for (const topic of ["movie", "tv", "album", "artist"]) {
     expect(html).toContain('href="/feed?community=' + topic + '"');
   }
-  expect(html).toContain('href="/profile?view=matching"');
+  expect(html).toContain('href="/taste?view=matching"');
   expect(html).toContain('href="/feed/communities"');
   expect(html).not.toContain("My posts");
   expect(html).not.toContain('href="/profile?view=posts"');

@@ -192,6 +192,32 @@ function Activity({ portrait }: { portrait: Portrait }) {
     </nav>
   );
 }
+export function TasteSections({ active }: { active: "portrait" | "matching" }) {
+  return (
+    <nav
+      aria-label="Taste sections"
+      className="flex gap-6 border-b border-foreground/25"
+    >
+      {(
+        [
+          ["portrait", "Taste portrait", "/taste"],
+          ["matching", "Taste matching", "/taste?view=matching"],
+        ] as const
+      ).map(([section, label, href]) => (
+        <Link
+          key={section}
+          href={href}
+          prefetch={false}
+          aria-current={active === section ? "page" : undefined}
+          className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-sm font-bold text-muted-foreground aria-[current]:border-primary aria-[current]:text-foreground"
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function TastePortrait({
   username,
   portrait,
@@ -216,6 +242,7 @@ export function TastePortrait({
           </p>
         )}
       </header>
+      <TasteSections active="portrait" />
       {titleCount === 0 ? (
         <section className="space-y-5 border-t-2 pt-8 sm:space-y-4 sm:pt-6">
           <h2 className="text-3xl">What did you watch last?</h2>
@@ -264,7 +291,7 @@ export function TastePortrait({
               Your taste stays private. You choose which genres to use for
               matching.
             </p>
-            <Link className={accent} href="/profile?view=matching">
+            <Link className={accent} href="/taste?view=matching">
               Choose genres for matching <ArrowUpRight aria-hidden size={18} />
             </Link>
           </aside>

@@ -14,11 +14,11 @@ The [optional server cache](music-cache.md) covers mapped public results for bot
 
 ### Album ratings
 
-Authenticated members can rate a MusicBrainz release group or an exact US store edition through [Library](library-api.md#album-ratings). The server maps provider references to existing Nerdo title UUIDs. Store IDs are never used as member IDs, post attachments or Library primary keys.
+Authenticated members can rate or favourite a MusicBrainz release group or an exact US store edition through [Library](library-api.md#album-ratings). The server maps provider references to existing Nerdo title UUIDs. Store IDs are never used as member IDs, post attachments or Library primary keys.
 
 A direct Apple collection (P2281) to group (P436) link can identify a post tag but cannot identify an edition. For a shared rating the server also requires a single release (P5813), matching MusicBrainz representative release and reciprocal Wikidata item. Conflicting or incomplete evidence fails closed. If a successful lookup finds no item, no links, or only a verified group, the server can instead verify the exact collection with Apple and rate just that edition. Upstream errors cannot create new edition identities. Once stored, votes stay on their original UUID. Conflicting aliases require review, never automatic reconciliation.
 
-The importer retains the external identifier and a generated edition label for an Apple-only entry. No store artwork, audio or provider description is copied. MusicBrainz group labels use the release-group name and artist credit. Ratings appear in Library, with no change to screen Taste signals or music post eligibility.
+The importer retains the external identifier and a generated edition label for an Apple-only entry. No store artwork, audio or provider description is copied. MusicBrainz group labels use the release-group name and artist credit. Ratings and favourites appear in Library, with no change to screen Taste signals or music post eligibility.
 
 ### Optional Cover Art Archive discovery
 

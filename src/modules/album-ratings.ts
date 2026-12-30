@@ -8,7 +8,8 @@ import { albumRating, updateEntry } from "./library-repository";
 import { lookupMusic } from "./music-catalog";
 import { readITunesCatalog } from "./itunes-catalog";
 
-type Change = Pick<AlbumRating, "target" | "rating">;
+type Change = Pick<AlbumRating, "target"> &
+  Partial<Pick<AlbumRating, "rating" | "favourite">>;
 const unavailable = () =>
   new ApiError(
     503,
@@ -37,7 +38,10 @@ async function resolve(source: AlbumSource, change?: Change) {
       ? { provider: "musicbrainz", id: evidence.id }
       : source;
   if (change) assertTarget(target, change.target);
-  const create = change && change.rating !== null;
+  const create =
+    change &&
+    ((change.rating !== undefined && change.rating !== null) ||
+      change.favourite === true);
   if (create && source.provider === "itunes") {
     const result = await readITunesCatalog(
       new URLSearchParams({ kind: "album", id: source.id }),
@@ -89,12 +93,24 @@ export async function memberAlbumRating(
   const { target } = resolved;
   if (change) assertTarget(target, change.target);
   if (!("id" in resolved))
-    return { target, rating: null, average: null, ratingCount: 0 };
+    return {
+      target,
+      rating: null,
+      favourite: false,
+      average: null,
+      ratingCount: 0,
+    };
   const { id } = resolved;
   return asViewer(member, async (db) => {
-    const { rating, average, ratingCount } = change
-      ? await updateEntry(db, { id, rating: change.rating })
+    const { rating, favourite, average, ratingCount } = change
+      ? await updateEntry(db, {
+          id,
+          ...(change.rating !== undefined && { rating: change.rating }),
+          ...(change.favourite !== undefined && {
+            favourite: change.favourite,
+          }),
+        })
       : await albumRating(db, id);
-    return { target, rating, average, ratingCount };
+    return { target, rating, favourite, average, ratingCount };
   });
 }

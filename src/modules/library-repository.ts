@@ -200,9 +200,9 @@ export async function setMembership(
 
 export function albumRating(db: DB, id: string) {
   return one(db.$queryRaw<
-    Pick<UpdatedEntry, "rating" | "average" | "ratingCount">[]
+    Pick<UpdatedEntry, "rating" | "favourite" | "average" | "ratingCount">[]
   >`
- select e.rating,t.average,t.rating_count as "ratingCount" from public.catalog_titles t
+ select e.rating,coalesce(e.favourite,false) as favourite,t.average,t.rating_count as "ratingCount" from public.catalog_titles t
  left join public.library_entries e on e.title_id=t.id and e.user_id=auth.uid()
  where t.id=${id}::uuid and t.kind='album'`);
 }

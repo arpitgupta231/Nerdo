@@ -9,7 +9,8 @@ export function destination(value: unknown) {
     /[\\#]|\p{Cc}/u.test(value)
   )
     return;
-  if (value === "/profile?view=posts" || value === "/profile?view=matching")
+  if (value === "/profile?view=matching") return "/taste?view=matching";
+  if (value === "/profile?view=posts" || value === "/taste?view=matching")
     return value;
   const path = value.split("?")[0];
   // Resume the same album after login, dropping optional navigation context.

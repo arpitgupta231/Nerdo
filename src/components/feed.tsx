@@ -864,7 +864,7 @@ export function MemberFeed({
                   >
                     {[
                       {
-                        href: "/profile?view=matching",
+                        href: "/taste?view=matching",
                         label: "Taste matches",
                         hint: "Meet members through shared genres",
                         Icon: Blend,

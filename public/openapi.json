@@ -2131,7 +2131,7 @@
     },
     "/library/album": {
       "get": {
-        "summary": "Read my album rating",
+        "summary": "Read my album rating and favourite",
         "parameters": [
           {
             "in": "query",
@@ -2162,7 +2162,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Private member rating and Nerdo aggregate",
+            "description": "Private member rating and favourite with Nerdo aggregate",
             "content": {
               "application/json": {
                 "schema": {
@@ -2178,7 +2178,7 @@
             }
           },
           "400": {
-            "description": "Invalid source or rating"
+            "description": "Invalid source, rating or favourite"
           },
           "401": {
             "description": "Sign in"
@@ -2201,7 +2201,7 @@
         }
       },
       "patch": {
-        "summary": "Rate or clear an album",
+        "summary": "Rate or favourite an album",
         "requestBody": {
           "required": true,
           "content": {
@@ -2209,7 +2209,11 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["source", "target", "rating"],
+                "required": ["source", "target"],
+                "anyOf": [
+                  { "required": ["rating"] },
+                  { "required": ["favourite"] }
+                ],
                 "properties": {
                   "source": {
                     "$ref": "#/components/schemas/AlbumSource"
@@ -2220,6 +2224,9 @@
                     "maximum": 5,
                     "multipleOf": 0.5,
                     "nullable": true
+                  },
+                  "favourite": {
+                    "type": "boolean"
                   },
                   "target": {
                     "$ref": "#/components/schemas/AlbumSource"
@@ -2239,7 +2246,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Private member rating and Nerdo aggregate",
+            "description": "Private member rating and favourite with Nerdo aggregate",
             "content": {
               "application/json": {
                 "schema": {
@@ -2255,7 +2262,7 @@
             }
           },
           "400": {
-            "description": "Invalid source or rating"
+            "description": "Invalid source, rating or favourite"
           },
           "401": {
             "description": "Sign in"
@@ -2276,7 +2283,7 @@
             "description": "Album verification unavailable"
           }
         },
-        "description": "Send the original source and echo the exact target from GET. The server independently resolves the identity. A null rating clears only your own rating."
+        "description": "Send the original source and echo the exact target from GET. The server independently resolves the identity. Send rating, favourite or both. A null rating clears only your own rating; favourite is independent."
       }
     }
   },
@@ -3342,7 +3349,7 @@
       },
       "AlbumRating": {
         "type": "object",
-        "required": ["target", "rating", "average", "ratingCount"],
+        "required": ["target", "rating", "favourite", "average", "ratingCount"],
         "properties": {
           "rating": {
             "type": "number",
@@ -3350,6 +3357,9 @@
             "maximum": 5,
             "multipleOf": 0.5,
             "nullable": true
+          },
+          "favourite": {
+            "type": "boolean"
           },
           "average": {
             "type": "number",

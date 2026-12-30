@@ -1,4 +1,6 @@
 "use client";
+import { Heart } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import type { AlbumSource, AlbumRating } from "@/modules/album-contract";
 import { Rating } from "./personal";
@@ -12,7 +14,7 @@ export function AlbumRatingPanel({ source }: { source: AlbumSource }) {
     >
       <Remote<AlbumRating>
         path={"library/album?" + new URLSearchParams(source)}
-        guestMessage="Sign in to rate this album."
+        guestMessage="Sign in to rate or favourite this album."
         failureDisclosure="Rate album"
         loading={
           <p className="py-2 text-sm" role="status">
@@ -60,6 +62,25 @@ export function AlbumStars({
           )
         }
       />
+      <Button
+        size="sm"
+        className="mt-2 gap-1.5 shadow-none"
+        disabled={pending}
+        variant={entry.favourite ? "default" : "outline"}
+        aria-pressed={entry.favourite}
+        onClick={() =>
+          void send<AlbumRating>(
+            "/album",
+            "PATCH",
+            { source, target: entry.target, favourite: !entry.favourite },
+            setEntry,
+            entry.favourite ? "Favourite removed" : "Favourite saved",
+          )
+        }
+      >
+        <Heart aria-hidden className={entry.favourite ? "fill-current" : ""} />
+        Favourite
+      </Button>
       {status}
     </>
   );

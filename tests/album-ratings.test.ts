@@ -65,6 +65,7 @@ beforeEach(() => {
     rating: 4.5,
     average: 4,
     ratingCount: 2,
+    favourite: false,
     review: "private",
   });
 });
@@ -74,6 +75,7 @@ it("creates only a server-confirmed edition and limits output to the member rati
   expect((await initial.json()).data).toEqual({
     target: source,
     rating: null,
+    favourite: false,
     average: null,
     ratingCount: 0,
   });
@@ -82,6 +84,7 @@ it("creates only a server-confirmed edition and limits output to the member rati
   expect((await r.json()).data).toEqual({
     target: source,
     rating: 4.5,
+    favourite: false,
     average: 4,
     ratingCount: 2,
   });
@@ -177,7 +180,13 @@ it("reuses all ten accessible half steps with edit, clear and average", () => {
   const html = renderToStaticMarkup(
     createElement(AlbumStars, {
       source,
-      initial: { target: source, rating: 4.5, average: 4, ratingCount: 2 },
+      initial: {
+        target: source,
+        rating: 4.5,
+        favourite: true,
+        average: 4,
+        ratingCount: 2,
+      },
     }),
   );
   expect(html.match(/type="radio"/g)).toHaveLength(10);
@@ -185,6 +194,8 @@ it("reuses all ten accessible half steps with edit, clear and average", () => {
   expect(html).toContain("Clear rating");
   expect(html).toContain("2 ratings");
   expect(html).toContain("Rate this edition");
+  expect(html).toContain("Favourite");
+  expect(html).toContain('aria-pressed="true"');
 });
 
 it("keeps the 30-track and 35-track Playboi Carti editions separate across members and reloads", async () => {
@@ -200,6 +211,7 @@ it("keeps the 30-track and 35-track Playboi Carti editions separate across membe
   ];
   const titles = new Map<string, string>();
   const votes = new Map<string, Map<string, number>>();
+  const favourites = new Map<string, Set<string>>();
   mocks.findAlbum.mockImplementation(async (target) =>
     titles.has(target.id) ? { id: titles.get(target.id), target } : undefined,
   );
@@ -210,12 +222,14 @@ it("keeps the 30-track and 35-track Playboi Carti editions separate across membe
     const key = crypto.randomUUID();
     titles.set(target.id, key);
     votes.set(key, new Map());
+    favourites.set(key, new Set());
     return { target, id: key };
   });
   const state = (user: string, key: string) => {
     const values = votes.get(key)!;
     return {
       rating: values.get(user) ?? null,
+      favourite: favourites.get(key)!.has(user),
       ratingCount: values.size,
       average: values.size
         ? [...values.values()].reduce((n, v) => n + v, 0) / values.size
@@ -223,12 +237,16 @@ it("keeps the 30-track and 35-track Playboi Carti editions separate across membe
     };
   };
   mocks.albumRating.mockImplementation(async (db, key) => state(db.id, key));
-  mocks.updateEntry.mockImplementation(async (db, { id: key, rating }) => {
-    const values = votes.get(key)!;
-    if (rating === null) values.delete(db.id);
-    else values.set(db.id, rating);
-    return state(db.id, key);
-  });
+  mocks.updateEntry.mockImplementation(
+    async (db, { id: key, rating, favourite }) => {
+      const values = votes.get(key)!;
+      if (rating === null) values.delete(db.id);
+      else if (rating !== undefined) values.set(db.id, rating);
+      if (favourite === true) favourites.get(key)!.add(db.id);
+      else if (favourite === false) favourites.get(key)!.delete(db.id);
+      return state(db.id, key);
+    },
+  );
   async function read(entry: typeof source | typeof deluxe) {
     const response = await GET(
       new Request(path + "?provider=itunes&id=" + entry.id),
@@ -239,18 +257,24 @@ it("keeps the 30-track and 35-track Playboi Carti editions separate across membe
     patch({ source: entry, target: entry, rating });
   await save(deluxe, 3.5);
   await save(source, 4);
+  const favourite = (entry: typeof source | typeof deluxe, selected: boolean) =>
+    patch({ source: entry, target: entry, favourite: selected });
+  expect((await favourite(source, true)).status).toBe(200);
+  expect(await read(source)).toMatchObject({ favourite: true, rating: 4 });
+  expect(await read(deluxe)).toMatchObject({ favourite: false, rating: 3.5 });
   expect(titles.size).toBe(2);
   expect(mocks.readITunesCatalog.mock.calls.map(([p]) => p.get("id"))).toEqual([
     deluxe.id,
     source.id,
   ]);
   mocks.identity.mockResolvedValue({ user: { id: "other" } });
-  expect((await read(source)).rating).toBeNull();
+  expect(await read(source)).toMatchObject({ rating: null, favourite: false });
   await save(source, 2);
   mocks.identity.mockResolvedValue({ user: { id: "member" } });
   await save(source, 4.5);
   expect(await read(source)).toMatchObject({
     rating: 4.5,
+    favourite: true,
     ratingCount: 2,
     average: 3.25,
   });
@@ -260,6 +284,7 @@ it("keeps the 30-track and 35-track Playboi Carti editions separate across membe
   await save(source, null);
   expect(await read(source)).toMatchObject({
     rating: null,
+    favourite: true,
     average: 2,
     ratingCount: 1,
   });
@@ -268,6 +293,8 @@ it("keeps the 30-track and 35-track Playboi Carti editions separate across membe
     average: 3.5,
     ratingCount: 1,
   });
+  expect((await favourite(source, false)).status).toBe(200);
+  expect(await read(source)).toMatchObject({ favourite: false, rating: null });
   mocks.identity.mockResolvedValue({ user: { id: "other" } });
   expect((await read(source)).rating).toBe(2);
   expect((await read(deluxe)).rating).toBeNull();
@@ -288,4 +315,38 @@ it("refuses to map a store rating when the verified release differs from the rep
   expect((await patch({ source, target: group, rating: 5 })).status).toBe(409);
   expect(mocks.updateEntry).not.toHaveBeenCalled();
   expect(mocks.importAlbum).not.toHaveBeenCalled();
+});
+
+it("can favourite a verified album independently of its rating and rejects an empty change", async () => {
+  mocks.updateEntry.mockResolvedValue({
+    rating: null,
+    favourite: true,
+    average: null,
+    ratingCount: 0,
+  });
+  expect((await patch({ source, target: source })).status).toBe(400);
+  expect(
+    (await patch({ source, target: source, favourite: "yes" })).status,
+  ).toBe(400);
+  expect(mocks.updateEntry).not.toHaveBeenCalled();
+  const result = await patch({ source, target: source, favourite: true });
+  expect((await result.json()).data).toEqual({
+    target: source,
+    rating: null,
+    favourite: true,
+    average: null,
+    ratingCount: 0,
+  });
+  expect(mocks.importAlbum).toHaveBeenCalledWith(
+    source,
+    "Album edition 1802175271",
+  );
+  expect(mocks.updateEntry).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "member" }),
+    { id, favourite: true },
+  );
+  mocks.findAlbum.mockResolvedValueOnce({ id, target: group });
+  expect(
+    (await patch({ source, target: source, favourite: false })).status,
+  ).toBe(409);
 });

@@ -3,11 +3,17 @@ import Communities from "@/app/feed/communities/page";
 import LegacyCommunities from "@/app/communities/page";
 import Feed from "@/app/feed/page";
 import Profile from "@/app/profile/page";
+import Taste from "@/app/taste/page";
 import { getViewer } from "@/modules/viewer";
 import { readFeed } from "@/modules/feed";
 vi.mock("@/modules/viewer", () => ({ getViewer: vi.fn() }));
 vi.mock("@/modules/feed", () => ({ readFeed: vi.fn() }));
+vi.mock("@/components/profile-favourites", () => ({
+  ProfileFavourites: () => null,
+  ProfileFavouritesLoading: () => null,
+}));
 vi.mock("@/modules/discovery", () => ({ discoveryPage: vi.fn() }));
+vi.mock("@/modules/taste-repository", () => ({ portraitFor: vi.fn() }));
 vi.mock("@/modules/discovery-repository", () => ({ discoveryFor: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
@@ -19,12 +25,12 @@ it.each([
   "/feed?media=movie",
   "/feed?community=tv",
   "/profile?view=posts",
-  "/profile?view=matching",
+  "/taste?view=matching",
 ])(
   "preserves %s through login and onboarding before reading posts",
   async (url) => {
     const [path, query] = url.split("?");
-    const page = path === "/feed" ? Feed : Profile;
+    const page = path === "/feed" ? Feed : path === "/taste" ? Taste : Profile;
     const searchParams = Promise.resolve(
       Object.fromEntries(new URLSearchParams(query)),
     );
@@ -62,4 +68,10 @@ it("preserves the nested Communities route through auth and redirects legacy lin
     );
   }
   expect(() => LegacyCommunities()).toThrow("/feed/communities");
+});
+
+it("redirects old Profile matching links to Taste", async () => {
+  await expect(
+    Profile({ searchParams: Promise.resolve({ view: "matching" }) }),
+  ).rejects.toThrow("/taste?view=matching");
 });

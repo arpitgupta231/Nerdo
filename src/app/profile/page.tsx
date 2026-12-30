@@ -1,5 +1,8 @@
-import { TasteMatching } from "@/components/communities";
-import { discoveryPage } from "@/modules/discovery";
+import { Suspense } from "react";
+import {
+  ProfileFavourites,
+  ProfileFavouritesLoading,
+} from "@/components/profile-favourites";
 import { MemberFeed } from "@/components/feed";
 import { readFeed } from "@/modules/feed";
 import { feedQuery } from "@/modules/feed-contract";
@@ -21,14 +24,9 @@ export default async function Profile({
   const params = await searchParams;
   const target = destination(params.returnTo);
   const posts = params.view === "posts";
-  const matching = params.view === "matching";
-  const resume =
-    target ??
-    (posts
-      ? "/profile?view=posts"
-      : matching
-        ? "/profile?view=matching"
-        : undefined);
+  // Keep older Preview links and bookmarks working after moving matching.
+  if (params.view === "matching" && !target) redirect("/taste?view=matching");
+  const resume = target ?? (posts ? "/profile?view=posts" : undefined);
   const viewer = await getViewer();
   if (!viewer) redirect(via("/login", resume));
   const { profile } = viewer;
@@ -46,8 +44,6 @@ export default async function Profile({
     posts && parsed.success
       ? { query: parsed.data, data: await readFeed(viewer.id, parsed.data) }
       : null;
-
-  const discovery = matching ? await discoveryPage(viewer.id) : null;
 
   return (
     <section className="mx-auto -mt-4 mb-auto w-full max-w-3xl wrap-anywhere sm:-mt-6">
@@ -97,15 +93,11 @@ export default async function Profile({
         {[
           ["Overview", "/profile"],
           ["Posts", "/profile?view=posts"],
-          ["Taste matching", "/profile?view=matching"],
         ].map(([label, href], i) => (
           <Link
             key={href}
             href={href}
-            prefetch={i === 2 ? false : null}
-            aria-current={
-              (matching ? 2 : Number(posts)) === i ? "page" : undefined
-            }
+            aria-current={Number(posts) === i ? "page" : undefined}
             className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-muted-foreground aria-[current]:border-primary aria-[current]:text-foreground"
           >
             {label}
@@ -119,17 +111,11 @@ export default async function Profile({
           query={timeline.query}
           handle={profile.username}
         />
-      ) : discovery ? (
-        <TasteMatching
-          data={{
-            participating: discovery.data.participating,
-            genres: discovery.data.genres,
-            matches: discovery.data.matches,
-          }}
-          suggestions={discovery.suggestions}
-        />
       ) : (
         <>
+          <Suspense fallback={<ProfileFavouritesLoading />}>
+            <ProfileFavourites viewerId={viewer.id} />
+          </Suspense>
           <section aria-labelledby="account-heading" className="py-7 sm:py-5">
             <h2
               id="account-heading"
