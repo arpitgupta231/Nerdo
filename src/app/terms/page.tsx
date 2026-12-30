@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { PolicyShell, SupportContact } from "@/components/policy-shell";
+import {
+  PolicyShell,
+  SupportContact,
+  supportName,
+} from "@/components/policy-shell";
 
 export const metadata = { title: "Terms & community guidelines" };
 
@@ -55,9 +59,10 @@ export default function Terms() {
           block controls to stop interactions. Nerdo may hide content or
           restrict accounts that break these rules, threaten safety or violate
           the law. For urgent safety complaints, other grievances, appeals or
-          copyright concerns, contact Nerdo support at <SupportContact /> with
-          relevant details. Do not send passwords or unnecessary personal data.
-          If someone is in immediate danger, contact local emergency services.
+          copyright concerns, contact {supportName}, Nerdo’s designated
+          grievance contact, at <SupportContact /> with relevant details. Do not
+          send passwords or unnecessary personal data. If someone is in
+          immediate danger, contact local emergency services.
         </p>
       </section>
       <section>

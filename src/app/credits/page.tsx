@@ -1,5 +1,9 @@
 import { Attribution } from "@/components/attribution";
-import { PolicyShell, SupportContact } from "@/components/policy-shell";
+import {
+  PolicyShell,
+  SupportContact,
+  supportName,
+} from "@/components/policy-shell";
 
 export const metadata = { title: "Credits" };
 
@@ -52,8 +56,8 @@ export default function Credits() {
           Nerdo is independent and uses catalogue sources for noncommercial
           discovery in this beta. Third-party names, marks and media belong to
           their respective owners. To report a rights or attribution issue,
-          contact <SupportContact /> with the relevant Nerdo URL and supporting
-          details.
+          contact {supportName}, Nerdo’s support contact, at <SupportContact />
+          with the relevant Nerdo URL and supporting details.
         </p>
       </section>
     </PolicyShell>

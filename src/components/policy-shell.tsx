@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 export const supportEmail = "supportnerdo@gmail.com";
+export const supportName = "Arpit Gupta";
 
 export function SupportContact() {
   return (

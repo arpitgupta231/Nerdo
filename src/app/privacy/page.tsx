@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { PolicyShell, SupportContact } from "@/components/policy-shell";
+import {
+  PolicyShell,
+  SupportContact,
+  supportName,
+} from "@/components/policy-shell";
 
 export const metadata = { title: "Privacy" };
 
@@ -103,10 +107,11 @@ export default function Privacy() {
       <section>
         <h2>Questions and complaints</h2>
         <p>
-          For privacy, safety or account removal requests, contact Nerdo support
-          at <SupportContact />. We may ask for information necessary to verify
-          a request. If you suspect a security issue, contact us privately
-          rather than posting credentials or personal data.
+          For privacy, safety or account removal requests, contact {supportName}
+          , Nerdo’s designated grievance and privacy contact, at{" "}
+          <SupportContact />. We may ask for information necessary to verify a
+          request. If you suspect a security issue, contact us privately rather
+          than posting credentials or personal data.
         </p>
       </section>
     </PolicyShell>
