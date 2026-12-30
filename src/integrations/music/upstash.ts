@@ -17,7 +17,7 @@ export interface MusicStore {
     owner: string,
     data: string,
     seconds: number,
-  ): Promise<void>;
+  ): Promise<boolean>;
 }
 
 export function upstashStore(redis: Redis): MusicStore {
@@ -30,7 +30,13 @@ export function upstashStore(redis: Redis): MusicStore {
       );
     },
     async finish(key, owner, data, seconds) {
-      await redis.eval(finish, [key + ":fill", key], [owner, data, seconds]);
+      const released = await redis.eval(
+        finish,
+        [key + ":fill", key],
+        [owner, data, seconds],
+      );
+      // The script returns 1 only after the owner completes SET (if any) and DEL.
+      return data !== "" && released === 1;
     },
   };
 }

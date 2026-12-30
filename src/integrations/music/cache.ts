@@ -45,6 +45,15 @@ function identify(request: Request) {
 type Load<T> = (skip: () => void) => Promise<T>;
 const ignore = () => {};
 
+function report(outcome: "hit" | "miss" | "fill_success" | "fallback") {
+  if (process.env.VERCEL_ENV !== "preview") return;
+  try {
+    console.info(JSON.stringify({ event: "music_cache", outcome }));
+  } catch {
+    // Diagnostics must never affect a catalogue response.
+  }
+}
+
 async function fill<T>(
   store: MusicStore,
   { schema, busy }: Policy<T>,
@@ -57,7 +66,9 @@ async function fill<T>(
     const raw = await store.read(key);
     if (!raw?.startsWith(prefix) || Buffer.byteLength(raw) > maxBytes) return;
     try {
-      return schema.safeParse(JSON.parse(raw.slice(prefix.length))).data;
+      const value = schema.safeParse(JSON.parse(raw.slice(prefix.length))).data;
+      if (value !== undefined) report("hit");
+      return value;
     } catch {
       return undefined;
     }
@@ -67,11 +78,15 @@ async function fill<T>(
   try {
     const hit = await read();
     if (hit !== undefined) return hit;
+    report("miss");
     acquired = await store.acquire(key, owner, leaseSeconds);
     if (!acquired) {
       // A different logical key can hash to this slot. Don't wait on it.
       const other = await store.read(key + ":fill");
-      if (other && !other.startsWith(prefix)) return load(ignore);
+      if (other && !other.startsWith(prefix)) {
+        report("fallback");
+        return load(ignore);
+      }
       for (const delay of [200, 600, 1500]) {
         await new Promise((resolve) => setTimeout(resolve, delay));
         const ready = await read();
@@ -80,6 +95,7 @@ async function fill<T>(
     }
   } catch {
     // Never log transport failures or retry a provider through this path.
+    report("fallback");
     return load(ignore);
   }
   if (!acquired) throw busy();
@@ -87,7 +103,10 @@ async function fill<T>(
   let data = "";
   try {
     // A previous owner may have published between the initial GET and SET.
-    const ready = await read().catch(() => undefined);
+    const ready = await read().catch(() => {
+      report("fallback");
+      return undefined;
+    });
     if (ready !== undefined) return ready;
     let skip = false;
     const value = await load(() => {
@@ -104,7 +123,12 @@ async function fill<T>(
   } finally {
     // Release on all paths, including partial results and provider errors.
     // A failed command leaves only a short, self-expiring lease.
-    await store.finish(key, owner, data, seconds).catch(ignore);
+    try {
+      const published = await store.finish(key, owner, data, seconds);
+      if (data) report(published ? "fill_success" : "fallback");
+    } catch {
+      report("fallback");
+    }
   }
 }
 
@@ -115,9 +139,12 @@ export function createMusicCache(connect: () => MusicStore | undefined) {
     try {
       store = connect();
     } catch {
+      store = undefined;
+    }
+    if (!store) {
+      report("fallback");
       return load(ignore);
     }
-    if (!store) return load(ignore);
     const identity = identify(policy.request);
     const existing = pending.get(identity.digest);
     if (existing) return existing as Promise<T>;

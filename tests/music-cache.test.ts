@@ -32,10 +32,11 @@ class FakeRedis implements MusicStore {
     async (key: string, owner: string, data: string, seconds: number) => {
       const lease = key + ":fill";
       const current = this.entries.get(lease);
-      if (current?.data !== owner || current.until <= Date.now()) return;
+      if (current?.data !== owner || current.until <= Date.now()) return false;
       if (data)
         this.entries.set(key, { data, until: Date.now() + seconds * 1000 });
       this.entries.delete(lease);
+      return data !== "";
     },
   );
 }
@@ -56,9 +57,59 @@ beforeEach(() => {
   vi.stubGlobal("fetch", provider);
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.resetModules();
+});
+
+it.each(["production", "development", "Preview", undefined, "preview"])(
+  "reports only fixed cache outcomes in exact Preview mode (%s)",
+  async (mode) => {
+    vi.stubEnv("VERCEL_ENV", mode);
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    const cached = instance();
+    const load = vi.fn(async () => "private fixture marker");
+    await cached(policy, load);
+    await cached(policy, load);
+    await createMusicCache(() => undefined)(policy, load);
+    const expected =
+      mode === "preview" ? ["miss", "fill_success", "hit", "fallback"] : [];
+    expect(log.mock.calls).toEqual(
+      expected.map((outcome) => [
+        JSON.stringify({ event: "music_cache", outcome }),
+      ]),
+    );
+  },
+);
+
+it("never reports a hit or publication for failed reads, lost leases, skipped fills or errors", async () => {
+  vi.stubEnv("VERCEL_ENV", "preview");
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  const cached = instance();
+  const load = async () => "fixture";
+  redis.read.mockRejectedValueOnce(new Error("sensitive marker"));
+  await cached(policy, load);
+  await cached(policy, async (skip) => {
+    skip();
+    return "partial";
+  });
+  await expect(
+    cached(policy, async () => {
+      throw new Error("upstream");
+    }),
+  ).rejects.toThrow("upstream");
+  redis.finish.mockResolvedValueOnce(false);
+  await cached(policy, load);
+  redis.entries.clear();
+  redis.finish.mockRejectedValueOnce(new Error("sensitive marker"));
+  await cached(policy, load);
+  expect(log.mock.calls).toEqual(
+    ["fallback", "miss", "miss", "miss", "fallback", "miss", "fallback"].map(
+      (outcome) => [JSON.stringify({ event: "music_cache", outcome })],
+    ),
+  );
 });
 
 it("disables missing or invalid configuration and passes through without Redis", async () => {
@@ -150,7 +201,7 @@ it("serializes NX/EX and an owner-checked publish and release through the SDK wi
     .mockResolvedValueOnce(Response.json({ result: 'digest:["Música"]' }))
     .mockRejectedValueOnce(new Error("offline"));
   expect(await store.acquire("slot", "owner", 70)).toBe(true);
-  await store.finish("slot", "owner", "public", 300);
+  expect(await store.finish("slot", "owner", "public", 300)).toBe(true);
   expect(await store.read("slot")).toBe('digest:["Música"]');
   await expect(store.read("slot")).rejects.toThrow("offline");
   expect(provider).toHaveBeenCalledTimes(4);
