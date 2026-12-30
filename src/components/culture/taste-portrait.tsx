@@ -199,7 +199,7 @@ export function TastePortrait({
 }) {
   const { titleCount, genres, directors } = portrait;
   return (
-    <article className="mx-auto mb-auto w-full max-w-4xl space-y-7">
+    <article className="mx-auto mb-auto w-full max-w-4xl space-y-5 sm:space-y-7">
       <header className="space-y-3">
         <p className="flex items-center gap-2 text-sm font-bold wrap-anywhere">
           <LockKeyhole aria-hidden size={15} className="shrink-0" />@{username}{" "}
@@ -229,7 +229,7 @@ export function TastePortrait({
       ) : (
         <>
           <Activity portrait={portrait} />
-          <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-14">
+          <div className="grid items-start gap-6 sm:gap-8 md:grid-cols-2 lg:gap-14">
             <Connections
               heading="Genres"
               items={genres}

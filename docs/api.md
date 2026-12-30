@@ -14,6 +14,7 @@ Web clients send same-origin requests and retain the full cookie jar. Session co
 | POST   | /auth/google             | Same-origin browser only. No body. Retain the PKCE cookie and navigate to `data.url`.             |
 | GET    | /me                      | Returns the verified ID, email and profile. A null profile means onboarding is pending.           |
 | PUT    | /me                      | Creates or replaces the signed-in user's profile. Send all three writable fields.                 |
+| GET    | /me/avatar               | Reads the verified user's own optional avatar; binary image, 404 if absent.                       |
 
 Use the Supabase Flutter SDK with the project's publishable key for mobile registration, confirmation, sign-in, token refresh and logout. Pass the current access token as `Authorization: Bearer <access_token>` on protected v1 endpoints (`/me`, `/library`, `/taste`, `/feed` and `/discovery`). Explicit authorization takes precedence over cookies, including when the header is invalid. The web authentication routes manage cookies only. No refresh token belongs in a Nerdo JSON payload.
 
@@ -33,7 +34,7 @@ Example PUT request to `/api/v1/me`
 }
 ```
 
-Successful operations return HTTP 200 with a `data` envelope. Email signup, login and logout return a single `authenticated` boolean inside `data`. A successful PUT returns the profile fields and the verified owner ID. Responses disable caching.
+Successful operations return HTTP 200 with a `data` envelope. Email signup, login and logout return a single `authenticated` boolean inside `data`. A successful PUT returns the profile fields and the verified owner ID. Responses disable caching. The avatar GET is the exception to the JSON success envelope: it returns JPEG, PNG or WebP bytes, without a public URL. The client shows a fallback when the photo is unavailable.
 
 Example HTTP 409 response
 

@@ -24,7 +24,7 @@ The primary key indexes the owner lookup and foreign key. The unique index on us
 
 ## Private storage
 
-The migration provisions the private `avatars` bucket. Each authenticated account can manage only `<auth UUID>/avatar`, up to 2 MiB, with JPEG, PNG or WebP content type. No upload UI ships in this phase. Before exposing uploads, validate file contents and strip metadata. Use the Storage API for object operations and remove uploaded files before deleting an account.
+The migration provisions the private `avatars` bucket. Each authenticated account can manage only `<auth UUID>/avatar`, up to 2 MiB, with JPEG, PNG or WebP content type. The header can read only the authenticated viewer’s existing avatar through the private, no-store `GET /api/v1/me/avatar` route, with initials as fallback. No upload UI ships in this phase. Before exposing uploads, validate file contents and strip metadata. Use the Storage API for object operations and remove uploaded files before deleting an account.
 
 ## Verification and rollout
 

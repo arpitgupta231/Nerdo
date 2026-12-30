@@ -26,7 +26,7 @@ vi.mock("@/modules/google", () => ({
   googleEnabled: vi.fn(async () => false),
 }));
 
-it("renders the editorial Profile page with culture, feed and account controls", async () => {
+it("renders the editorial Profile page with feed and account controls, not redundant navigation", async () => {
   const html = renderToStaticMarkup(
     await Profile({ searchParams: Promise.resolve({}) }),
   );
@@ -34,8 +34,10 @@ it("renders the editorial Profile page with culture, feed and account controls",
   expect(html).toContain("Aarav Sharma");
   expect(html).toContain("@aarav_frames");
   expect(html).toContain('href="/profile/edit"');
-  expect(html).toContain('href="/library"');
-  expect(html).toContain('href="/taste"');
+  expect(html).not.toContain("Your space");
+  expect(html).not.toContain('href="/library"');
+  expect(html).not.toContain('href="/taste"');
+  expect(html).not.toContain('href="/communities"');
   expect(html).toContain('href="/profile?view=posts"');
   expect(html).toContain('href="/spotify"');
   expect(html).toContain("member@example.test");

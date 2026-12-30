@@ -131,7 +131,7 @@ export function Sheet({
             returnFocus();
           }}
           {...(!description ? { "aria-describedby": undefined } : {})}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-1/2 space-y-4 overflow-y-auto rounded-2xl border border-foreground/15 bg-background p-5 shadow-xl sm:p-7"
+          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg sm:w-[calc(100%-2rem)] -translate-1/2 space-y-4 overflow-y-auto rounded-2xl border border-foreground/15 bg-background p-4 shadow-xl sm:p-7"
         >
           <div className="flex items-center justify-between gap-3">
             <Dialog.Title className="text-3xl">{title}</Dialog.Title>

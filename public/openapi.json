@@ -286,6 +286,55 @@
         }
       }
     },
+    "/me/avatar": {
+      "get": {
+        "operationId": "getOwnAvatar",
+        "summary": "Read the verified user's own optional avatar",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private JPEG, PNG or WebP image (maximum 2 MiB)",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "401 unauthenticated, 404 avatar absent or unsupported, 429 throttled, or 503 unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/catalog": {
       "get": {
         "operationId": "browseCatalog",
