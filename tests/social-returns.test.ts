@@ -1,6 +1,7 @@
-import { it, expect, vi } from "vitest";
+import { beforeEach, it, expect, vi } from "vitest";
 import Communities from "@/app/feed/communities/page";
 import LegacyCommunities from "@/app/communities/page";
+import CommunityPage from "@/app/communities/[slug]/page";
 import Feed from "@/app/feed/page";
 import Profile from "@/app/profile/page";
 import Taste from "@/app/taste/page";
@@ -20,10 +21,13 @@ vi.mock("next/navigation", () => ({
     throw new Error(url);
   },
 }));
+beforeEach(() => {
+  vi.mocked(getViewer).mockReset();
+  vi.mocked(readFeed).mockReset();
+});
 it.each([
   "/feed?following=yes",
   "/feed?media=movie",
-  "/feed?community=tv",
   "/profile?view=posts",
   "/taste?view=matching",
 ])(
@@ -51,6 +55,31 @@ it.each([
     expect(readFeed).not.toHaveBeenCalled();
   },
 );
+
+it("redirects legacy community links and preserves the canonical community through auth", async () => {
+  await expect(
+    Feed({ searchParams: Promise.resolve({ community: "tv" }) }),
+  ).rejects.toThrow("/communities/tv");
+  expect(getViewer).not.toHaveBeenCalled();
+  for (const route of ["/login", "/onboarding"]) {
+    vi.mocked(getViewer).mockResolvedValueOnce(
+      route === "/login"
+        ? null
+        : {
+            id: "10000000-0000-4000-8000-000000000001",
+            email: null,
+            profile: null,
+          },
+    );
+    await expect(
+      CommunityPage({
+        params: Promise.resolve({ slug: "tv" }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow(new Error(route + "?returnTo=%2Fcommunities%2Ftv"));
+  }
+  expect(readFeed).not.toHaveBeenCalled();
+});
 
 it("preserves the nested Communities route through auth and redirects legacy links", async () => {
   for (const route of ["/login", "/onboarding"]) {
