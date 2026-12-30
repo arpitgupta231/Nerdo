@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { MemberLoading } from "@/components/member-loading";
 import { redirect } from "next/navigation";
 import { Communities } from "@/components/communities";
 import { via } from "@/lib/return-route";
@@ -10,5 +12,13 @@ export default async function Page() {
   const viewer = await getViewer();
   if (!viewer) redirect(via("/login", "/communities"));
   if (!viewer.profile) redirect(via("/onboarding", "/communities"));
-  return <Communities {...await discoveryPage(viewer.id)} />;
+  return (
+    <Suspense fallback={<MemberLoading page="communities" />}>
+      <Directory id={viewer.id} />
+    </Suspense>
+  );
+}
+
+async function Directory({ id }: { id: string }) {
+  return <Communities {...await discoveryPage(id)} />;
 }

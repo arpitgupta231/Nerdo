@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { MemberLoading } from "@/components/member-loading";
 import { via } from "@/lib/return-route";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/modules/viewer";
@@ -10,9 +12,12 @@ export default async function Taste() {
   if (!viewer) redirect(via("/login", "/taste"));
   if (!viewer.profile) redirect(via("/onboarding", "/taste"));
   return (
-    <TastePortrait
-      username={viewer.profile.username}
-      portrait={await portraitFor(viewer.id)}
-    />
+    <Suspense fallback={<MemberLoading page="taste" />}>
+      <Portrait id={viewer.id} username={viewer.profile.username} />
+    </Suspense>
   );
+}
+
+async function Portrait({ id, username }: { id: string; username: string }) {
+  return <TastePortrait username={username} portrait={await portraitFor(id)} />;
 }

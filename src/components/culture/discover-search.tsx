@@ -14,9 +14,17 @@ type Props = {
   mb?: boolean;
   prompt: string;
   q: string;
+  onSearch: (query: string) => void;
 };
 
-export function DiscoverSearch({ kind, music, mb, prompt, q }: Props) {
+export function DiscoverSearch({
+  kind,
+  music,
+  mb,
+  prompt,
+  q,
+  onSearch,
+}: Props) {
   const owner = useViewerScope();
   const input = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -51,11 +59,13 @@ export function DiscoverSearch({ kind, music, mb, prompt, q }: Props) {
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
-      onSubmit={() => {
-        const query = input.current?.value.trim();
+      onSubmit={(event) => {
+        event.preventDefault();
+        const query = input.current!.value.trim();
         if (owner && query && (!music || query.length >= 2))
           historyFor(owner).remember(query);
         setOpen(false);
+        onSearch(query);
       }}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return;

@@ -178,10 +178,10 @@ function Collections({
           No collections yet. Create one above, then add titles from Discover.
         </p>
       )}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
         {collections.map(({ id, name }) => (
           <article
-            className="rounded-2xl border-2 bg-white p-5 shadow-[4px_4px_0_var(--foreground)]"
+            className="rounded-2xl border-2 bg-white p-4 sm:p-5 shadow-[4px_4px_0_var(--foreground)]"
             key={id}
           >
             <h2 className="text-3xl wrap-anywhere">
@@ -291,10 +291,11 @@ function Shelf({
           ({ title, review, spoiler, rating, note, date, diaryId }) => (
             <li
               key={diaryId ?? title.id}
-              className="grid grid-cols-[5.5rem_1fr] items-start gap-5 border-b border-foreground/20 pb-6 sm:grid-cols-[7rem_1fr]"
+              className="grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 border-b border-foreground/20 pb-5 sm:grid-cols-[7rem_1fr] sm:gap-5 sm:pb-6"
             >
               <Link
                 aria-label={"Open " + title.title}
+                prefetch={false}
                 href={"/catalog/" + title.id}
               >
                 <Poster title={title} />
@@ -308,6 +309,7 @@ function Shelf({
                 <h2 className="text-2xl">
                   <Link
                     className="hover:underline"
+                    prefetch={false}
                     href={"/catalog/" + title.id}
                   >
                     {title.title}

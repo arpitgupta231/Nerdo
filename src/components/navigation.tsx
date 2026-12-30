@@ -8,18 +8,23 @@ import {
   type ReactNode,
 } from "react";
 import { ThemeMenu } from "./theme-menu";
+import { Monogram } from "./ui/editorial";
 import { via } from "@/lib/return-route";
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 
 type State = "guest" | "member" | "onboarding" | "unknown" | "unavailable";
 const Session = createContext<State>("unknown");
 const Viewer = createContext<string | null>(null);
+type AvatarIdentity = { owner: string; handle: string };
+const ProfileAvatar = createContext<AvatarIdentity | null>(null);
 export function useViewerScope() {
   return useContext(Viewer);
 }
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>("unknown");
+  const [avatar, setAvatar] = useState<AvatarIdentity | null>(null);
   const path = usePathname();
   const [scope, setScope] = useState<{ path: string; owner: string } | null>(
     null,
@@ -43,6 +48,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
               ? "member"
               : "onboarding",
       );
+      setAvatar(
+        viewer?.id && viewer.profile
+          ? { owner: viewer.id, handle: viewer.profile.username }
+          : null,
+      );
       setScope(
         guest
           ? { path, owner: "guest" }
@@ -60,7 +70,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       active = new AbortController();
       const controller = active;
       load(controller).catch(() => {
-        if (!controller.signal.aborted) setState("unavailable");
+        if (!controller.signal.aborted) {
+          setState("unavailable");
+          setAvatar(null);
+        }
       });
     }
     refresh();
@@ -74,7 +87,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   return (
     <Session.Provider value={state}>
       <Viewer.Provider value={scope?.path === path ? scope.owner : null}>
-        {children}
+        <ProfileAvatar.Provider value={avatar}>
+          {children}
+        </ProfileAvatar.Provider>
       </Viewer.Provider>
     </Session.Provider>
   );
@@ -88,12 +103,14 @@ export function Navigation() {
 }
 function Links() {
   const state = useContext(Session);
+  const avatar = useContext(ProfileAvatar);
   const current = usePathname();
   const params = useSearchParams();
   const query = params.toString();
   return (
     <HeaderLinks
       state={state}
+      avatar={avatar}
       current={current}
       target={
         current === "/signup" || current === "/login"
@@ -106,12 +123,42 @@ function Links() {
   );
 }
 
-function HeaderLinks({
+function ProfilePhoto({ avatar }: { avatar: AvatarIdentity | null }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <span
+      aria-hidden
+      className="relative inline-grid size-9 place-items-center overflow-hidden rounded-full"
+    >
+      <Monogram handle={avatar?.handle ?? "?"} className="size-9 text-lg" />
+      {avatar && (
+        <Image
+          src="/api/v1/me/avatar"
+          alt=""
+          unoptimized
+          loading="eager"
+          width={36}
+          height={36}
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(false)}
+          className={
+            "absolute inset-0 size-full rounded-full object-cover " +
+            (loaded ? "opacity-100" : "opacity-0")
+          }
+        />
+      )}
+    </span>
+  );
+}
+
+export function HeaderLinks({
   state = "unknown",
+  avatar = null,
   current = "",
   target,
 }: {
   state?: State;
+  avatar?: AvatarIdentity | null;
   current?: string;
   target?: string;
 }) {
@@ -119,6 +166,7 @@ function HeaderLinks({
     const active = current === href || current.startsWith(href + "/");
     return (
       <Link
+        prefetch={href === "/login" || href === "/onboarding" ? false : null}
         aria-current={active ? "page" : undefined}
         href={
           href === "/login" || href === "/onboarding" ? via(href, target) : href
@@ -139,15 +187,25 @@ function HeaderLinks({
       return link("/login", "Log in", visibility);
     if (state === "onboarding")
       return link("/onboarding", "Set up profile", visibility);
-    return link(
-      "/profile",
-      state === "member" ? "My profile" : "Account",
-      visibility,
-    );
+    if (state === "member") {
+      const active = current === "/profile" || current.startsWith("/profile/");
+      return (
+        <Link
+          href="/profile"
+          aria-label="My profile"
+          title="My profile"
+          aria-current={active ? "page" : undefined}
+          className="inline-grid size-11 shrink-0 place-items-center rounded-full border-2 border-transparent hover:border-foreground/40 aria-[current=page]:border-primary"
+        >
+          <ProfilePhoto key={avatar?.owner} avatar={avatar} />
+        </Link>
+      );
+    }
+    return link("/profile", "Account", visibility);
   }
   return (
     <>
-      <div className="flex items-center gap-1 min-[375px]:gap-3 md:hidden">
+      <div className="flex items-center gap-1 min-[375px]:gap-3 md:order-last md:gap-2 lg:gap-4">
         <ThemeMenu />
         {account("inline-flex")}
       </div>
@@ -162,10 +220,6 @@ function HeaderLinks({
         {link("/library", "Library")}
         {link("/taste", "Taste")}
       </nav>
-      <div className="hidden items-center gap-2 md:flex lg:gap-4">
-        <ThemeMenu />
-        {account("inline-flex")}
-      </div>
     </>
   );
 }

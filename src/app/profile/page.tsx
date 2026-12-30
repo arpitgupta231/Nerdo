@@ -37,23 +37,6 @@ export default async function Profile({
     posts && parsed.success
       ? { query: parsed.data, data: await readFeed(viewer.id, parsed.data) }
       : null;
-  const cultureLinks = [
-    {
-      href: "/library",
-      title: "Library",
-      description: "Your private diary, watchlist, ratings and collections",
-    },
-    {
-      href: "/taste",
-      title: "My taste",
-      description: "Genres and directors drawn from titles in your library",
-    },
-    {
-      href: "/communities",
-      title: "Communities",
-      description: "Join conversations and choose genres for taste matches",
-    },
-  ];
 
   return (
     <section className="mx-auto -mt-4 mb-auto w-full max-w-3xl wrap-anywhere sm:-mt-6">
@@ -123,36 +106,6 @@ export default async function Profile({
         />
       ) : (
         <>
-          <nav aria-label="My culture" className="pt-7 pb-5">
-            <h2 className="mb-2 text-3xl">Your space</h2>
-            <ul className="divide-y divide-foreground/15 sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              {cultureLinks.map(({ href, title, description }) => (
-                <li key={href} className="sm:px-5 sm:first:pl-0 sm:last:pr-0">
-                  <Link
-                    href={href}
-                    className="group flex min-h-14 items-center justify-between gap-3 py-3.5 sm:items-start sm:py-2 transition-colors hover:bg-foreground/[0.03]"
-                  >
-                    <span className="min-w-0">
-                      <span className="block font-display text-xl font-bold tracking-tight group-hover:underline group-hover:underline-offset-4">
-                        {title}
-                      </span>
-                      <span className="mt-1 block text-sm text-muted-foreground">
-                        {description}
-                      </span>
-                    </span>
-                    <ArrowUpRight
-                      size={18}
-                      aria-hidden="true"
-                      className="shrink-0 sm:mt-1 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <Rule />
-
           <section aria-labelledby="account-heading" className="py-5">
             <h2
               id="account-heading"

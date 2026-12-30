@@ -61,5 +61,5 @@ export async function identity(request?: Request) {
     error,
   } = await authResult(db.auth.getUser(token));
   if (error || !user || user.is_anonymous) throw unauthorized();
-  return { user };
+  return { user, client: db };
 }

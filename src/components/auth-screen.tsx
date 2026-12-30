@@ -26,7 +26,7 @@ export async function AuthScreen({
     );
   return (
     <section className="mx-auto w-full max-w-sm">
-      <h1 className="mb-8 text-4xl sm:text-5xl">
+      <h1 className="mb-6 text-4xl sm:mb-8 sm:text-5xl">
         {signup ? "Join Nerdo." : "Welcome back."}
       </h1>
       {oauthFailed && (

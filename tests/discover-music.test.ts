@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { it, expect } from "vitest";
-import Page from "@/app/catalog/page";
+import { it, expect, vi } from "vitest";
+import Page from "@/app/catalog/(discover)/page";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 it.each([
   ["artist", "artists"],
   ["release-group", "albums"],

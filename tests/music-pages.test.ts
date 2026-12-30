@@ -1,5 +1,5 @@
 import { MusicActions } from "@/components/culture/itunes-details";
-import Discover from "@/app/catalog/page";
+import Discover from "@/app/catalog/(discover)/page";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -14,6 +14,11 @@ import type {
   ITunesDetail,
   ITunesItem,
 } from "@/modules/itunes-contract";
+
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({}),
+}));
 
 const artist: ITunesArtist = {
   provider: "itunes",
