@@ -96,7 +96,9 @@ export function musicStore() {
   return (store ??= storeFromSettings(process.env));
 }
 
-export function providerEnvironment(settings = process.env) {
+export function providerEnvironment(
+  settings: Record<string, string | undefined> = process.env,
+) {
   return settings.VERCEL_ENV === "production"
     ? "production"
     : settings.VERCEL_ENV === "preview"
