@@ -1,46 +1,42 @@
 # Nerdo
 
-A culture-driven social network in development. The opt-in [member feed](docs/expression.md) supports catalogue tags. Phase 4 adds [communities and taste matches](docs/discovery.md) for local testing.
+Nerdo is a web app in development for discovering movies, TV shows and music. Keep a private record of what you watch and rate, see what shapes your taste and find people who share your interests.
 
-## Local setup
+## Discover and keep track
 
-Start in a clean checkout. Use Node **22.19.0 or newer** with npm. To match CI, choose the latest 22.x patch at or above that minimum. Check `node --version` and `npm --version` in the terminal that will run the app. Docker is only needed for the local Supabase stack.
+- **Discover** trending movies and TV shows, search for a title and explore its cast and directors. Search for artists and albums, browse discographies and open album tracklists.
+- **Build your Library** with a watchlist, favourites and custom collections. Rate movies, TV shows and albums in half-star steps up to five stars. Write private movie and TV reviews and flag spoilers.
+- **Keep a viewing diary** with a date and private note for each watch. Log a rewatch without replacing the first entry.
+- **Explore your Taste portrait** to see which genres and directors stand out. The portrait shows the movies and shows behind each result and how your ratings, favourites and diary entries contributed.
 
-Run `npm ci` from the repository root. This installs the locked dependencies and generates the Prisma client. Run `npm run dev` and open [localhost:3000](http://localhost:3000). Without provider configuration you can inspect the public shell and build the app. Requests that require Supabase can return 503.
+Choose a light or dark theme, or follow your device settings.
 
-### Full local setup
+## Connect on your terms
 
-1. With Docker running, run `npx supabase start` from the clean checkout. First startup applies the checkout's migrations to the local stack.
-2. For a new setup, copy `.env.example` to `.env.local`. Use the local API URL, publishable key and Postgres URI from `npx supabase status` for `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and server-only `DATABASE_URL`. Keep the status output private. Movie and TV discovery also require `TMDB_ACCESS_TOKEN`. See [integrations](docs/integrations.md).
-3. Start the app with `npm run dev` after configuration. Register at `/signup`, confirm in the local inbox shown by the CLI and sign in at `/login`.
+The opt-in **Feed** lets you follow members, reply to posts and leave hearts. Write a text post or tag one movie, TV show, artist or album. Posts default to **Only me**. Choose **Mutuals** for people you follow who follow you back, or **Members** for everyone in the Feed.
+
+Join a **Community** to see posts that other participants have shared with Members and tagged for that topic. You can report posts and replies. Blocking someone removes follows in both directions and hides each person’s posts, replies and reactions from the other.
+
+Turn on **Taste matching** by choosing one to five genres. Matches show the genres you picked in common. Your Library, diary and Taste portrait stay private. Turning matching off clears your picks.
+
+## Architecture and data sources
+
+Next.js App Router serves the web interface and versioned API. Supabase provides authentication and PostgreSQL. The server verifies identity and uses Prisma transactions with row-level security for member data. Email sign-in is supported. Google OAuth appears when Supabase reports the provider enabled. Hosted Google sign-in has yet to be verified end to end.
+
+TMDB supplies movie and TV metadata. Music search defaults to the US iTunes Store, with MusicBrainz as an alternative. Wikidata can supply descriptions and links between catalogues. The optional [Upstash Redis cache](docs/music-cache.md) stores public music catalogue results. It has been verified on Preview and is not yet enabled in production.
+
+## Documentation
+
+- [Product vision and roadmap](docs/product.md)
+- [Catalogue](docs/catalog-api.md), [music](docs/music.md), [Library](docs/library-api.md) and [Taste](docs/taste.md)
+- [Feed and privacy](docs/expression.md) and [communities and matching](docs/discovery.md)
+- [Architecture](docs/architecture.md), [database](docs/database.md), [integrations](docs/integrations.md) and [security](docs/security.md)
+- [API conventions](docs/api.md) and [OpenAPI specification](public/openapi.json)
+- [Development workflow](docs/development.md) and [contributor instructions](AGENTS.md)
 
 ## Checks
 
-Run the [Foundation workflow](.github/workflows/ci.yml) application steps in order after `npm ci`. Use a checkout without a running dev process for the production build.
-
-```sh
-npm run format:check
-npm run lint
-npm run typecheck
-npm test
-npm run build
-```
-
-After a successful build, run `npm start -- --hostname 127.0.0.1 --port 3100` for a local production preview at [127.0.0.1:3100](http://127.0.0.1:3100). Stop that preview with Ctrl+C.
-
-The database job is separate. With the disposable local stack running, run `npx supabase test db`, then `npm run db:check` with the matching local `DATABASE_URL`. An exported variable takes precedence over `.env.local`. Stop only your own stack with `npx supabase stop` when finished.
-
-See [release evidence and manual QA](docs/qa/release.md) before promoting a build.
-
-## Project guide
-
-- [Vision, requirements and roadmap](docs/product.md)
-- [Architecture](docs/architecture.md) and [database](docs/database.md)
-- [API conventions](docs/api.md) and [OpenAPI](public/openapi.json)
-- [Integrations](docs/integrations.md) and [security](docs/security.md)
-- [Development](docs/development.md) and [agent instructions](AGENTS.md)
-
-- [Catalogue](docs/catalog-api.md), [library](docs/library-api.md) and [taste](docs/taste.md)
+The [Foundation workflow](.github/workflows/ci.yml) covers formatting, linting, type checking, tests, the production build and database checks. See [release evidence and manual QA](docs/qa/release.md) for deployment checks.
 
 ## Credits
 
