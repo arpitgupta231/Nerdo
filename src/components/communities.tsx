@@ -1,6 +1,11 @@
 "use client";
 
-import { topics } from "./community-topics";
+import { communityPresentation } from "./community-topics";
+import {
+  communityHref,
+  type CommunityDirectory,
+  type CommunityRecord,
+} from "@/modules/community-contract";
 import { FeedSections } from "./feed-sections";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -9,7 +14,6 @@ import { useRef, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
 import { enableFeedParticipation } from "@/lib/feed-participation";
 import {
-  communities,
   genres,
   type Community,
   type Discovery,
@@ -92,18 +96,7 @@ function useDiscoveryCommand(afterSave?: () => void, participating = true) {
   return { busy, send, status, setNotice };
 }
 
-const descriptions: Record<Community, string> = {
-  movie: "Films, directors and reviews.",
-  tv: "Series, seasons and memorable episodes.",
-  album: "Full-length releases, favourites and new listens.",
-  artist: "Musicians, discographies and discoveries.",
-};
-
-export function Communities({
-  data,
-}: {
-  data: Pick<Discovery, "participating" | "communities">;
-}) {
+export function Communities({ data }: { data: CommunityDirectory }) {
   const { busy, send, status } = useDiscoveryCommand(
     undefined,
     data.participating,
@@ -121,14 +114,15 @@ export function Communities({
       <div className="border-y border-foreground/25">
         <FeedSections
           active="communities"
-          joinedCommunities={data.communities}
+          joinedCommunities={data.joined}
+          communityDirectory={data.items}
         />
       </div>
       <section className="min-w-0 pt-6 sm:pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-3xl">Topic feeds</h2>
           <span className="text-sm font-semibold text-muted-foreground">
-            {data.communities.length} joined
+            {data.joined.length} joined
           </span>
         </div>
         <p className="mt-3 max-w-prose text-sm leading-relaxed">
@@ -144,9 +138,13 @@ export function Communities({
           </p>
         )}
         <ul className="mt-5 grid gap-4 sm:mt-4 sm:grid-cols-2 sm:gap-3">
-          {communities.map((community) => {
-            const { name, Icon, tint } = topics[community];
-            const joined = data.communities.includes(community);
+          {data.items.map((record) => {
+            const community = record.slug;
+            const { name, Icon, tint } = communityPresentation(
+              community,
+              data.items,
+            );
+            const joined = data.joined.includes(community);
             const action = joined ? "Leave" : "Join";
             const topicLabel = (
               <>
@@ -171,7 +169,7 @@ export function Communities({
                   <h3 className="flex min-w-0 flex-1 items-center gap-3 font-display text-xl font-bold tracking-tight">
                     <Link
                       className="flex min-h-11 flex-1 items-center gap-3 underline-offset-4 hover:underline"
-                      href={"/feed?community=" + community}
+                      href={communityHref(community)}
                       prefetch={false}
                     >
                       {topicLabel}
@@ -202,7 +200,7 @@ export function Communities({
                   </button>
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  {descriptions[community]}
+                  {record.description}
                 </p>
                 {status(community)}
               </li>
@@ -235,12 +233,17 @@ export function CommunityInfo({
   topic,
   joined,
   participating,
+  record,
 }: {
   topic: Community;
   joined: boolean;
   participating: boolean;
+  record?: CommunityRecord;
 }) {
-  const { name, Icon, tint } = topics[topic];
+  const { name, Icon, tint } = communityPresentation(
+    topic,
+    record ? [record] : [],
+  );
   const { busy, send, status } = useDiscoveryCommand(undefined, participating);
   return (
     <section
@@ -263,7 +266,9 @@ export function CommunityInfo({
           </p>
         </div>
       </div>
-      <p className="text-sm leading-relaxed">{descriptions[topic]}</p>
+      <p className="text-sm leading-relaxed">
+        {record?.description ?? "Discuss the community topic."}
+      </p>
       {!participating && (
         <p className="text-xs leading-relaxed text-muted-foreground">
           Joining also lists your handle in the member directory. Your library,
@@ -307,8 +312,17 @@ export function CommunityInfo({
           Community guidelines
         </h3>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Keep discussions on topic and respect other members.
+          {record
+            ? "Keep discussions on topic and follow these community rules."
+            : "Keep discussions on topic and respect other members."}
         </p>
+        {record && (
+          <ol className="list-decimal space-y-2 pl-5 text-sm">
+            {record.rules.map((rule, index) => (
+              <li key={index}>{rule}</li>
+            ))}
+          </ol>
+        )}
         <Link
           href="/terms"
           className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
@@ -484,7 +498,7 @@ function Matches({ matches }: Pick<Discovery, "matches">) {
         <li key={id}>
           <Link
             prefetch={false}
-            href={"/feed?member=" + id}
+            href={"/u/" + encodeURIComponent(handle)}
             className="group flex items-center gap-3 py-4"
           >
             <Monogram handle={handle} />

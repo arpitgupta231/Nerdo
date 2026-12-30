@@ -1,5 +1,9 @@
 "use client";
-import { topics } from "./community-topics";
+import { communityPresentation, topics } from "./community-topics";
+import {
+  communityHref,
+  type CommunityRecord,
+} from "@/modules/community-contract";
 import type { Community } from "@/modules/discovery-contract";
 import { CommunityInfo } from "./communities";
 import { enableFeedParticipation } from "@/lib/feed-participation";
@@ -44,6 +48,8 @@ type Props = {
   personal?: boolean;
   data: Feed;
   joinedCommunities?: readonly Community[];
+  communityDirectory?: readonly CommunityRecord[];
+  communityRecord?: CommunityRecord;
   handle: string;
   query: Query;
   attachment?: z.infer<typeof attachment>;
@@ -51,8 +57,8 @@ type Props = {
 const labels = { private: "Only me", mutuals: "Mutuals", members: "Members" };
 const actionStyle =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-foreground/[0.065] px-3.5 text-sm font-bold tabular-nums hover:bg-foreground/15";
-function member(id: string) {
-  return "/feed?member=" + id;
+function member(handle: string) {
+  return "/u/" + encodeURIComponent(handle);
 }
 const date = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -120,11 +126,13 @@ export function PostDestinationPicker({
   joined,
   change,
   disabled = false,
+  communityDirectory = [],
 }: {
   value: PostDestination;
   joined: readonly Community[];
   change: (next: PostDestination) => void;
   disabled?: boolean;
+  communityDirectory?: readonly CommunityRecord[];
 }) {
   return (
     <label className="relative flex min-w-0 w-fit max-w-full min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-surface px-3 text-sm">
@@ -141,12 +149,12 @@ export function PostDestinationPicker({
         <option value="feed">Feed</option>
         {joined.map((key) => (
           <option key={key} value={key}>
-            {topics[key].name}
+            {communityPresentation(key, communityDirectory).name}
           </option>
         ))}
         {value !== "feed" && !joined.includes(value) && (
           <option value={value} disabled>
-            {topics[value].name} (not joined)
+            {communityPresentation(value, communityDirectory).name} (not joined)
           </option>
         )}
       </select>
@@ -196,6 +204,8 @@ export function MemberFeed({
   personal = false,
   data,
   joinedCommunities = [],
+  communityDirectory = [],
+  communityRecord,
   handle,
   query,
   attachment: link,
@@ -213,6 +223,9 @@ export function MemberFeed({
   const [tag, setTag] = useState<FeedTag>();
   const selected: FeedTag | undefined = link ? { attachment: link } : tag;
   const topic = query.community;
+  const topicPath = topic ? communityHref(topic) : "/feed";
+  const topicName = (slug: string) =>
+    communityPresentation(slug, communityDirectory).name;
   const scope = query.following
     ? "following=yes"
     : query.member
@@ -333,7 +346,7 @@ export function MemberFeed({
         <Link
           onClick={() => setPanel(null)}
           className="flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-bold hover:underline"
-          href={member(p.id)}
+          href={member(p.handle)}
         >
           <Monogram handle={p.handle} small />
           <span className="min-w-0">
@@ -372,6 +385,7 @@ export function MemberFeed({
       followingHref={filtered("following=yes", query.media ? filter : "")}
       joinedCommunities={joinedCommunities}
       activeCommunity={topic}
+      communityDirectory={communityDirectory}
     />
   );
   const status = feedback && feedback.panel === panel && (
@@ -432,7 +446,8 @@ export function MemberFeed({
           </h2>
         ) : (
           <h1 ref={headingRef} tabIndex={-1} className="text-4xl sm:text-5xl">
-            Feed<span className="text-primary">.</span>
+            {topic ? topicName(topic) : "Feed"}
+            <span className="text-primary">.</span>
           </h1>
         )}
         <div className="flex flex-wrap items-center gap-2 sm:gap-4">
@@ -509,7 +524,9 @@ export function MemberFeed({
             </div>
             {topic && (
               <div className="space-y-2 border-b border-foreground/20 py-5 sm:space-y-1 sm:py-4">
-                <h2 className="text-3xl">{topics[topic].name}</h2>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                  Community / {topic}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   {topicJoined
                     ? "Posts from this community shared with Feed members."
@@ -518,6 +535,7 @@ export function MemberFeed({
                 <div className="pt-3 lg:hidden">
                   <CommunityInfo
                     topic={topic}
+                    record={communityRecord}
                     joined={topicJoined}
                     participating={data.joined}
                   />
@@ -603,7 +621,7 @@ export function MemberFeed({
                     " yet."
                   : topic
                     ? "No posts here yet. Choose " +
-                      topics[topic].name +
+                      topicName(topic) +
                       " as your destination to start the conversation."
                     : query.following
                       ? "No posts from people you follow yet."
@@ -625,7 +643,7 @@ export function MemberFeed({
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
                       <h2 className="min-w-0 font-sans text-sm font-bold tracking-tight">
                         <Link
-                          href={member(p.author)}
+                          href={member(p.handle)}
                           className="inline-flex min-h-6 items-center sm:min-h-9 hover:underline"
                         >
                           @{p.handle}
@@ -633,13 +651,13 @@ export function MemberFeed({
                       </h2>
                       <p className="flex flex-wrap items-center gap-x-1 text-xs font-medium text-muted-foreground">
                         {topic ? (
-                          <strong>{topics[topic].name} &middot; </strong>
+                          <strong>{topicName(topic)} &middot; </strong>
                         ) : p.destination && p.destination !== "feed" ? (
                           <Link
                             className="font-bold underline-offset-2 hover:underline"
-                            href={"/feed?community=" + p.destination}
+                            href={communityHref(p.destination)}
                           >
-                            {topics[p.destination].name} &middot;
+                            {topicName(p.destination)} &middot;
                           </Link>
                         ) : null}
                         <time dateTime={p.created} title={p.created}>
@@ -779,7 +797,7 @@ export function MemberFeed({
                             <div className="min-w-0 flex-1">
                               <Link
                                 className="inline-flex min-h-11 items-center text-sm font-bold hover:underline"
-                                href={member(c.author)}
+                                href={member(c.handle)}
                               >
                                 @{c.handle}
                               </Link>
@@ -825,14 +843,16 @@ export function MemberFeed({
               <Link
                 className={quiet}
                 href={
-                  (personal ? "/profile?" : "/feed?") +
+                  (personal ? "/profile?" : topicPath + "?") +
                   new URLSearchParams({
                     ...(personal
                       ? {
                           view: "posts",
                           ...(query.media ? { media: query.media } : {}),
                         }
-                      : query),
+                      : topic
+                        ? {}
+                        : query),
                     before: last.created,
                     last: last.id,
                   })
@@ -848,6 +868,7 @@ export function MemberFeed({
                 {topic ? (
                   <CommunityInfo
                     topic={topic}
+                    record={communityRecord}
                     joined={topicJoined}
                     participating={data.joined}
                   />
@@ -945,12 +966,13 @@ export function MemberFeed({
                   <PostDestinationPicker
                     value={postDestination}
                     joined={joinedCommunities}
+                    communityDirectory={communityDirectory}
                     change={setPostDestination}
                     disabled={busy}
                   />
                   {postDestination !== "feed" && (
                     <p className="text-xs leading-relaxed text-muted-foreground">
-                      Post to {topics[postDestination].name}. Choose Members to
+                      Post to {topicName(postDestination)}. Choose Members to
                       share with joined members; a media tag is optional.
                     </p>
                   )}
@@ -969,16 +991,12 @@ export function MemberFeed({
                   onChange={(e) => setDraft(e.target.value)}
                 />
                 <FeedTagPicker
-                  initialCommunity={query.community ?? query.media}
+                  initialCommunity={communityRecord?.mediaKind ?? query.media}
                   selected={selected}
                   disabled={busy && feedback?.panel === panel}
                   change={(next) => {
                     setTag(next);
-                    if (link)
-                      router.replace(
-                        topic ? "/feed?community=" + topic : "/feed",
-                        { scroll: false },
-                      );
+                    if (link) router.replace(topicPath, { scroll: false });
                   }}
                 />
                 {!data.joined && (
@@ -1034,7 +1052,7 @@ export function MemberFeed({
                     ? postDestination === "feed"
                       ? "Everyone who joined the feed can read this."
                       : "Joined members of " +
-                        topics[postDestination].name +
+                        topicName(postDestination) +
                         " can read this, including in their main Feed."
                     : audience === "mutuals"
                       ? "Only people you follow who also follow you can read this."

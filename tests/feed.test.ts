@@ -47,7 +47,12 @@ it.each([
   { action: "block", id: id.toUpperCase() },
   { action: "post", body: "oops" },
   { action: "post", body: "oops", audience: "members", destination: null },
-  { action: "post", body: "oops", audience: "members", destination: "other" },
+  {
+    action: "post",
+    body: "oops",
+    audience: "members",
+    destination: "invalid slug",
+  },
   { action: "post", body: "oops", audience: "private", destination: "movie" },
   { action: "post", body: "oops", audience: "mutuals", destination: "album" },
   { action: "post", body: " ", audience: "members" },

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { community, communities } from "./discovery-contract";
+import { community, mediaKind } from "./discovery-contract";
 const id = z.uuid();
 const text = (max: number) =>
   z
@@ -9,7 +9,7 @@ const text = (max: number) =>
     .max(max)
     .refine((value) => !value.includes("\0"));
 export const audience = z.enum(["private", "mutuals", "members"]);
-export const destination = z.enum(["feed", ...communities] as const);
+export const destination = z.union([z.literal("feed"), community]);
 export const attachment = z.strictObject({
   kind: z.enum(["title", "album", "artist"]),
   id,
@@ -23,7 +23,7 @@ export const feedQuery = z
     member: id.optional(),
     following: z.literal("yes").optional(),
     community: community.optional(),
-    media: community.optional(),
+    media: mediaKind.optional(),
     olderReply: id.optional(),
     before: z.iso
       .datetime()

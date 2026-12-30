@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { Communities, TasteMatching } from "@/components/communities";
+import { registryFixture } from "./community-fixtures";
 import {
   genres,
   type Discovery,
@@ -22,7 +23,13 @@ function fixture(overrides: Partial<Discovery>): Discovery {
 
 function render(overrides: Partial<Discovery> = {}) {
   return renderToStaticMarkup(
-    createElement(Communities, { data: fixture(overrides) }),
+    createElement(Communities, {
+      data: {
+        participating: overrides.participating ?? true,
+        items: registryFixture,
+        joined: overrides.communities ?? [],
+      },
+    }),
   );
 }
 
@@ -38,7 +45,7 @@ function renderMatching(
 it("opens the community directory before participation without enrolling the member", () => {
   const html = render({ participating: false });
   const matching = renderMatching({ participating: false }, ["Comedy"]);
-  expect(html).toContain('href="/feed?community=movie"');
+  expect(html).toContain('href="/communities/movie"');
   expect(html).toContain("shares your handle");
   expect(html).toContain('aria-label="Join Movies"');
   expect(html).not.toContain("Comedy");
@@ -49,7 +56,7 @@ it("opens the community directory before participation without enrolling the mem
 it("links every topic, labels each action and explains visibility before joining", () => {
   const html = render({ communities: ["artist", "tv"] });
   for (const topic of ["artist", "tv", "album", "movie"])
-    expect(html).toContain('href="/feed?community=' + topic + '"');
+    expect(html).toContain('href="/communities/' + topic + '"');
   for (const action of [
     "Leave Artists",
     "Leave TV shows",
@@ -98,7 +105,7 @@ it("shows the reason for a match and links to the corresponding internal member 
     genres: ["Comedy", "Documentary", "Drama"],
     matches: [{ id, handle: "sunrise", shared: ["Drama", "Comedy"] }],
   });
-  expect(html).toContain('href="/feed?member=' + id + '"');
+  expect(html).toContain('href="/u/sunrise"');
   expect(html).toContain("@sunrise");
   expect(html).toContain("You both picked Drama, Comedy</span>");
   expect(html).not.toContain("No matches yet");

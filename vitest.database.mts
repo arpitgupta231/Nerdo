@@ -5,6 +5,12 @@ config({ path: ".env.local", quiet: true });
 export default mergeConfig(
   base,
   defineConfig({
-    test: { include: ["tests/database.integration.ts"], testTimeout: 30000 },
+    test: {
+      include: [
+        "tests/database.integration.ts",
+        "tests/public-profile.database.integration.ts",
+      ],
+      testTimeout: 30000,
+    },
   }),
 );

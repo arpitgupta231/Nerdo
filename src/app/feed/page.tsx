@@ -2,7 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { via } from "@/lib/return-route";
 import { getViewer } from "@/modules/viewer";
 import { readFeed } from "@/modules/feed";
-import { joinedCommunitiesFor } from "@/modules/discovery-repository";
+import { communityRegistryFor } from "@/modules/community-repository";
+import { communityHref } from "@/modules/community-contract";
 import { attachment, feedQuery } from "@/modules/feed-contract";
 import { MemberFeed } from "@/components/feed";
 export const metadata = { title: "Member feed" };
@@ -15,11 +16,20 @@ export default async function Page({
   const att = attachment.safeParse({ kind, id });
   const parsed = feedQuery.safeParse(filters);
   if (!parsed.success || ((kind || id) && !att.success)) notFound();
+  if (parsed.data.community) {
+    const params = new URLSearchParams(att.success ? att.data : {});
+    if (parsed.data.before && parsed.data.last) {
+      params.set("before", parsed.data.before);
+      params.set("last", parsed.data.last);
+    }
+    redirect(
+      communityHref(parsed.data.community) + (params.size ? "?" + params : ""),
+    );
+  }
   const viewer = await getViewer();
   const params = new URLSearchParams(att.success ? att.data : {});
   if (parsed.data.media) params.set("media", parsed.data.media);
   if (parsed.data.following) params.set("following", "yes");
-  if (parsed.data.community) params.set("community", parsed.data.community);
   const url = "/feed" + (params.size ? "?" + params : "");
   if (!viewer) redirect(via("/login", url));
   if (!viewer.profile) redirect(via("/onboarding", url));
@@ -35,15 +45,16 @@ export default async function Page({
     }
     redirect("/profile?" + posts);
   }
-  const [data, joinedCommunities] = await Promise.all([
+  const [data, registry] = await Promise.all([
     readFeed(viewer.id, parsed.data),
-    joinedCommunitiesFor(viewer.id),
+    communityRegistryFor(viewer.id),
   ]);
 
   return (
     <MemberFeed
       data={data}
-      joinedCommunities={joinedCommunities}
+      joinedCommunities={registry.joined}
+      communityDirectory={registry.items}
       handle={viewer.profile.username}
       query={parsed.data}
       attachment={att.data}

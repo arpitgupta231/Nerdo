@@ -399,7 +399,11 @@
             "headers": {
               "Retry-After": {
                 "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
-                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400
+                }
               }
             },
             "content": {
@@ -453,7 +457,11 @@
             "headers": {
               "Retry-After": {
                 "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
-                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400
+                }
               }
             },
             "content": {
@@ -1226,7 +1234,11 @@
             "headers": {
               "Retry-After": {
                 "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
-                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400
+                }
               }
             },
             "content": {
@@ -1360,16 +1372,10 @@
                                 "enum": ["private", "mutuals", "members"]
                               },
                               "destination": {
-                                "nullable": true,
                                 "type": "string",
-                                "enum": [
-                                  "feed",
-                                  "movie",
-                                  "tv",
-                                  "album",
-                                  "artist"
-                                ],
-                                "description": "Explicit destination. Null marks a pre-migration post with legacy tag-derived routing."
+                                "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
+                                "description": "Explicit destination (feed or registered community slug). Null marks legacy tag-derived routing.",
+                                "nullable": true
                               },
                               "hearts": {
                                 "type": "integer"
@@ -1564,7 +1570,8 @@
             "description": "Posts explicitly sent to this joined topic, plus legacy Members posts tagged for it. Author must have joined before publishing and reader must currently be joined. Cannot combine with following, member, media or olderReply.",
             "schema": {
               "type": "string",
-              "enum": ["movie", "tv", "album", "artist"]
+              "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
+              "description": "Registered community slug; feed is reserved."
             }
           }
         ]
@@ -1677,9 +1684,9 @@
                       },
                       "destination": {
                         "type": "string",
-                        "enum": ["feed", "movie", "tv", "album", "artist"],
-                        "default": "feed",
-                        "description": "Independent from media attachment. A topic requires Members audience and the author must join it before posting. Omit for Feed."
+                        "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
+                        "description": "Independent of media; a registered community requires Members and current membership.",
+                        "default": "feed"
                       },
                       "attachment": {
                         "type": "object",
@@ -1819,11 +1826,11 @@
                           "type": "boolean"
                         },
                         "communities": {
-                          "maxItems": 4,
                           "type": "array",
                           "items": {
                             "type": "string",
-                            "enum": ["movie", "tv", "album", "artist"]
+                            "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
+                            "description": "Registered community slug; feed is reserved."
                           },
                           "uniqueItems": true
                         },
@@ -1993,7 +2000,8 @@
                       },
                       "community": {
                         "type": "string",
-                        "enum": ["movie", "tv", "album", "artist"]
+                        "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
+                        "description": "Registered community slug; feed is reserved."
                       }
                     },
                     "required": ["action", "community"],
@@ -2157,7 +2165,11 @@
             "headers": {
               "Retry-After": {
                 "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
-                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400
+                }
               }
             },
             "content": {
@@ -2253,8 +2265,12 @@
                 "additionalProperties": false,
                 "required": ["source", "target"],
                 "anyOf": [
-                  { "required": ["rating"] },
-                  { "required": ["favourite"] }
+                  {
+                    "required": ["rating"]
+                  },
+                  {
+                    "required": ["favourite"]
+                  }
                 ],
                 "properties": {
                   "source": {
@@ -2521,6 +2537,278 @@
             }
           }
         ]
+      }
+    },
+    "/communities": {
+      "get": {
+        "operationId": "getCommunities",
+        "summary": "Search registered community metadata and list only the authenticated viewer's joined slugs.",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "participating": {
+                          "type": "boolean"
+                        },
+                        "joined": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
+                            "description": "Registered community slug; feed is reserved."
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "maxItems": 200,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "slug": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
+                                "description": "Registered community slug; feed is reserved."
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "rules": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "mediaKind": {
+                                "type": "string",
+                                "enum": ["movie", "tv", "album", "artist"],
+                                "nullable": true
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "title",
+                              "description",
+                              "rules",
+                              "mediaKind",
+                              "createdAt",
+                              "updatedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["participating", "joined", "items"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "readNotifications",
+        "summary": "Read up to 25 visible recipient-only notifications (unread first), with unread count capped at 100.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": ["unread", "items"],
+                      "properties": {
+                        "unread": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "100 means 100 or more"
+                        },
+                        "items": {
+                          "type": "array",
+                          "maxItems": 25,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "handle",
+                              "kind",
+                              "created",
+                              "read"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["follow", "heart", "comment"]
+                              },
+                              "created": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "read": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unexpected query"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Onboarding required"
+          },
+          "503": {
+            "description": "Notifications unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "markNotificationsRead",
+        "summary": "Idempotently mark up to 25 visible notifications read.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["ids"],
+                "additionalProperties": false,
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 25,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": ["ok"],
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [true]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Forbidden or onboarding required"
+          },
+          "413": {
+            "description": "Payload too large"
+          },
+          "415": {
+            "description": "Unsupported media type"
+          },
+          "503": {
+            "description": "Notifications unavailable"
+          }
+        }
       }
     }
   },

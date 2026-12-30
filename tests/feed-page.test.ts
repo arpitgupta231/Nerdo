@@ -9,6 +9,7 @@ import {
 } from "@/components/feed";
 import type { Feed } from "@/modules/feed-contract";
 import { destination } from "@/lib/return-route";
+import { registryFixture } from "./community-fixtures";
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 const me = "10000000-0000-4000-8000-000000000001";
 const empty: Feed = {
@@ -47,10 +48,10 @@ it("lists only joined communities in its dropdown and moves people search into D
   expect(html).toContain('aria-label="Communities"');
   expect(html).toContain("<details");
   for (const topic of ["movie", "album"]) {
-    expect(html).toContain('href="/feed?community=' + topic + '"');
+    expect(html).toContain('href="/communities/' + topic + '"');
   }
   for (const topic of ["tv", "artist"]) {
-    expect(html).not.toContain('href="/feed?community=' + topic + '"');
+    expect(html).not.toContain('href="/communities/' + topic + '"');
   }
   expect(html).toContain('href="/taste?view=matching"');
   expect(html).toContain('href="/feed/communities"');
@@ -69,6 +70,8 @@ it("shows only the chosen community information and direct join action", () => {
       data: empty,
       handle: "luna",
       query: { community: "album" },
+      communityDirectory: registryFixture,
+      communityRecord: registryFixture.find((item) => item.slug === "album"),
     }),
   );
   expect(html).toContain("About Albums");

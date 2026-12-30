@@ -22,7 +22,12 @@ export const genres = [
   "Western",
 ] as const;
 
-export const community = z.enum(communities);
+// The legacy four media kinds are still the only supported media filters.
+export const mediaKind = z.enum(communities);
+export const community = z
+  .string()
+  .regex(/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/)
+  .refine((slug) => slug !== "feed");
 const genre = z.enum(genres);
 const picks = z.array(genre).max(5);
 
@@ -36,7 +41,7 @@ export const discoveryCommand = z.union([
 
 export const discoveryData = z.strictObject({
   participating: z.boolean(),
-  communities: z.array(community).max(communities.length),
+  communities: z.array(community),
   genres: picks,
   matches: z
     .array(
@@ -50,6 +55,7 @@ export const discoveryData = z.strictObject({
 });
 
 export type Community = z.infer<typeof community>;
+export type MediaKind = z.infer<typeof mediaKind>;
 export type Genre = z.infer<typeof genre>;
 export type Discovery = z.infer<typeof discoveryData>;
 export type DiscoveryCommand = z.infer<typeof discoveryCommand>;

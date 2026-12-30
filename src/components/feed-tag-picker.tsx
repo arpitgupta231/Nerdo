@@ -6,7 +6,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { z } from "zod";
 import { attachment } from "@/modules/feed-contract";
 import type { Title } from "@/modules/culture-types";
-import type { Community } from "@/modules/discovery-contract";
+import type { MediaKind } from "@/modules/discovery-contract";
 import type { MusicItem } from "@/modules/music-contract";
 import { Remote } from "./culture/remote";
 import { Poster } from "./culture/title";
@@ -103,7 +103,7 @@ function TagSearch({
   initialCommunity = "movie",
 }: {
   choose: (tag: FeedTag) => void;
-  initialCommunity?: Community;
+  initialCommunity?: MediaKind;
 }) {
   const [kind, setKind] = useState<Kind>(
     initialCommunity === "album" ? "release-group" : initialCommunity,
@@ -342,7 +342,7 @@ export function FeedTagPicker({
   initialCommunity,
 }: {
   selected?: FeedTag;
-  initialCommunity?: Community;
+  initialCommunity?: MediaKind;
   change: (value?: FeedTag) => void;
   disabled: boolean;
 }) {

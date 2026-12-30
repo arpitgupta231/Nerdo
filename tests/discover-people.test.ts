@@ -70,7 +70,7 @@ it("shows available member handles, mutual status and direct member links", () =
   );
   expect(html).toContain("@luna");
   expect(html).toContain("Mutual");
-  expect(html).toContain('href="/feed?member=' + id + '"');
+  expect(html).toContain('href="/u/luna"');
   expect(html).toContain('aria-label="Unfollow @luna"');
 });
 

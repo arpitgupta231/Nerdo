@@ -52,7 +52,7 @@ it.each([
   },
 );
 it.each([
-  { action: "join", community: "books" },
+  { action: "join", community: "INVALID SLUG" },
   { action: "match", genres: ["Drama", "Drama"] },
   {
     action: "match",
