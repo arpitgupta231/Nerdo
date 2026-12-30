@@ -2,7 +2,7 @@ import { X509Certificate } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 
-it("traces the verified public Supabase root only in Preview", async () => {
+it("traces the verified public Supabase root in hosted deployments", async () => {
   const path = "./certs/prod-ca-2021.crt";
   const pem = readFileSync(path, "utf8");
   const ca = new X509Certificate(pem);
@@ -14,12 +14,14 @@ it("traces the verified public Supabase root only in Preview", async () => {
   expect(Date.now()).toBeGreaterThan(Date.parse(ca.validFrom));
   expect(Date.now()).toBeLessThan(Date.parse(ca.validTo));
   try {
-    for (const env of ["preview", "production"]) {
+    for (const env of ["preview", "production", "development", undefined]) {
       vi.stubEnv("VERCEL_ENV", env);
       vi.resetModules();
       const { default: config } = await import("../next.config");
       const files = config.outputFileTracingIncludes?.["/*"] ?? [];
-      expect(files.includes(path)).toBe(env === "preview");
+      expect(files.includes(path)).toBe(
+        env === "preview" || env === "production",
+      );
     }
   } finally {
     vi.unstubAllEnvs();

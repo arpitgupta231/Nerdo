@@ -3,7 +3,11 @@ import type { AlbumSource } from "@/modules/album-contract";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, Prisma } from "@/generated/prisma/client";
 import type { TitleInput, Title } from "@/modules/culture-types";
-import { getDatabasePoolMax, getDatabaseUrl } from "./env";
+import {
+  DatabaseConfigurationError,
+  getDatabasePoolMax,
+  getDatabaseUrl,
+} from "./env";
 import { ApiError } from "./api/http";
 
 const shared = globalThis as typeof globalThis & {
@@ -43,6 +47,7 @@ function client() {
 type DbFailure = Error & {
   code?: unknown;
   constraint?: unknown;
+  cause?: unknown;
   meta?: {
     code?: unknown;
     modelName?: unknown;
@@ -50,11 +55,61 @@ type DbFailure = Error & {
     driverAdapterError?: {
       cause?: {
         originalCode?: unknown;
+        kind?: unknown;
         constraint?: unknown;
       };
     };
   };
 };
+
+const connectionCodes = new Set([
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "CERT_HAS_EXPIRED",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "ENOENT",
+  "28P01",
+  "08001",
+  "08006",
+  "53300",
+]);
+
+function safeDatabaseDiagnostic(error: unknown): string {
+  if (error instanceof DatabaseConfigurationError) return "invalid_config";
+  if (!(error instanceof Error)) return "unknown";
+  const failure = error as DbFailure;
+  const adapter = failure.meta?.driverAdapterError?.cause;
+  const cause = failure.cause;
+  const causeCode =
+    cause instanceof Error ? (cause as DbFailure).code : undefined;
+  for (const value of [
+    adapter?.originalCode,
+    causeCode,
+    failure.meta?.code,
+    failure.code,
+  ]) {
+    if (typeof value === "string" && connectionCodes.has(value)) return value;
+  }
+  // Driver categories are fixed strings, not messages or connection metadata.
+  switch (adapter?.kind) {
+    case "AuthenticationFailed":
+    case "DatabaseNotReachable":
+    case "TLSConnectionError":
+    case "ConnectionClosed":
+    case "SocketTimeout":
+      return adapter.kind;
+  }
+  return typeof failure.code === "string" && /^P\d{4}$/.test(failure.code)
+    ? failure.code
+    : "unknown";
+}
 
 function usernameConstraint(value: unknown): boolean {
   if (value === "profiles_username_key" || value === "username") return true;
@@ -118,7 +173,7 @@ export async function asViewer<T>(
     // Do not expose Prisma diagnostics, SQL or connection details to Next.js.
     console.error(
       "Member database operation failed",
-      typeof code === "string" && /^P\d{4}$/.test(code) ? code : "unknown",
+      safeDatabaseDiagnostic(error),
     );
     throw new ApiError(503, "unavailable", "Member database unavailable.");
   }

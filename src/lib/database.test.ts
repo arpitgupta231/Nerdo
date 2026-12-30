@@ -213,3 +213,77 @@ it("preserves explicit errors from an authenticated operation", async () => {
   transact.mockRejectedValueOnce(error);
   await expect(asViewer("owner", async () => null)).rejects.toBe(error);
 });
+
+it.each([
+  [
+    Object.assign(new Error("private connection string"), {
+      code: "SELF_SIGNED_CERT_IN_CHAIN",
+    }),
+    "SELF_SIGNED_CERT_IN_CHAIN",
+  ],
+  [
+    new Error("private", {
+      cause: Object.assign(new Error("private"), {
+        code: "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+      }),
+    }),
+    "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  ],
+  [
+    Object.assign(new Error("private"), {
+      code: "P2010",
+      meta: { driverAdapterError: { cause: { originalCode: "28P01" } } },
+    }),
+    "28P01",
+  ],
+  [
+    Object.assign(new Error("private"), {
+      meta: { driverAdapterError: { cause: { kind: "TLSConnectionError" } } },
+    }),
+    "TLSConnectionError",
+  ],
+  [
+    Object.assign(new Error("private"), {
+      code: "postgresql://user:private@host/db",
+      meta: { driverAdapterError: { cause: { kind: "private" } } },
+    }),
+    "unknown",
+  ],
+])("logs only safe database diagnostic categories", async (error, expected) => {
+  configurePool();
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    transact.mockRejectedValueOnce(error);
+    await expect(asViewer("owner", async () => null)).rejects.toMatchObject({
+      status: 503,
+      code: "unavailable",
+      message: "Member database unavailable.",
+    });
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      "Member database operation failed",
+      expected,
+    );
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it("identifies invalid hosted TLS configuration without logging the URL", async () => {
+  configurePool();
+  vi.stubEnv("DATABASE_URL", "postgresql://user:private@host/db");
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    await expect(asViewer("owner", async () => null)).rejects.toMatchObject({
+      status: 503,
+      code: "unavailable",
+      message: "Member database unavailable.",
+    });
+    expect(adapter).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      "Member database operation failed",
+      "invalid_config",
+    );
+  } finally {
+    log.mockRestore();
+  }
+});

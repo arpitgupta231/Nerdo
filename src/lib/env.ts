@@ -36,10 +36,17 @@ export function getTmdbToken() {
   return parsed.data;
 }
 
+export class DatabaseConfigurationError extends Error {}
+
 export function getDatabaseUrl() {
   const value = process.env.DATABASE_URL;
   if (value) {
-    const url = new URL(value);
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      throw new DatabaseConfigurationError("Invalid database configuration");
+    }
     const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
     if (
       ["postgresql:", "postgres:"].includes(url.protocol) &&
@@ -48,13 +55,14 @@ export function getDatabaseUrl() {
     )
       return value;
   }
-  throw new Error("Invalid database configuration");
+  throw new DatabaseConfigurationError("Invalid database configuration");
 }
 
 export function getDatabasePoolMax() {
   const value = process.env.DATABASE_POOL_MAX ?? "4";
   // Limit each warm server process; deployments still need a global
   // connection budget. Never silently allow an unbounded pool.
-  if (!/^[1-4]$/.test(value)) throw new Error("Invalid database pool limit");
+  if (!/^[1-4]$/.test(value))
+    throw new DatabaseConfigurationError("Invalid database pool limit");
   return Number(value);
 }
