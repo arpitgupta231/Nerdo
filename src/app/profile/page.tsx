@@ -139,6 +139,12 @@ export default async function Profile({
                   fullWidth={false}
                 />
               </div>
+              <Link
+                href="/privacy"
+                className="flex min-h-11 items-center py-3 text-sm font-bold underline underline-offset-4"
+              >
+                Privacy and account removal
+              </Link>
               {process.env.NODE_ENV === "development" && (
                 <Link
                   href="/spotify"

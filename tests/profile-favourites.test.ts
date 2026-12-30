@@ -67,7 +67,7 @@ it("uses the owner's scope and returns exact film and album identities with safe
       {
         id: album,
         title: "Album",
-        cover: "https://coverartarchive.org/release-group/" + mb + "/front-250",
+        cover: null,
       },
       { id: edition, title: "Exact edition", cover: null },
     ],

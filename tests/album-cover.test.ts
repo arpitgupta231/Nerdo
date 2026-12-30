@@ -93,7 +93,7 @@ it.each(["release", "release-group"] as const)(
 );
 
 it("keeps historical release and group sources ordered and separate from store covers", () => {
-  expect(historicalCovers(group, release)).toEqual([
+  expect(historicalCovers(group, release, "development")).toEqual([
     {
       kind: "release",
       src: "https://coverartarchive.org/release/" + release + "/front-250",
@@ -103,5 +103,17 @@ it("keeps historical release and group sources ordered and separate from store c
       src: "https://coverartarchive.org/release-group/" + group + "/front-250",
     },
   ]);
-  expect(historicalCovers("456", "456")).toEqual([]);
+  expect(historicalCovers("456", "456", "development")).toEqual([]);
+});
+
+it("suppresses historical artwork in every built application", () => {
+  for (const runtime of ["production", "test"]) {
+    const sources = historicalCovers(group, release, runtime);
+    expect(sources).toEqual([]);
+    const html = renderToStaticMarkup(
+      createElement(AlbumCover, { name: "Fixture", sources }),
+    );
+    expect(html).toContain("Cover unavailable");
+    expect(html).not.toContain("coverartarchive.org");
+  }
 });

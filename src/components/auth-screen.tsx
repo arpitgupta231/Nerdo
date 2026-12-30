@@ -37,6 +37,20 @@ export async function AuthScreen({
           Google sign-in didn’t finish. Try again or use email.
         </p>
       )}
+      <p className="mb-5 text-sm leading-relaxed text-muted-foreground">
+        By creating or signing into an account, you agree to our{" "}
+        <Link href="/terms" className="font-bold underline underline-offset-4">
+          Terms
+        </Link>
+        . Read our{" "}
+        <Link
+          href="/privacy"
+          className="font-bold underline underline-offset-4"
+        >
+          Privacy notice
+        </Link>
+        .
+      </p>
       {(await googleEnabled()) && <GoogleButton returnTo={returnTo} />}
       <AccountForm
         returnTo={returnTo}

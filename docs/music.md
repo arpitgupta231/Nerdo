@@ -50,7 +50,7 @@ The optional data.item.edition represents one valid release from the returned li
 
 Both lookups hold one shared request slot and respect the one-second spacing. Identical concurrent lookups share the same work. Empty media indicates no tracks. A temporary release failure sets tracklistUnavailable, keeps the group visible, and skips caching that partial result so Retry details can fetch again. No playback or listening data is requested.
 
-The browser loads a lazy HTTPS [Cover Art Archive front thumbnail](https://musicbrainz.org/doc/Cover_Art_Archive/API) directly using the validated edition MBID, then tries a separately labeled release-group thumbnail on failure. No referrer is sent. The archive can redirect to Internet Archive. No image is proxied or stored by Nerdo. Artwork is not CC0 and may be copyrighted. This local preview makes no public release or rights-clearance decision.
+In local development only, the browser can load a lazy HTTPS [Cover Art Archive front thumbnail](https://musicbrainz.org/doc/Cover_Art_Archive/API) directly using the validated edition MBID, then try a separately labeled release-group thumbnail on failure. No referrer is sent. The archive can redirect to Internet Archive. No image is proxied or stored by Nerdo. Artwork is not CC0 and may be copyrighted. All built deployments, including Preview and Production, show an unavailable placeholder for these unreviewed historical sources, including the favourite album shelf. The exact file-specific reviewed store artwork flow above is unchanged.
 
 ## Selected discography
 

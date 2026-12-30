@@ -8,11 +8,14 @@ export type CoverSource = {
   rights?: { credit: string; terms: string };
 };
 
-// Preserve the historical MusicBrainz page's ordered front-cover fallback.
+// Unreviewed historical covers are local-development-only. Hosted builds
+// cannot infer protection status from an environment name.
 export function historicalCovers(
   groupId: string,
   editionId?: string,
+  runtime: string | undefined = process.env.NODE_ENV,
 ): CoverSource[] {
+  if (runtime !== "development") return [];
   const release = mbid.safeParse(editionId).data;
   const group = mbid.safeParse(groupId).data;
   const sources: CoverSource[] = [];
