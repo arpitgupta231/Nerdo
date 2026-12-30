@@ -54,7 +54,8 @@ it("rejects malformed configuration and hides provider error bodies", async () =
   await expect(readImageConfiguration(client)).rejects.toMatchObject({
     status: 429,
     code: "rate_limited",
-    message: "Catalogue provider temporarily unavailable. Please retry shortly.",
+    message:
+      "Catalogue provider temporarily unavailable. Please retry shortly.",
     retryAfter: 1,
   });
 });
