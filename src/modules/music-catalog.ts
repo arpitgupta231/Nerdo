@@ -2,7 +2,14 @@ import "server-only";
 import { z } from "zod";
 import { ApiError } from "@/lib/api/http";
 import { musicBrainz, MusicBrainzError } from "@/providers/musicbrainz";
-import { mbid, musicKind, type MusicKind } from "./music-contract";
+import { cachedMusic } from "@/integrations/music/cache";
+import { mbDetail, mbSearch } from "@/integrations/music/metadata";
+import {
+  mbid,
+  musicKind,
+  type MusicKind,
+  type MusicItem,
+} from "./music-contract";
 
 const request = z.union([
   z.strictObject({
@@ -58,10 +65,33 @@ export async function readMusicCatalog(params: URLSearchParams) {
     );
   }
   const value = input.data;
-  if ("id" in value) return { item: await lookupMusic(value.kind, value.id) };
+  const { kind } = value;
+  const busy = () => new MusicBrainzError("busy");
   try {
+    // Public reads only. Feed attachment verification still calls lookupMusic directly.
+    if ("id" in value) {
+      const { id } = value;
+      return {
+        item: await cachedMusic<MusicItem>(
+          {
+            request: { source: "musicbrainz", kind, id },
+            schema: mbDetail(kind, id),
+            busy,
+          },
+          (skip) => musicBrainz.lookup(kind, id, skip),
+        ),
+      };
+    }
+    const { q, limit = 10 } = value;
     return {
-      items: await musicBrainz.search(value.kind, value.q, value.limit ?? 10),
+      items: await cachedMusic<MusicItem[]>(
+        {
+          request: { source: "musicbrainz", kind, q, limit },
+          schema: mbSearch(kind, limit),
+          busy,
+        },
+        (skip) => musicBrainz.search(kind, q, limit, skip),
+      ),
     };
   } catch (error) {
     mapMusicError(error);

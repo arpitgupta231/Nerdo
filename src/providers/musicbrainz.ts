@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { representative, mediaFor } from "./music-edition";
 import { z } from "zod";
 import {
@@ -220,7 +221,7 @@ export function createMusicBrainz(
     let response: Response;
     try {
       response = await fetcher(url, {
-        cache: "default",
+        cache: "no-store",
         redirect: "error",
         signal: AbortSignal.timeout(12000),
         headers: {
@@ -321,15 +322,18 @@ export function createMusicBrainz(
   async function read(
     url: URL,
     kind: MusicKind,
+    onLocalHit?: () => void,
     lookup?: string,
     query?: string,
   ) {
-    const key = url.href;
+    const key = createHash("sha256").update(url.href).digest("hex");
     const hit = cache.get(key);
     if (hit) {
       cache.delete(key);
       if (hit.until > now()) {
         cache.set(key, hit);
+        // A previous fetch must not start a new retention window elsewhere.
+        onLocalHit?.();
         return hit.items;
       }
     }
@@ -353,7 +357,7 @@ export function createMusicBrainz(
   }
 
   return {
-    search(kind: MusicKind, q: string, limit: number) {
+    search(kind: MusicKind, q: string, limit: number, onLocalHit?: () => void) {
       const url = new URL("https://musicbrainz.org/ws/2/" + kind);
       // Plain text: do not expose the provider's query language.
       url.search = new URLSearchParams({
@@ -361,11 +365,11 @@ export function createMusicBrainz(
         query: searchQuery(kind, q),
         limit: String(kind === "artist" ? limit : groupCandidateLimit),
       }).toString();
-      return read(url, kind, undefined, q).then((items) =>
+      return read(url, kind, onLocalHit, undefined, q).then((items) =>
         items.slice(0, limit),
       );
     },
-    async lookup(kind: MusicKind, id: string) {
+    async lookup(kind: MusicKind, id: string, onLocalHit?: () => void) {
       const url = new URL("https://musicbrainz.org/ws/2/" + kind + "/" + id);
       url.searchParams.set("fmt", "json");
       url.searchParams.set(
@@ -374,7 +378,7 @@ export function createMusicBrainz(
           ? "release-groups+url-rels"
           : "artist-credits+releases+url-rels",
       );
-      const [result] = await read(url, kind, id);
+      const [result] = await read(url, kind, onLocalHit, id);
       return result;
     },
   };

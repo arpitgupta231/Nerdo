@@ -1,4 +1,5 @@
 import "server-only";
+import { storeLink } from "@/integrations/music/metadata";
 import { albumSearch, rankArtists } from "./itunes-ranking";
 import { z } from "zod";
 import {
@@ -25,21 +26,6 @@ const results = z
     results: z.array(z.unknown()).max(201),
   })
   .refine((body) => body.resultCount === body.results.length);
-
-function storeLink(value: unknown, kind: ITunesKind, id: string) {
-  if (typeof value !== "string" || !URL.canParse(value)) return null;
-  const url = new URL(value);
-  const path = /^\/us\/(artist|album)\/[^/]+\/([1-9]\d*)$/.exec(url.pathname);
-  if (
-    url.origin !== "https://music.apple.com" ||
-    url.username ||
-    url.password ||
-    path?.[1] !== kind ||
-    path[2] !== id
-  )
-    return null;
-  return url.origin + url.pathname;
-}
 
 // Only map fields used by the read-only views. Artwork and preview URLs stay out.
 const artist = z
@@ -159,10 +145,15 @@ function cooldown(value: string | null) {
   return Math.max(60_000, delay || 0);
 }
 
-// One process, one upstream request at a time, no retries or response cache.
+type Expansion = {
+  lookup: EditionProvider<"itunes">["lookup"];
+  incomplete: () => void;
+};
+
+// One process, one upstream request at a time, no automatic retries.
 export function createITunes(
   fetcher: typeof fetch = (...args) => fetch(...args),
-): EditionProvider<"itunes"> {
+) {
   let active = false;
   let nextStart = 0;
   let pausedUntil = 0;
@@ -215,11 +206,22 @@ export function createITunes(
       active = false;
     }
   }
+  async function lookup(kind: ITunesKind, id: string) {
+    const rows = await read("lookup", {
+      id,
+      entity: kind === "artist" ? "album" : "song",
+      limit: kind === "artist" ? "25" : "200",
+    });
+    return detail(kind, id, rows);
+  }
+
   return {
+    lookup,
     async search(
       kind: ITunesKind,
       q: string,
       limit: number,
+      expansion?: Expansion,
     ): Promise<ITunesItem[]> {
       const rows = await read("search", {
         term: q,
@@ -238,11 +240,9 @@ export function createITunes(
       const id = search.expansion(items);
       if (id) {
         try {
-          const parent = detail(
-            "artist",
-            id,
-            await read("lookup", { id, entity: "album", limit: "25" }),
-          );
+          const parent = await (expansion?.lookup ?? lookup)("artist", id);
+          if (parent.kind === "artist" && !parent.releases.length)
+            expansion?.incomplete();
           if (parent.kind === "artist" && search.accepts(parent.name)) {
             const seen = new Set(items.map((item) => item.id));
             for (const release of parent.releases) {
@@ -253,17 +253,10 @@ export function createITunes(
         } catch (error) {
           // Optional expansion must not discard a successful search.
           if (!(error instanceof EditionError)) throw error;
+          expansion?.incomplete();
         }
       }
       return search.rank(items).slice(0, limit);
-    },
-    async lookup(kind: ITunesKind, id: string) {
-      const rows = await read("lookup", {
-        id,
-        entity: kind === "artist" ? "album" : "song",
-        limit: kind === "artist" ? "25" : "200",
-      });
-      return detail(kind, id, rows);
     },
   };
 }

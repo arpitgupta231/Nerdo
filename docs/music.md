@@ -10,7 +10,7 @@ Search ranks up to 20 artist or 50 album candidates before applying the requeste
 
 Discover shows store IDs next to duplicate names. After a detail renders, the browser can fill the missing description from [one exact Wikidata match](qa/unified-catalogue.md#optional-description). The search results, discography and tracklist never trigger these lookups for their rows.
 
-The process allows one active call, spaces starts by 3.5 seconds, refuses redirects, times out after 12 seconds and does no caching or automatic retries. A busy slot returns 429. A provider 403, 429 or Retry-After pauses calls for at least one minute and honors longer waits. An empty lookup returns 404, an invalid response 502 and an outage 503. See [sample results and adoption limits](qa/itunes.md).
+The [optional server cache](music-cache.md) covers mapped public results for both music sources. Each iTunes process allows one active upstream call, spaces starts by 3.5 seconds, refuses redirects, times out after 12 seconds and never retries automatically. A busy slot returns 429. A provider 403, 429 or Retry-After pauses calls for at least one minute and honors longer waits. An empty lookup returns 404, an invalid response 502 and an outage 503. See [sample results and adoption limits](qa/itunes.md).
 
 ### Album ratings
 
