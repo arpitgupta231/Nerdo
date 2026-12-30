@@ -135,8 +135,9 @@ export function ProfileFavouritesLoading() {
 // Only mounted from the verified owner's Profile Overview; unavailable optional
 // shelves must not prevent account controls or the rest of Profile rendering.
 export async function ProfileFavourites({ viewerId }: { viewerId: string }) {
+  let data: ProfileFavouritesData;
   try {
-    return <FavouriteShelves {...await profileFavouritesFor(viewerId)} />;
+    data = await profileFavouritesFor(viewerId);
   } catch {
     return (
       <section className="border-b border-foreground/20 py-6">
@@ -150,4 +151,5 @@ export async function ProfileFavourites({ viewerId }: { viewerId: string }) {
       </section>
     );
   }
+  return <FavouriteShelves {...data} />;
 }
