@@ -130,7 +130,9 @@ function ProfilePhoto({ avatar }: { avatar: AvatarIdentity | null }) {
       aria-hidden
       className="relative inline-grid size-9 place-items-center overflow-hidden rounded-full"
     >
-      <Monogram handle={avatar?.handle ?? "?"} className="size-9 text-lg" />
+      {!loaded && (
+        <Monogram handle={avatar?.handle ?? "?"} className="size-9 text-lg" />
+      )}
       {avatar && (
         <Image
           src="/api/v1/me/avatar"
