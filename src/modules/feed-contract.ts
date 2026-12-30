@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { community } from "./discovery-contract";
+import { community, communities } from "./discovery-contract";
 const id = z.uuid();
 const text = (max: number) =>
   z
@@ -9,6 +9,7 @@ const text = (max: number) =>
     .max(max)
     .refine((value) => !value.includes("\0"));
 export const audience = z.enum(["private", "mutuals", "members"]);
+export const destination = z.enum(["feed", ...communities] as const);
 export const attachment = z.strictObject({
   kind: z.enum(["title", "album", "artist"]),
   id,
@@ -55,12 +56,24 @@ export const command = z.union([
     ]),
     id,
   }),
-  z.strictObject({
-    action: z.literal("post"),
-    body: text(1500),
-    audience,
-    attachment: attachment.optional(),
-  }),
+  z
+    .strictObject({
+      action: z.literal("post"),
+      body: text(1500),
+      audience,
+      destination: destination.optional(),
+      attachment: attachment.optional(),
+    })
+    .refine(
+      (post) =>
+        !post.destination ||
+        post.destination === "feed" ||
+        post.audience === "members",
+      {
+        message: "Community posts must be shared with Members.",
+        path: ["audience"],
+      },
+    ),
   z.strictObject({ action: z.literal("audience"), id, audience }),
   z.strictObject({ action: z.literal("comment"), id, body: text(500) }),
   z.strictObject({
@@ -99,6 +112,7 @@ export const feedData = z.object({
     entry.extend({
       created: z.string(),
       audience,
+      destination: destination.nullable().optional(),
       hearts: z.number().int(),
       liked: z.boolean(),
       title: z.string().nullable(),

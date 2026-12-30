@@ -25,6 +25,7 @@ import type { CatalogMetadata } from "@/providers/catalog-wikidata";
 import { AlbumCover } from "./album-cover";
 import { permittedCover } from "@/modules/album-cover";
 import { storeCovers } from "@/providers/cover-art-archive";
+import { RelatedPosts } from "./related-posts";
 
 export function ITunesDetailPage({
   kind,
@@ -49,39 +50,13 @@ export function ITunesDetailPage({
       }
     >
       {({ item }) => (
-        <section className="space-y-8 wrap-anywhere sm:space-y-5">
-          <ITunesHeader key={item.kind + item.id} item={item} search={search} />
-          {item.kind === "artist" ? (
-            <section className="border-t-2 pt-7 sm:pt-5">
-              <h2 className="text-3xl">Selected releases</h2>
-              {item.releases.length ? (
-                <>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Albums, EPs and singles credited to this artist in the US
-                    store. Some collaborations and editions may be missing.
-                  </p>
-                  <MusicRows
-                    items={item.releases}
-                    search={search}
-                    discography
-                  />
-                </>
-              ) : (
-                <p role="status" className="mt-2">
-                  No releases available for this artist.
-                </p>
-              )}
-            </section>
-          ) : (
-            <Tracklist item={item} />
-          )}
-        </section>
+        <ITunesContent key={item.kind + item.id} item={item} search={search} />
       )}
     </Remote>
   );
 }
 
-function ITunesHeader({
+function ITunesContent({
   item,
   search,
 }: {
@@ -89,6 +64,47 @@ function ITunesHeader({
   search?: MusicSearch;
 }) {
   const metadata = useCatalogMetadata(item);
+  // Reuse the same verified identity as the existing Tag a post action.
+  // Store IDs and ambiguous or absent matches never become post tags.
+  const match =
+    metadata?.music?.kind === item.kind ? metadata.music : undefined;
+  return (
+    <section className="space-y-8 wrap-anywhere sm:space-y-5">
+      <ITunesHeader item={item} search={search} metadata={metadata} />
+      {item.kind === "artist" ? (
+        <section className="border-t-2 pt-7 sm:pt-5">
+          <h2 className="text-3xl">Selected releases</h2>
+          {item.releases.length ? (
+            <>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Albums, EPs and singles credited to this artist in the US store.
+                Some collaborations and editions may be missing.
+              </p>
+              <MusicRows items={item.releases} search={search} discography />
+            </>
+          ) : (
+            <p role="status" className="mt-2">
+              No releases available for this artist.
+            </p>
+          )}
+        </section>
+      ) : (
+        <Tracklist item={item} />
+      )}
+      {match && <RelatedPosts kind={match.kind} id={match.mbid} />}
+    </section>
+  );
+}
+
+function ITunesHeader({
+  item,
+  search,
+  metadata,
+}: {
+  item: ITunesDetail;
+  search?: MusicSearch;
+  metadata: CatalogMetadata | null;
+}) {
   const cover =
     item.kind === "album" &&
     metadata?.cover?.collectionId === item.id &&

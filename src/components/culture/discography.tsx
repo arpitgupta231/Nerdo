@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import type { ArtistRelease } from "@/modules/music-contract";
 import { OpeningDetails } from "./catalog-loading";
 
@@ -95,10 +95,15 @@ export function Discography({
                 </h3>
                 <ReleaseList items={items.slice(0, preview)} {...context} />
                 {items.length > preview && (
-                  <details>
-                    <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold underline-offset-4 hover:underline">
+                  <details className="group">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 py-3 text-sm font-bold hover:bg-foreground/5 [&::-webkit-details-marker]:hidden">
                       More {type === "EP" ? label : label.toLowerCase()} (
                       {items.length - preview})
+                      <ChevronDown
+                        aria-hidden
+                        size={16}
+                        className="shrink-0 transition-transform group-open:rotate-180"
+                      />
                     </summary>
                     <ReleaseList items={items.slice(preview)} {...context} />
                   </details>

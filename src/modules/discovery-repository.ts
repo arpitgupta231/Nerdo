@@ -1,6 +1,19 @@
 import { ApiError } from "@/lib/api/http";
 import { asViewer } from "@/lib/database";
-import type { Discovery, DiscoveryCommand } from "./discovery-contract";
+import type {
+  Community,
+  Discovery,
+  DiscoveryCommand,
+} from "./discovery-contract";
+
+export function joinedCommunitiesFor(me: string): Promise<Community[]> {
+  return asViewer(me, async (db) => {
+    const rows = await db.$queryRaw<{ topic: Community }[]>`
+      select topic from expression.community_joins
+      where owner=auth.uid() order by topic`;
+    return rows.map((row) => row.topic);
+  });
+}
 
 export function discoveryFor(me: string): Promise<Discovery> {
   return asViewer(me, async (db) => {

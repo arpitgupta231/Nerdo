@@ -46,7 +46,7 @@ export function ThemeMenu() {
           align="end"
           sideOffset={6}
           collisionPadding={12}
-          className="z-50 min-w-44 rounded-xl border border-foreground/20 bg-surface p-1.5 text-foreground shadow-lg"
+          className="z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] w-48 max-w-[var(--radix-dropdown-menu-content-available-width)] overflow-y-auto overscroll-contain rounded-xl border border-foreground/20 bg-surface p-1.5 text-foreground shadow-lg"
         >
           <DropdownMenu.Label className="px-3 py-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
             Appearance
@@ -65,9 +65,9 @@ export function ThemeMenu() {
                 value={mode}
                 className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-bold outline-none data-[highlighted]:bg-foreground/10 data-[highlighted]:underline data-[highlighted]:underline-offset-4 data-[state=checked]:bg-primary/15"
               >
-                <Icon aria-hidden size={17} />
+                <Icon aria-hidden size={17} className="shrink-0" />
                 {title}
-                <DropdownMenu.ItemIndicator className="ml-auto">
+                <DropdownMenu.ItemIndicator className="ml-auto shrink-0">
                   <Check size={17} aria-hidden />
                 </DropdownMenu.ItemIndicator>
               </DropdownMenu.RadioItem>

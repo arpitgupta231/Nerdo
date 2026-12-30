@@ -16,7 +16,7 @@ Web clients send same-origin requests and retain the full cookie jar. Session co
 | PUT    | /me                      | Creates or replaces the signed-in user's profile. Send all three writable fields.                 |
 | GET    | /me/avatar               | Reads the verified user's own optional avatar; binary image, 404 if absent.                       |
 
-Use the Supabase Flutter SDK with the project's publishable key for mobile registration, confirmation, sign-in, token refresh and logout. Pass the current access token as `Authorization: Bearer <access_token>` on protected v1 endpoints (`/me`, `/library`, `/taste`, `/feed` and `/discovery`). Explicit authorization takes precedence over cookies, including when the header is invalid. The web authentication routes manage cookies only. No refresh token belongs in a Nerdo JSON payload.
+Use the Supabase Flutter SDK with the project's publishable key for mobile registration, confirmation, sign-in, token refresh and logout. Pass the current access token as `Authorization: Bearer <access_token>` on protected v1 endpoints (`/me`, `/library`, `/taste`, `/feed`, `/people` and `/discovery`). Explicit authorization takes precedence over cookies, including when the header is invalid. The web authentication routes manage cookies only. No refresh token belongs in a Nerdo JSON payload.
 
 Google redirects to Supabase, which returns to the browser route `GET /auth/callback`. The server exchanges the authorization code for a cookie session. It redirects to `/profile` (or a validated `returnTo` destination) on success, or `/login` with a generic failure flag. Native clients should use Supabase SDK OAuth and the same bearer flow as email users.
 
@@ -52,8 +52,12 @@ Run `npm test` to validate the OpenAPI document and exercise request handling. T
 
 See [public catalogue](catalog-api.md), [private library](library-api.md), [taste profile](taste.md), [music discovery](music.md) (MusicBrainz `/music/catalog` and read-only `/music/itunes`), [member feed](expression.md) (`/feed`) and [communities and taste matches](discovery.md) (`/discovery`). All use the same data and error envelopes.
 
+Discover member search uses `GET /api/v1/people?q=<handle>`. The signed-in viewer must have a completed profile. Non-participating viewers get `participating: false` and no people. Participating viewers receive up to 20 other participating members visible under the existing bidirectional block and directory policies. Only their ID, handle and existing follow/mutual relationship are returned. The query must contain 1–24 letters, numbers or underscores; an optional `@` prefix and uppercase letters are normalized. Blank queries are rejected. Follow changes still use `/feed` commands. The response is private and is not stored in shared catalogue caches.
+
 ## Session errors and browser destinations
 
 Protected requests return 401 for missing, malformed or expired credentials. Throttling returns 429 and transport failures or temporary authentication outages return 503. Keep the session on transient errors and retry with backoff. Only a 403 with code `onboarding_required` should start onboarding.
 
 Browser login, signup and onboarding accept an optional relative `returnTo` limited to catalogue, title, feed (with optional `kind`/`id`), library, taste, spotify and profile edit pages with recognized query keys. Google initiation stores this destination for ten minutes in an HTTP-only cookie and consumes it once at the fixed callback. The profile route rechecks membership before redirecting. External, ambiguous and auth-loop destinations fall back to the standard profile flow.
+
+Related media posts use `GET /api/v1/related-posts?kind=title|album|artist&id=<UUID>`. It returns up to ten newest tagged posts visible to the current viewer under post audience, blocks, participation and community membership rules. Guests and members who have not completed onboarding receive an empty list. It never returns private Library reviews or guesses media identities.

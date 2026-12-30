@@ -1,9 +1,11 @@
 "use client";
 import { useRef } from "react";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import type { LibraryPage, Collection } from "@/modules/library-types";
 import { Remote, useLibraryAction } from "./remote";
 import { Meta, Pager, Poster, pill } from "./title";
@@ -57,12 +59,15 @@ function LibraryView({ view, collectionId, page }: LibraryProps) {
       </div>
       <nav
         aria-label="My library"
-        className="my-6 grid grid-cols-2 gap-1 min-[375px]:grid-cols-3 sm:flex sm:flex-wrap border-y border-foreground/30 py-3"
+        className="my-6 grid grid-cols-2 gap-2 border-y border-foreground/30 py-3 min-[400px]:grid-cols-3 sm:flex sm:flex-wrap"
       >
         {views.map((v) => (
           <Link
             key={v}
-            className={pill + " capitalize"}
+            className={cn(
+              pill,
+              "min-w-0 px-2 text-center leading-tight capitalize wrap-anywhere sm:px-4",
+            )}
             href={"/library?view=" + v}
             aria-current={tab === v ? "page" : undefined}
           >
@@ -192,12 +197,19 @@ function Collections({
                 {name} ↗
               </Link>
             </h2>
-            <details className="mt-4">
+            <details className="group mt-4">
               <summary
                 data-collection={id}
-                className="min-h-11 cursor-pointer py-2 font-bold"
+                className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 py-2 font-bold hover:bg-foreground/5 [&::-webkit-details-marker]:hidden"
               >
-                Manage<span className="sr-only"> {name}</span>
+                <span>
+                  Manage<span className="sr-only"> {name}</span>
+                </span>
+                <ChevronDown
+                  aria-hidden
+                  size={16}
+                  className="shrink-0 transition-transform group-open:rotate-180"
+                />
               </summary>
               <form
                 className="mt-2 space-y-3"
@@ -323,9 +335,14 @@ function Shelf({
                 {review &&
                   view === "reviews" &&
                   (spoiler ? (
-                    <details>
-                      <summary className="min-h-11 cursor-pointer font-bold">
+                    <details className="group">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 font-bold hover:bg-foreground/5 [&::-webkit-details-marker]:hidden">
                         Reveal spoiler review
+                        <ChevronDown
+                          aria-hidden
+                          size={16}
+                          className="shrink-0 transition-transform group-open:rotate-180"
+                        />
                       </summary>
                       <p className="whitespace-pre-wrap">{review}</p>
                     </details>

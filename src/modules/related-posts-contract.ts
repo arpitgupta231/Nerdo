@@ -1,0 +1,24 @@
+import { z } from "zod";
+import { attachment, audience } from "./feed-contract";
+
+// Exact canonical identifiers only: a Nerdo screen UUID, or the MusicBrainz
+// artist/release-group UUID already accepted when writing a tagged post.
+export const relatedPostsQuery = attachment;
+
+export const relatedPostsData = z.object({
+  posts: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        author: z.uuid(),
+        handle: z.string(),
+        body: z.string(),
+        created: z.iso.datetime(),
+        audience,
+      }),
+    )
+    .max(10),
+});
+
+export type RelatedPostsQuery = z.infer<typeof relatedPostsQuery>;
+export type RelatedPostsData = z.infer<typeof relatedPostsData>;

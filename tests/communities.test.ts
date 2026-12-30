@@ -35,23 +35,21 @@ function renderMatching(
   );
 }
 
-it("requires opting into Feed before joining topics or viewing taste suggestions", () => {
+it("opens the community directory before participation without enrolling the member", () => {
   const html = render({ participating: false });
   const matching = renderMatching({ participating: false }, ["Comedy"]);
-  expect(html).toContain('href="/feed"');
+  expect(html).toContain('href="/feed?community=movie"');
   expect(html).toContain("shares your handle");
+  expect(html).toContain('aria-label="Join Movies"');
   expect(html).not.toContain("Comedy");
   expect(matching).not.toContain("Comedy");
   expect(matching).not.toContain("<button");
-  expect(html).not.toContain("<button");
 });
 
-it("links only joined topics, labels each action and explains visibility before joining", () => {
+it("links every topic, labels each action and explains visibility before joining", () => {
   const html = render({ communities: ["artist", "tv"] });
-  expect(html).toContain('href="/feed?community=artist"');
-  expect(html).toContain('href="/feed?community=tv"');
-  expect(html).not.toContain("community=album");
-  expect(html).not.toContain("community=movie");
+  for (const topic of ["artist", "tv", "album", "movie"])
+    expect(html).toContain('href="/feed?community=' + topic + '"');
   for (const action of [
     "Leave Artists",
     "Leave TV shows",
@@ -60,14 +58,15 @@ it("links only joined topics, labels each action and explains visibility before 
   ]) {
     expect(html).toContain('aria-label="' + action + '"');
   }
-  expect(html).toContain("share with <strong>Members</strong>");
+  expect(html).toContain("<strong>Members</strong>");
   expect(html).toContain("Leaving removes your posts from the topic.");
   expect(html).toContain("If you rejoin, only your new posts");
   expect(html).toContain('href="/taste?view=matching"');
   expect(html).not.toContain("Choose up to five genres");
   expect(html).not.toContain("Edit genres");
   expect(html).toContain('aria-label="Feed sections"');
-  expect(html).toMatch(/aria-current="page"[^>]*href="\/feed\/communities"/);
+  expect(html).toContain("<details");
+  expect(html).toContain("Your communities");
   for (const slug of ["movie", "tv", "artist", "album"])
     expect(html).toContain('id="community-' + slug + '"');
 });

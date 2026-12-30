@@ -1,5 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { saveDiscovery } from "@/modules/discovery-repository";
+import {
+  saveDiscovery,
+  joinedCommunitiesFor,
+} from "@/modules/discovery-repository";
 import { ApiError } from "@/lib/api/http";
 
 const mocks = vi.hoisted(() => ({
@@ -100,3 +103,12 @@ it.each(["join", "leave"] as const)(
     ).toBe(true);
   },
 );
+
+it("loads only the authenticated owner's joined topics for the Feed dropdown", async () => {
+  mocks.query.mockResolvedValueOnce([{ topic: "album" }, { topic: "movie" }]);
+  expect(await joinedCommunitiesFor(owner)).toEqual(["album", "movie"]);
+  expect(mocks.asViewer).toHaveBeenCalledWith(owner, expect.any(Function));
+  expect(mocks.execute).not.toHaveBeenCalled();
+  expect(mocks.query).toHaveBeenCalledTimes(1);
+  expect(mocks.query.mock.calls[0][0].join(" ")).toContain("owner=auth.uid()");
+});

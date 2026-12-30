@@ -1,7 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { it, vi, expect } from "vitest";
-import { MemberFeed, Audience } from "@/components/feed";
+import {
+  MemberFeed,
+  Audience,
+  PostDestinationPicker,
+  canPostTo,
+} from "@/components/feed";
 import type { Feed } from "@/modules/feed-contract";
 import { destination } from "@/lib/return-route";
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
@@ -19,27 +24,84 @@ const empty: Feed = {
 };
 function render(data: Feed) {
   return renderToStaticMarkup(
-    createElement(MemberFeed, { data, handle: "luna", query: {} }),
+    createElement(MemberFeed, {
+      data,
+      handle: "luna",
+      query: {},
+      joinedCommunities: data.joined ? ["movie", "album"] : [],
+    }),
   );
 }
-it("requires joining before composing or browsing", () => {
+it("opens the Feed shell and composer without enrollment, preserving member visibility", () => {
   const html = render(empty);
-  expect(html).toContain("Join member feed");
-  expect(html).not.toContain("New post");
-  expect(html).not.toContain("Find members");
+  expect(html).toContain("Show member posts");
+  expect(html).toContain("New post");
+  expect(html).toContain("lists @luna in the member directory");
+  expect(html).not.toContain("Join member feed");
+  expect(html).not.toContain("Search by handle");
   expect(html).toContain('href="/feed/communities"');
+  expect(html).toContain("No joined communities yet.");
 });
-it("links joined members to each community, taste matches and catalogue discovery", () => {
+it("lists only joined communities in its dropdown and moves people search into Discover", () => {
   const html = render({ ...empty, joined: true });
-  for (const topic of ["movie", "tv", "album", "artist"]) {
+  expect(html).toContain('aria-label="Communities"');
+  expect(html).toContain("<details");
+  for (const topic of ["movie", "album"]) {
     expect(html).toContain('href="/feed?community=' + topic + '"');
+  }
+  for (const topic of ["tv", "artist"]) {
+    expect(html).not.toContain('href="/feed?community=' + topic + '"');
   }
   expect(html).toContain('href="/taste?view=matching"');
   expect(html).toContain('href="/feed/communities"');
   expect(html).not.toContain("My posts");
   expect(html).not.toContain('href="/profile?view=posts"');
   expect(html).toContain('href="/catalog"');
-  expect(render(empty)).not.toContain("Discover more");
+  expect(html).toContain('href="/catalog?kind=people"');
+  expect(html).not.toContain("Search by handle");
+  expect(html).not.toContain('value="community=movie"');
+  expect(html).toContain('value="media=movie"');
+});
+
+it("shows only the chosen community information and direct join action", () => {
+  const html = renderToStaticMarkup(
+    createElement(MemberFeed, {
+      data: empty,
+      handle: "luna",
+      query: { community: "album" },
+    }),
+  );
+  expect(html).toContain("About Albums");
+  expect(html).toContain("Full-length releases");
+  expect(html).toContain("Join community");
+  expect(html).toContain("Community guidelines");
+  expect(html).not.toContain("Find members");
+  expect(html).not.toContain("Community feeds");
+  expect(html).not.toContain("Search by handle");
+  expect(html).not.toContain('value="community=album"');
+  expect(html).not.toContain(
+    "Posts from this community shared with Feed members.",
+  );
+});
+
+it("offers honest post destinations and requires the joined destination and Members audience independently of tags", () => {
+  const html = renderToStaticMarkup(
+    createElement(PostDestinationPicker, {
+      value: "feed",
+      joined: ["album", "artist"],
+      change: () => {},
+    }),
+  );
+  expect(html).toContain('aria-label="Post destination"');
+  expect(html).toContain('<option value="feed" selected="">Feed');
+  expect(html).toContain('<option value="album">Albums');
+  expect(html).toContain('<option value="artist">Artists');
+  expect(html).not.toContain('<option value="movie">');
+  expect(canPostTo("feed", [], "private")).toBe(true);
+  expect(canPostTo("album", ["album"], "members")).toBe(true);
+  expect(canPostTo("album", [], "members")).toBe(false);
+  expect(canPostTo("album", ["album"], "private")).toBe(false);
+  expect(canPostTo("album", ["album"], "mutuals")).toBe(false);
 });
 it("defaults to private and renders only internal catalogue links and safe text", () => {
   const html = render({
@@ -134,11 +196,11 @@ it("uses conflict-safe destructive classes, avoids outer fieldset, and keeps old
     }),
   );
   expect(html).not.toMatch(/<fieldset disabled/);
-  expect(html).toContain('aria-label="Unfollow @mira"');
+  expect(html).not.toContain('aria-label="Search handles"');
   expect(html).toContain("1 like");
   expect(html).not.toContain("1 likes");
   expect(html).toContain('value="media=album"');
-  expect(html).toContain('value="community=album"');
+  expect(html).not.toContain('value="community=album"');
   const post = html.match(/<article[^]*?<\/article>/)?.[0];
   expect(post).toContain("Title");
   expect(post).not.toContain("Album");

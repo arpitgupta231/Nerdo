@@ -61,9 +61,13 @@ export default function Privacy() {
         <p>
           Feed participation and taste matching are optional. Posts start as
           Only me; Mutuals and Members share with the specified participants.
-          Replies and hearts follow the post’s current audience. Shared content
-          can be copied by other people, and reports can show a snapshot to
-          authorized moderators even after an audience change.
+          Posts sent to a community are also limited by community membership.
+          Media tags do not change the destination or audience: eligible tagged
+          posts may appear on the related media detail page, but private Library
+          reviews stay private. Replies and hearts follow the post’s current
+          visibility. Shared content can be copied by other people, and reports
+          can show a snapshot to authorized moderators even after an audience
+          change.
         </p>
         <p className="mt-3">
           You can edit your profile, change post audiences, delete your posts

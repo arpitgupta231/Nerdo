@@ -2,16 +2,19 @@ import { asViewer } from "@/lib/database";
 import { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/http";
 import type { Command, Feed, Query } from "./feed-contract";
+import type { Community } from "./discovery-contract";
 
 // Check before calling a provider. The eventual write is independently protected by RLS.
-export function participates(me: string) {
+export function participates(me: string, topic?: Community) {
   return asViewer(
     me,
     async (db) =>
       (
         await db.$queryRaw<
           { joined: boolean }[]
-        >`select exists(select from expression.members where id=auth.uid()) joined`
+        >`select exists(select from expression.members where id=auth.uid())
+          and (${topic ?? null}::text is null or exists(select from expression.community_joins
+            where owner=auth.uid() and topic=${topic ?? null}::text)) joined`
       )[0].joined,
   );
 }
@@ -61,9 +64,10 @@ export function timeline(me: string, q: Query) {
       result.moreReports = reports.length > 20;
     }
     const older = q.olderReply ?? null;
-    // Keep the standard timeline usable on the Phase 3 schema as well.
+    // Explicit destinations and legacy tag-derived topic routing are resolved by the database.
     const topicFilter = q.community
-      ? Prisma.sql`and p.audience='members' and coalesce(t.kind,p.music_kind)=${q.community}
+      ? Prisma.sql`and p.audience='members' and (p.destination=${q.community} or
+          (p.destination is null and coalesce(t.kind,p.music_kind)=${q.community}))
           and expression.in_community(${q.community},p.id)`
       : q.media
         ? Prisma.sql`and coalesce(t.kind,p.music_kind)=${q.media}`
@@ -71,7 +75,7 @@ export function timeline(me: string, q: Query) {
     const rows = await db.$queryRaw<
       Omit<Feed["posts"][number], "moreReplies">[]
     >`
- select p.id,p.body,p.author,p.audience,p.title_id,t.title,p.music_id,p.music_kind,m.handle,
+ select p.id,p.body,p.author,p.audience,p.destination,p.title_id,t.title,p.music_id,p.music_kind,m.handle,
  to_char(p.created at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') created,
  (select count(*)::int from expression.hearts where post=p.id) hearts,
  exists(select from expression.hearts where post=p.id and author=auth.uid()) liked,
@@ -121,7 +125,7 @@ export function writeFeed(me: string, c: Command) {
           const a = c.attachment;
           const title = a?.kind === "title" ? a.id : null;
           const music = a && a.kind !== "title" ? a : null;
-          return run`insert into expression.posts(body,audience,title_id,music_id,music_kind) select ${c.body},${c.audience},${title}::uuid,${music?.id ?? null}::uuid,${music?.kind ?? null} where ${title}::uuid is null or exists(select from public.catalog_titles where id=${title}::uuid and kind in ('movie','tv'))`;
+          return run`insert into expression.posts(body,audience,destination,title_id,music_id,music_kind) select ${c.body},${c.audience},${c.destination ?? "feed"},${title}::uuid,${music?.id ?? null}::uuid,${music?.kind ?? null} where ${title}::uuid is null or exists(select from public.catalog_titles where id=${title}::uuid and kind in ('movie','tv'))`;
         }
         case "audience":
           return run`update expression.posts set audience=${c.audience} where id=${id}::uuid`;
