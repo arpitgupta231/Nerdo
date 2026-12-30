@@ -1,4 +1,11 @@
 import "server-only";
+import {
+  providerGate,
+  ProviderAdmissionError,
+  retryDelay,
+  retrySeconds,
+  type ProviderGate,
+} from "@/integrations/music/provider-limit";
 import { storeLink } from "@/integrations/music/metadata";
 import { albumSearch, rankArtists } from "./itunes-ranking";
 import { z } from "zod";
@@ -137,22 +144,16 @@ function detail(
   return { ...item, songs };
 }
 
-function cooldown(value: string | null) {
-  const delay =
-    value && /^\d+$/.test(value)
-      ? Number(value) * 1000
-      : Date.parse(value ?? "") - Date.now();
-  return Math.max(60_000, delay || 0);
-}
-
 type Expansion = {
   lookup: EditionProvider<"itunes">["lookup"];
   incomplete: () => void;
 };
 
-// One process, one upstream request at a time, no automatic retries.
+// Local coalescing and spacing still apply. Each actual upstream fetch also
+// acquires the shared budget when configured; no automatic retries.
 export function createITunes(
   fetcher: typeof fetch = (...args) => fetch(...args),
+  shared: () => ProviderGate | undefined = providerGate,
 ) {
   let active = false;
   let nextStart = 0;
@@ -162,13 +163,18 @@ export function createITunes(
     path: "search" | "lookup",
     params: Record<string, string>,
   ) {
-    if (active || Date.now() < pausedUntil) throw new EditionError("limited");
+    if (active) throw new EditionError("limited", 4);
+    if (Date.now() < pausedUntil)
+      throw new EditionError("limited", retrySeconds(pausedUntil - Date.now()));
     active = true;
+    let lease: Awaited<ReturnType<ProviderGate["music"]>> | undefined;
+    let pause = 0;
     try {
       const wait = nextStart - Date.now();
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
       const url = new URL("https://itunes.apple.com/" + path);
       url.search = new URLSearchParams({ ...params, country: "US" }).toString();
+      lease = await shared()?.music("itunes");
       nextStart = Date.now() + 3500;
       const response = await fetcher(url, {
         headers: { Accept: "application/json" },
@@ -182,9 +188,10 @@ export function createITunes(
         response.status === 403 ||
         retry !== null
       ) {
-        pausedUntil = Date.now() + cooldown(retry);
+        pause = retryDelay(retry, 60_000);
+        pausedUntil = Date.now() + pause;
         await response.body?.cancel();
-        throw new EditionError("limited");
+        throw new EditionError("limited", retrySeconds(pause));
       }
       if (!response.ok) {
         await response.body?.cancel();
@@ -198,11 +205,17 @@ export function createITunes(
       if (!body.success) throw new EditionError("invalid");
       return body.data.results;
     } catch (error) {
+      if (error instanceof ProviderAdmissionError)
+        throw new EditionError(
+          error.reason === "busy" ? "limited" : "unavailable",
+          error.retryAfter,
+        );
       if (error instanceof EditionError) throw error;
       throw new EditionError(
         error instanceof SyntaxError ? "invalid" : "unavailable",
       );
     } finally {
+      await lease?.release(pause);
       active = false;
     }
   }

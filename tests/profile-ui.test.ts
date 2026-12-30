@@ -46,7 +46,7 @@ it("renders the editorial Profile page with feed and account controls, not redun
   expect(html).toContain('href="/profile?view=posts"');
   expect(html).not.toContain('href="/profile?view=matching"');
   expect(html).not.toContain("Choose up to five genres");
-  expect(html).toContain('href="/spotify"');
+  expect(html).not.toContain('href="/spotify"');
   expect(html).toContain("member@example.test");
   expect(html).toContain("Log out");
   expect(html).toContain("Favourites for " + viewer.id);

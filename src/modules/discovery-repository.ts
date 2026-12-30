@@ -19,6 +19,16 @@ export function saveDiscovery(
   command: DiscoveryCommand,
 ): Promise<{ ok: true }> {
   return asViewer(me, async (db) => {
+    if (command.action === "match") {
+      // The owner may have no picks yet, so there is no row to lock. Take a
+      // transaction-scoped lock before any read or delete. On a pooled
+      // connection this releases automatically at commit or rollback, and the
+      // following statements see the latest committed selection.
+      await db.$queryRaw<{ locked: string }[]>`
+        select pg_catalog.pg_advisory_xact_lock(
+          pg_catalog.hashtextextended('nerdo:discovery:match:' || auth.uid()::text, 0)
+        )::text as locked`;
+    }
     const [state] = await db.$queryRaw<{ participating: boolean }[]>`
       select exists(select from expression.members where id = auth.uid()) participating`;
     if (!state.participating)
@@ -29,7 +39,7 @@ export function saveDiscovery(
       );
 
     if (command.action === "match") {
-      // Replace the full selection in this transaction. An empty list opts out.
+      // Replace the full selection under the same owner lock. Empty opts out.
       await db.$executeRaw`delete from expression.match_genres where owner = auth.uid()`;
       if (command.genres.length)
         await db.$executeRaw`

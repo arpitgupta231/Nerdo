@@ -50,3 +50,11 @@ export function getDatabaseUrl() {
   }
   throw new Error("Invalid database configuration");
 }
+
+export function getDatabasePoolMax() {
+  const value = process.env.DATABASE_POOL_MAX ?? "4";
+  // Limit each warm server process; deployments still need a global
+  // connection budget. Never silently allow an unbounded pool.
+  if (!/^[1-4]$/.test(value)) throw new Error("Invalid database pool limit");
+  return Number(value);
+}

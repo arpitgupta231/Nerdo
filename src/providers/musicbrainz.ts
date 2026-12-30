@@ -1,4 +1,11 @@
 import "server-only";
+import {
+  providerGate,
+  ProviderAdmissionError,
+  retryDelay,
+  retrySeconds,
+  type ProviderGate,
+} from "@/integrations/music/provider-limit";
 import { createHash } from "node:crypto";
 import { representative, mediaFor } from "./music-edition";
 import { z } from "zod";
@@ -11,7 +18,10 @@ import {
 } from "@/modules/music-contract";
 
 export class MusicBrainzError extends Error {
-  constructor(readonly reason: "busy" | "unavailable" | "invalid" | "missing") {
+  constructor(
+    readonly reason: "busy" | "unavailable" | "invalid" | "missing",
+    readonly retryAfter?: number,
+  ) {
     super(reason);
   }
 }
@@ -194,12 +204,15 @@ function rankGroups(rows: unknown[], q: string) {
     .map(({ item }) => item);
 }
 
-// A single prototype server process shares one upstream budget. Retries hold the same active slot.
+// Retain local coalescing; each actual request and retry obtains a shared
+// upstream permit when configured. Never retry an uncertain Redis admission.
 export function createMusicBrainz(
   fetcher: typeof fetch = (...args) => fetch(...args),
   now = () => performance.now(),
+  shared: () => ProviderGate | undefined = providerGate,
 ) {
   let nextStart = -Infinity;
+  let pausedUntil = -Infinity;
   const cache = new Map<string, { until: number; items: MusicItem[] }>();
   const active = new Map<string, Promise<MusicItem[]>>();
 
@@ -208,57 +221,93 @@ export function createMusicBrainz(
     lookup: boolean,
     retry = true,
   ): Promise<unknown> {
-    async function retryOnce(delay = 1100) {
-      await new Promise((resolve) => setTimeout(resolve, delay));
-      return fetchJson(url, lookup, false);
-    }
-    // The active slot stays reserved across both lookups and any retry.
+    // The local slot stays reserved across both lookups and any retry.
+    const waitForPause = pausedUntil - now();
+    if (waitForPause > 0)
+      throw new MusicBrainzError("unavailable", retrySeconds(waitForPause));
     while (now() < nextStart)
       await new Promise((resolve) =>
         setTimeout(resolve, Math.ceil(nextStart - now())),
       );
-    nextStart = now() + 1000;
-    let response: Response;
+    let lease: Awaited<ReturnType<ProviderGate["music"]>> | undefined;
     try {
-      response = await fetcher(url, {
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.timeout(12000),
-        headers: {
-          Accept: "application/json",
-          "User-Agent": "Nerdo/0.1.0 (https://github.com/arpitgupta231/Nerdo)",
-        },
-      });
-    } catch {
-      if (retry) return retryOnce();
-      throw new MusicBrainzError("unavailable");
-    }
-    if (!response.ok) {
-      await response.body?.cancel().catch(() => {});
-      if (
-        retry &&
-        [502, 504].includes(response.status) &&
-        !response.headers.has("retry-after")
-      )
-        return retryOnce();
-      const wait = response.headers.get("retry-after");
-      if (retry && response.status === 503 && wait && /^[1-5]$/.test(wait))
-        return retryOnce(Number(wait) * 1000 + 200);
-      if (lookup && response.status === 404)
-        throw new MusicBrainzError("missing");
-      throw new MusicBrainzError(
-        response.status === 429 || response.status >= 500
-          ? "unavailable"
-          : "invalid",
-      );
-    }
-    try {
-      return await response.json();
+      lease = await shared()?.music("musicbrainz");
     } catch (error) {
-      throw new MusicBrainzError(
-        error instanceof SyntaxError ? "invalid" : "unavailable",
-      );
+      if (error instanceof ProviderAdmissionError)
+        throw new MusicBrainzError(error.reason, error.retryAfter);
+      throw error;
     }
+    nextStart = now() + 1000;
+    let retryIn: number | undefined;
+    let pause = 0;
+    try {
+      let response: Response | undefined;
+      try {
+        response = await fetcher(url, {
+          cache: "no-store",
+          redirect: "error",
+          signal: AbortSignal.timeout(12000),
+          headers: {
+            Accept: "application/json",
+            "User-Agent":
+              "Nerdo/0.1.0 (https://github.com/arpitgupta231/Nerdo)",
+          },
+        });
+      } catch {
+        if (!retry) throw new MusicBrainzError("unavailable");
+        retryIn = 1100;
+      }
+      if (response?.ok) {
+        try {
+          return await response.json();
+        } catch (error) {
+          throw new MusicBrainzError(
+            error instanceof SyntaxError ? "invalid" : "unavailable",
+          );
+        }
+      }
+      if (response) {
+        await response.body?.cancel().catch(() => {});
+        const hint = response.headers.get("retry-after");
+        if (response.status === 429 || response.status === 403 || hint) {
+          const minimum = response.status === 503 ? 1000 : 60_000;
+          pause = retryDelay(hint, minimum);
+          pausedUntil = now() + pause;
+        } else if (response.status === 503) {
+          pause = 5000;
+          pausedUntil = now() + pause;
+        }
+        if (retry && [502, 504].includes(response.status) && !hint)
+          retryIn = 1100;
+        else if (
+          retry &&
+          response.status === 503 &&
+          hint &&
+          /^[1-5]$/.test(hint)
+        )
+          retryIn = Number(hint) * 1000 + 200;
+        else if (lookup && response.status === 404)
+          throw new MusicBrainzError("missing");
+        else
+          throw new MusicBrainzError(
+            response.status === 429 ||
+              response.status === 403 ||
+              response.status >= 500
+              ? "unavailable"
+              : "invalid",
+            pause ? retrySeconds(pause) : undefined,
+          );
+      }
+    } finally {
+      await lease?.release(pause);
+    }
+    // Release the completed upstream request before waiting for another permit.
+    // Every retry gets a fresh atomic admission, including after gateways fail.
+    if (retryIn !== undefined) {
+      await new Promise((resolve) => setTimeout(resolve, retryIn));
+      return fetchJson(url, lookup, false);
+    }
+    throw new MusicBrainzError("unavailable");
   }
   async function load(
     url: URL,
@@ -340,8 +389,13 @@ export function createMusicBrainz(
     const pending = active.get(key);
     if (pending) return pending;
     const start = now();
+    if (start < pausedUntil)
+      throw new MusicBrainzError(
+        "unavailable",
+        retrySeconds(pausedUntil - start),
+      );
     if ((start < nextStart && !lookup) || active.size >= 1)
-      throw new MusicBrainzError("busy");
+      throw new MusicBrainzError("busy", 1);
 
     const result = load(url, kind, lookup, query);
     active.set(key, result);

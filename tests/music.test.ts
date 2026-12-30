@@ -210,11 +210,20 @@ it("retains group metadata on a failed edition request and allows another attemp
       : Response.json(album);
   });
   const api = createMusicBrainz(f, () => time);
-  for (let i = 0; i < 2; i++)
-    expect(await api.lookup("release-group", id)).toMatchObject({
-      name: "Example",
-      edition: { media: [], tracklistUnavailable: true },
-    });
+  expect(await api.lookup("release-group", id)).toMatchObject({
+    name: "Example",
+    edition: { media: [], tracklistUnavailable: true },
+  });
+  await expect(api.lookup("release-group", id)).rejects.toMatchObject({
+    reason: "unavailable",
+    retryAfter: 5,
+  });
+  expect(f).toHaveBeenCalledTimes(2);
+  time += 5000;
+  expect(await api.lookup("release-group", id)).toMatchObject({
+    name: "Example",
+    edition: { media: [], tracklistUnavailable: true },
+  });
   expect(f).toHaveBeenCalledTimes(4);
 });
 it("never follows release links from search or invalid identifiers", async () => {

@@ -7,6 +7,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import * as library from "@/modules/library-repository";
 import { profileFavouriteRows } from "@/modules/profile-favourites";
+import { discoveryFor, saveDiscovery } from "@/modules/discovery-repository";
+import type { Genre } from "@/modules/discovery-contract";
 
 it("scopes Prisma to the authenticated role and isolates pooled viewer identities", async () => {
   const ids = [crypto.randomUUID(), crypto.randomUUID()];
@@ -280,6 +282,101 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
         }),
       ).rejects.toBe(rollback);
     } finally {
+      await db.$disconnect();
+    }
+  },
+);
+
+it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
+  "serializes simultaneous first matching choices per owner without blocking other owners",
+  async () => {
+    const db = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url.href }),
+    });
+    const owner = crypto.randomUUID();
+    const other = crypto.randomUUID();
+    const label = "nerdo:discovery:match:" + owner;
+    const ready = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const first: Genre[] = ["Drama", "Comedy"];
+    const second: Genre[] = ["Thriller", "Music", "Fantasy"];
+    const independent: Genre[] = ["Animation"];
+    const pending: Promise<PromiseSettledResult<{ ok: true }>[]>[] = [];
+    let holding: Promise<void> | undefined;
+
+    // Observe the lock queue itself, not a guessed delay. These are only
+    // synthetic accounts in the explicitly disposable database.
+    async function waitForQueued(count: number) {
+      const deadline = Date.now() + 3000;
+      while (Date.now() < deadline) {
+        const [result] = await db.$queryRaw<{ queued: number }[]>`
+          select count(*)::int queued from pg_catalog.pg_locks
+          where locktype='advisory' and not granted and objsubid=1
+            and database=(select oid from pg_catalog.pg_database where datname=current_database())
+            and classid::bigint = ((pg_catalog.hashtextextended(${label},0) >> 32) & 4294967295)
+            and objid::bigint = (pg_catalog.hashtextextended(${label},0) & 4294967295)`;
+        if (result.queued >= count) return true;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      return false;
+    }
+    function queue(genres: Genre[]) {
+      pending.push(
+        Promise.allSettled([saveDiscovery(owner, { action: "match", genres })]),
+      );
+    }
+
+    try {
+      for (const uid of [owner, other]) {
+        await db.$executeRaw`insert into auth.users(id) values (${uid}::uuid)`;
+        await db.$executeRaw`insert into public.profiles(id,username,display_name)
+          values (${uid}::uuid,${"qa_" + uid.slice(0, 8)},'Matching fixture')`;
+        await writeFeed(uid, { action: "join" });
+      }
+      expect((await discoveryFor(owner)).genres).toEqual([]);
+      holding = db.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`select pg_catalog.pg_advisory_xact_lock(
+            pg_catalog.hashtextextended(${label},0)
+          )::text`;
+          ready.resolve();
+          await release.promise;
+        },
+        { timeout: 15000 },
+      );
+      await Promise.race([ready.promise, holding]);
+
+      queue(first);
+      expect(await waitForQueued(1)).toBe(true);
+      expect(
+        await saveDiscovery(other, { action: "match", genres: independent }),
+      ).toEqual({ ok: true });
+      expect((await discoveryFor(other)).genres).toEqual(independent);
+      // Both edits start before the first insert exists; the same owner
+      // serialization must make both succeed with one intact selection.
+      queue(second);
+      expect(await waitForQueued(2)).toBe(true);
+      release.resolve();
+      await holding;
+      expect((await Promise.all(pending)).flat()).toEqual([
+        { status: "fulfilled", value: { ok: true } },
+        { status: "fulfilled", value: { ok: true } },
+      ]);
+      const selected = (await discoveryFor(owner)).genres;
+      expect([first, second]).toContainEqual(selected);
+
+      expect(
+        await saveDiscovery(owner, { action: "match", genres: [] }),
+      ).toEqual({
+        ok: true,
+      });
+      expect((await discoveryFor(owner)).genres).toEqual([]);
+      expect((await discoveryFor(other)).genres).toEqual(independent);
+    } finally {
+      release.resolve();
+      await Promise.allSettled([holding, ...pending]);
+      for (const uid of [owner, other])
+        await db.$executeRaw`delete from auth.users where id=${uid}::uuid`;
       await db.$disconnect();
     }
   },

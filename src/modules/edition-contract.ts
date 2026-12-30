@@ -46,6 +46,7 @@ export interface EditionProvider<P extends string> {
 export class EditionError extends Error {
   constructor(
     readonly reason: "missing" | "invalid" | "limited" | "unavailable",
+    readonly retryAfter?: number,
   ) {
     super(reason);
   }

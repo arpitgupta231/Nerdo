@@ -1,9 +1,20 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { asViewer } from "./database";
+import { getDatabasePoolMax } from "./env";
+import { saveProfile } from "../modules/profile-repository";
+import { ApiError } from "./api/http";
 
-const { disconnect, transact } = vi.hoisted(() => ({
+const { adapter, disconnect, transact } = vi.hoisted(() => ({
+  adapter: vi.fn(),
   disconnect: vi.fn(async () => {}),
   transact: vi.fn(async () => "current"),
+}));
+vi.mock("@prisma/adapter-pg", () => ({
+  PrismaPg: class {
+    constructor(options: unknown) {
+      adapter(options);
+    }
+  },
 }));
 vi.mock("@/generated/prisma/client", () => ({
   PrismaClient: class {
@@ -62,4 +73,143 @@ it("maps stale foreign keys to a safe conflict", async () => {
     code: "conflict",
     message: "This record is no longer available.",
   });
+});
+
+function configurePool(max: string | undefined = undefined) {
+  vi.stubEnv("DATABASE_URL", "postgresql://localhost/nerdo");
+  vi.stubEnv("DATABASE_POOL_MAX", max);
+  vi.stubGlobal("nerdoDb", undefined);
+  vi.stubGlobal("nerdoDbUrl", undefined);
+  vi.stubGlobal("nerdoDbPoolMax", undefined);
+}
+
+it("bounds each process pool and reuses only matching configuration", async () => {
+  configurePool();
+  const read = () => asViewer("owner", async () => "current");
+  expect(getDatabasePoolMax()).toBe(4);
+  await read();
+  await read();
+  expect(adapter).toHaveBeenCalledTimes(1);
+  expect(adapter).toHaveBeenLastCalledWith({
+    connectionString: "postgresql://localhost/nerdo",
+    max: 4,
+    connectionTimeoutMillis: 8000,
+    idleTimeoutMillis: 30000,
+  });
+
+  vi.stubEnv("DATABASE_POOL_MAX", "2");
+  await read();
+  await read();
+  expect(adapter).toHaveBeenCalledTimes(2);
+  expect(adapter).toHaveBeenLastCalledWith(expect.objectContaining({ max: 2 }));
+  expect(disconnect).toHaveBeenCalledTimes(1);
+});
+
+it.each(["", "0", "5", "10000", "2.0", " 2", "2e0", "Infinity"])(
+  "rejects invalid pool configuration %j before creating a client",
+  async (max) => {
+    configurePool(max);
+    expect(() => getDatabasePoolMax()).toThrow("Invalid database pool limit");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(asViewer("owner", async () => null)).rejects.toMatchObject({
+        code: "unavailable",
+        status: 503,
+        message: "Member database unavailable.",
+      });
+      expect(adapter).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  },
+);
+
+const username = { username: "reader", display_name: "Reader", bio: "" };
+const unique = (fields: unknown) =>
+  Object.assign(new Error("private database diagnostics"), {
+    code: "P2002",
+    meta: { modelName: "Profile", target: fields },
+  });
+
+it.each([
+  unique(["username"]),
+  unique("profiles_username_key"),
+  unique({ fields: ["username"] }),
+  Object.assign(new Error("private database diagnostics"), {
+    code: "P2002",
+    meta: {
+      modelName: "Profile",
+      driverAdapterError: {
+        cause: {
+          originalCode: "23505",
+          constraint: { fields: ["username"] },
+        },
+      },
+    },
+  }),
+  Object.assign(new Error("private database diagnostics"), {
+    code: "23505",
+    constraint: "profiles_username_key",
+  }),
+])("maps verified username claims only during profile save", async (error) => {
+  configurePool();
+  transact.mockRejectedValueOnce(error);
+  await expect(saveProfile("owner", username)).rejects.toMatchObject({
+    status: 409,
+    code: "username_taken",
+    message: "That username is taken.",
+  });
+});
+
+it.each([
+  unique(["id"]),
+  unique(["username", "id"]),
+  unique(undefined),
+  unique("library_entries_user_id_title_id_key"),
+  Object.assign(new Error("private database diagnostics"), {
+    code: "P2002",
+    meta: { modelName: "AnotherModel", target: ["username"] },
+  }),
+])("does not mislabel other profile unique conflicts", async (error) => {
+  configurePool();
+  transact.mockRejectedValueOnce(error);
+  await expect(saveProfile("owner", username)).rejects.toMatchObject({
+    status: 409,
+    code: "conflict",
+    message: "This record already exists.",
+  });
+});
+
+it.each([
+  unique(["username"]),
+  Object.assign(new Error("private database diagnostics"), {
+    code: "P2002",
+  }),
+  Object.assign(new Error("private database diagnostics"), {
+    code: "P2010",
+    meta: { code: "23505" },
+  }),
+  Object.assign(new Error("private database diagnostics"), {
+    code: "P2010",
+    meta: { driverAdapterError: { cause: { originalCode: "23505" } } },
+  }),
+  Object.assign(new Error("private database diagnostics"), { code: "23505" }),
+])(
+  "maps unique conflicts outside a profile save to a safe generic conflict",
+  async (error) => {
+    configurePool();
+    transact.mockRejectedValueOnce(error);
+    await expect(asViewer("owner", async () => null)).rejects.toMatchObject({
+      status: 409,
+      code: "conflict",
+      message: "This record already exists.",
+    });
+  },
+);
+
+it("preserves explicit errors from an authenticated operation", async () => {
+  configurePool();
+  const error = new ApiError(400, "invalid_request", "Check fields.");
+  transact.mockRejectedValueOnce(error);
+  await expect(asViewer("owner", async () => null)).rejects.toBe(error);
 });

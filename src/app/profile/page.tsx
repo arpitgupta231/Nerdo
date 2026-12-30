@@ -139,30 +139,32 @@ export default async function Profile({
                   fullWidth={false}
                 />
               </div>
-              <Link
-                href="/spotify"
-                prefetch={false}
-                className="group flex min-h-14 items-center justify-between gap-4 py-5 transition-colors sm:py-3.5 hover:bg-foreground/[0.03]"
-              >
-                <span className="min-w-0">
-                  <span className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-display text-lg font-bold tracking-tight group-hover:underline group-hover:underline-offset-4">
-                      Private Spotify
+              {process.env.NODE_ENV === "development" && (
+                <Link
+                  href="/spotify"
+                  prefetch={false}
+                  className="group flex min-h-14 items-center justify-between gap-4 py-5 transition-colors sm:py-3.5 hover:bg-foreground/[0.03]"
+                >
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-display text-lg font-bold tracking-tight group-hover:underline group-hover:underline-offset-4">
+                        Private Spotify
+                      </span>
+                      <span className="text-xs font-semibold text-muted-foreground">
+                        Local preview
+                      </span>
                     </span>
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Local preview
+                    <span className="block text-sm text-muted-foreground">
+                      Recently played on demand — not stored or added to Taste
                     </span>
                   </span>
-                  <span className="block text-sm text-muted-foreground">
-                    Recently played on demand — not stored or added to Taste
-                  </span>
-                </span>
-                <ArrowUpRight
-                  size={18}
-                  aria-hidden="true"
-                  className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
-                />
-              </Link>
+                  <ArrowUpRight
+                    size={18}
+                    aria-hidden="true"
+                    className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                  />
+                </Link>
+              )}
             </div>
           </section>
         </>

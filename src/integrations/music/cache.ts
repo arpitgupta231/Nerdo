@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import type { z } from "zod";
-import { musicStore, type MusicStore } from "./upstash";
+import { musicStore, providerEnvironment, type MusicStore } from "./upstash";
 
 type Request = (
   | { source: "itunes:US"; kind: "artist" | "album" }
@@ -26,12 +26,21 @@ function identify(request: Request) {
     ? ["detail", request.id]
     : ["search", request.q, request.limit];
   const digest = createHash("sha256")
-    .update(JSON.stringify([source, kind, ...input]))
+    .update(JSON.stringify([providerEnvironment(), source, kind, ...input]))
     .digest("hex");
   // Fixed slots bound cardinality even for arbitrary searches. Check the
   // complete digest on reads. Both keys share a Redis cluster hash slot.
   const slot = parseInt(digest.slice(0, 8), 16) % (detail ? 1024 : 256);
-  const key = "nerdo:music:v1:{" + source + ":" + input[0] + ":" + slot + "}";
+  const key =
+    "nerdo:music:v2:{" +
+    providerEnvironment() +
+    ":" +
+    source +
+    ":" +
+    input[0] +
+    ":" +
+    slot +
+    "}";
   const seconds = !detail
     ? 300
     : source === "musicbrainz"
@@ -75,6 +84,7 @@ async function fill<T>(
   }
 
   let acquired: boolean;
+  let collision = false;
   try {
     const hit = await read();
     if (hit !== undefined) return hit;
@@ -83,18 +93,21 @@ async function fill<T>(
     if (!acquired) {
       // A different logical key can hash to this slot. Don't wait on it.
       const other = await store.read(key + ":fill");
-      if (other && !other.startsWith(prefix)) {
-        report("fallback");
-        return load(ignore);
-      }
-      for (const delay of [200, 600, 1500]) {
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        const ready = await read();
-        if (ready !== undefined) return ready;
+      collision = !!other && !other.startsWith(prefix);
+      if (!collision) {
+        for (const delay of [200, 600, 1500, 3500]) {
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          const ready = await read();
+          if (ready !== undefined) return ready;
+        }
       }
     }
   } catch {
     // Never log transport failures or retry a provider through this path.
+    report("fallback");
+    return load(ignore);
+  }
+  if (collision) {
     report("fallback");
     return load(ignore);
   }

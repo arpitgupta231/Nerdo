@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { endpoint, body } from "./http";
+import { ApiError, endpoint, body } from "./http";
 import { profileInput, registration } from "../../modules/validation";
 
 const profile = { username: "reader", display_name: "Reader", bio: "" };
@@ -125,5 +125,36 @@ describe("request boundaries", () => {
       registration.safeParse({ email: "test@example.org", password }).success;
     expect(valid("é".repeat(36))).toBe(true);
     expect(valid("é".repeat(37))).toBe(false);
+  });
+});
+
+describe("retry hints", () => {
+  it.each([429, 503])("emits bounded Retry-After for %i", async (status) => {
+    const response = await endpoint(async () => {
+      throw new ApiError(status, "unavailable", "Try again.", 2);
+    })(new Request("https://nerdo.test"));
+    expect(response.status).toBe(status);
+    expect(response.headers.get("retry-after")).toBe("2");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(await response.json()).toEqual({
+      error: { code: "unavailable", message: "Try again." },
+    });
+  });
+
+  it.each([undefined, 0, -1, 1.2, 86401, NaN, Infinity])(
+    "omits an invalid Retry-After value %#",
+    async (seconds) => {
+      const response = await endpoint(async () => {
+        throw new ApiError(429, "unavailable", "Try again.", seconds);
+      })(new Request("https://nerdo.test"));
+      expect(response.headers.has("retry-after")).toBe(false);
+    },
+  );
+
+  it("does not advertise retries for an ordinary conflict", async () => {
+    const response = await endpoint(async () => {
+      throw new ApiError(409, "conflict", "Already exists.", 2);
+    })(new Request("https://nerdo.test"));
+    expect(response.headers.has("retry-after")).toBe(false);
   });
 });

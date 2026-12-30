@@ -396,6 +396,12 @@
           },
           "default": {
             "description": "Validation, authorization, resource, quota or service error",
+            "headers": {
+              "Retry-After": {
+                "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -444,6 +450,12 @@
           },
           "default": {
             "description": "Validation, authorization, resource, quota or service error",
+            "headers": {
+              "Retry-After": {
+                "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1211,6 +1223,12 @@
           },
           "default": {
             "description": "Validation, authorization, resource, quota or service error",
+            "headers": {
+              "Retry-After": {
+                "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2118,6 +2136,12 @@
           },
           "default": {
             "description": "400 invalid request, 404 missing entry, 429 request budget or provider cooldown, 502 unexpected response, 503 provider unavailable, 500 internal error",
+            "headers": {
+              "Retry-After": {
+                "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
