@@ -40,12 +40,13 @@ export function NotificationBell() {
     }
   }, []);
   useEffect(() => {
-    void refresh();
+    const pending = window.setTimeout(() => void refresh(), 0);
     function visible() {
       if (!document.hidden) void refresh();
     }
     document.addEventListener("visibilitychange", visible);
     return () => {
+      window.clearTimeout(pending);
       active.current?.abort();
       document.removeEventListener("visibilitychange", visible);
     };
