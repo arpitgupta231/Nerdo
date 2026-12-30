@@ -26,6 +26,7 @@ export function DiscoverSearch({
   onSearch,
 }: Props) {
   const owner = useViewerScope();
+  const people = kind === "people";
   const input = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
@@ -104,6 +105,8 @@ export function DiscoverSearch({
         type="search"
         aria-label={prompt}
         autoComplete="off"
+        autoCapitalize={people ? "none" : undefined}
+        spellCheck={people ? false : undefined}
         name="q"
         defaultValue={q}
         placeholder={prompt}
@@ -115,7 +118,7 @@ export function DiscoverSearch({
           if (e.currentTarget.value.trim()) setOpen(false);
           else show();
         }}
-        maxLength={music ? 100 : 120}
+        maxLength={people ? 25 : music ? 100 : 120}
         pattern={music ? String.raw`\s*|.{2,}` : undefined}
         title={
           music

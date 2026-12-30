@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { accent } from "@/components/ui/editorial-styles";
-import { ArrowUpRight, LockKeyhole } from "lucide-react";
+import { ArrowUpRight, ChevronDown, LockKeyhole } from "lucide-react";
 import type { buildTastePortrait, TasteInsight } from "@/modules/taste";
 
 type Portrait = ReturnType<typeof buildTastePortrait>;
@@ -196,7 +196,7 @@ export function TasteSections({ active }: { active: "portrait" | "matching" }) {
   return (
     <nav
       aria-label="Taste sections"
-      className="flex gap-6 border-b border-foreground/25"
+      className="flex flex-wrap gap-x-6 gap-y-1 border-b border-foreground/25"
     >
       {(
         [
@@ -270,9 +270,14 @@ export function TastePortrait({
               empty="No director pattern to show yet. Try rating a title with a director credit."
             />
           </div>
-          <details className="border-t border-foreground/30 py-4 sm:py-3">
-            <summary className="-my-2 min-h-11 cursor-pointer py-2 font-bold">
+          <details className="group border-t border-foreground/30 py-4 sm:py-3">
+            <summary className="-my-2 flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 py-2 font-bold hover:bg-foreground/5 [&::-webkit-details-marker]:hidden">
               How Nerdo reads your library
+              <ChevronDown
+                aria-hidden
+                size={16}
+                className="shrink-0 transition-transform group-open:rotate-180"
+              />
             </summary>
             <p className="mt-2 max-w-prose text-sm">
               Higher ratings and favourites carry the most weight. Diary entries

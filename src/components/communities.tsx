@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
+import { enableFeedParticipation } from "@/lib/feed-participation";
 import {
   communities,
   genres,
@@ -17,7 +18,7 @@ import {
 } from "@/modules/discovery-contract";
 import { accent, Monogram, quiet, quietInk } from "./ui/editorial";
 
-function useDiscoveryCommand(afterSave?: () => void) {
+function useDiscoveryCommand(afterSave?: () => void, participating = true) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [notice, setNotice] = useState<{
@@ -32,6 +33,20 @@ function useDiscoveryCommand(afterSave?: () => void) {
     setNotice({ target, message: "Saving…" });
     start(async () => {
       try {
+        if (command.action === "join" && !participating) {
+          // The explicit Join community action is also consent to list the
+          // viewer's handle. Visiting the directory or a topic never joins.
+          if (!(await enableFeedParticipation())) {
+            setNotice({
+              target,
+              message: "Couldn’t join the feed. Refresh before trying again.",
+              error: true,
+            });
+            return;
+          }
+          // Reflect successful enrollment even if the topic write fails.
+          router.refresh();
+        }
         const response = await fetch("/api/v1/discovery", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -89,7 +104,10 @@ export function Communities({
 }: {
   data: Pick<Discovery, "participating" | "communities">;
 }) {
-  const { busy, send, status } = useDiscoveryCommand();
+  const { busy, send, status } = useDiscoveryCommand(
+    undefined,
+    data.participating,
+  );
   return (
     <article className="mx-auto -mt-4 mb-auto w-full max-w-5xl wrap-anywhere sm:-mt-6">
       <header className="space-y-3 pb-4 sm:space-y-2 sm:pb-3">
@@ -101,121 +119,204 @@ export function Communities({
         </h1>
       </header>
       <div className="border-y border-foreground/25">
-        <FeedSections active="communities" />
+        <FeedSections
+          active="communities"
+          joinedCommunities={data.communities}
+        />
       </div>
-      {!data.participating ? (
-        <section className="max-w-lg space-y-5 pt-6">
-          <h2 className="text-2xl">Start with the member feed</h2>
-          <p className="leading-relaxed">
-            Joining the feed shares your handle with other members. Then you can
-            join topic feeds. Participation is optional.
+      <section className="min-w-0 pt-6 sm:pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-3xl">Topic feeds</h2>
+          <span className="text-sm font-semibold text-muted-foreground">
+            {data.communities.length} joined
+          </span>
+        </div>
+        <p className="mt-3 max-w-prose text-sm leading-relaxed">
+          Join to read posts shared with the topic. Choose a community as your
+          post destination and <strong>Members</strong> as its audience. Media
+          tags are optional.
+        </p>
+        {!data.participating && (
+          <p className="mt-3 rounded-lg bg-primary/10 p-3 text-sm leading-relaxed">
+            Joining a topic also enables member participation and shares your
+            handle with other members. Your library, reviews, diary and Taste
+            stay private.
           </p>
-          <Link className={accent} href="/feed">
-            Go to the feed
-          </Link>
-        </section>
-      ) : (
-        <section className="min-w-0 pt-6 sm:pt-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-3xl">Topic feeds</h2>
-            <span className="text-sm font-semibold text-muted-foreground">
-              {data.communities.length} joined
-            </span>
-          </div>
-          <p className="mt-3 max-w-prose text-sm leading-relaxed">
-            Join to read tagged posts from other participants. New posts you tag
-            and share with <strong>Members</strong> appear in that topic too.
-          </p>
-          <ul className="mt-5 grid gap-4 sm:mt-4 sm:grid-cols-2 sm:gap-3">
-            {communities.map((community) => {
-              const { name, Icon, tint } = topics[community];
-              const joined = data.communities.includes(community);
-              const action = joined ? "Leave" : "Join";
-              const topicLabel = (
-                <>
-                  <span
-                    className={cn(
-                      "grid size-11 shrink-0 place-items-center rounded-full",
-                      tint,
-                    )}
-                  >
-                    <Icon size={21} aria-hidden />
-                  </span>
-                  <span>{name}</span>
-                </>
-              );
-              return (
-                <li
-                  id={`community-${community}`}
-                  key={community}
-                  className="scroll-mt-6 rounded-xl border border-foreground/20 bg-surface/60 p-4 sm:p-3"
+        )}
+        <ul className="mt-5 grid gap-4 sm:mt-4 sm:grid-cols-2 sm:gap-3">
+          {communities.map((community) => {
+            const { name, Icon, tint } = topics[community];
+            const joined = data.communities.includes(community);
+            const action = joined ? "Leave" : "Join";
+            const topicLabel = (
+              <>
+                <span
+                  className={cn(
+                    "grid size-11 shrink-0 place-items-center rounded-full",
+                    tint,
+                  )}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="flex min-w-0 flex-1 items-center gap-3 font-display text-xl font-bold tracking-tight">
-                      {joined ? (
-                        <Link
-                          className="flex min-h-11 flex-1 items-center gap-3 underline-offset-4 hover:underline"
-                          href={"/feed?community=" + community}
-                          prefetch={false}
-                        >
-                          {topicLabel}
-                          <ArrowUpRight size={17} aria-hidden />
-                        </Link>
-                      ) : (
-                        topicLabel
-                      )}
-                    </h3>
-                    <button
-                      disabled={busy}
-                      aria-label={action + " " + name}
-                      className={
-                        joined
-                          ? cn(
-                              quiet,
-                              "min-w-20 rounded-full border border-foreground/25 px-4",
-                            )
-                          : cn(accent, "min-w-20 px-4")
-                      }
-                      onClick={() =>
-                        send(
-                          { action: joined ? "leave" : "join", community },
-                          joined
-                            ? "You left " + name + "."
-                            : "Joined. Open " + name + " to see posts.",
-                        )
-                      }
+                  <Icon size={21} aria-hidden />
+                </span>
+                <span>{name}</span>
+              </>
+            );
+            return (
+              <li
+                id={`community-${community}`}
+                key={community}
+                className="scroll-mt-6 rounded-xl border border-foreground/20 bg-surface/60 p-4 sm:p-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="flex min-w-0 flex-1 items-center gap-3 font-display text-xl font-bold tracking-tight">
+                    <Link
+                      className="flex min-h-11 flex-1 items-center gap-3 underline-offset-4 hover:underline"
+                      href={"/feed?community=" + community}
+                      prefetch={false}
                     >
-                      {action}
-                    </button>
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    {descriptions[community]}
-                  </p>
-                  {status(community)}
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-5 max-w-prose text-sm leading-relaxed text-muted-foreground">
-            Leaving removes your posts from the topic. They stay on your
-            profile. If you rejoin, only your new posts appear here.
-          </p>
-          <p
-            id="matches"
-            className="mt-4 scroll-mt-6 border-t border-foreground/20 pt-4 text-sm text-muted-foreground"
+                      {topicLabel}
+                      <ArrowUpRight size={17} aria-hidden />
+                    </Link>
+                  </h3>
+                  <button
+                    disabled={busy}
+                    aria-label={action + " " + name}
+                    className={
+                      joined
+                        ? cn(
+                            quiet,
+                            "min-w-20 rounded-full border border-foreground/25 px-4",
+                          )
+                        : cn(accent, "min-w-20 px-4")
+                    }
+                    onClick={() =>
+                      send(
+                        { action: joined ? "leave" : "join", community },
+                        joined
+                          ? "You left " + name + "."
+                          : "Joined. Open " + name + " to see posts.",
+                      )
+                    }
+                  >
+                    {action}
+                  </button>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  {descriptions[community]}
+                </p>
+                {status(community)}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-5 max-w-prose text-sm leading-relaxed text-muted-foreground">
+          Leaving removes your posts from the topic. They stay on your profile.
+          If you rejoin, only your new posts appear here.
+        </p>
+        <p
+          id="matches"
+          className="mt-4 scroll-mt-6 border-t border-foreground/20 pt-4 text-sm text-muted-foreground"
+        >
+          Looking for people with similar taste?{" "}
+          <Link
+            href="/taste?view=matching"
+            prefetch={false}
+            className="font-bold underline"
           >
-            Looking for people with similar taste?{" "}
-            <Link
-              href="/taste?view=matching"
-              prefetch={false}
-              className="font-bold underline"
-            >
-              Manage taste matching in Taste.
-            </Link>
-          </p>
-        </section>
-      )}
+            Manage taste matching in Taste.
+          </Link>
+        </p>
+      </section>
     </article>
+  );
+}
+
+export function CommunityInfo({
+  topic,
+  joined,
+  participating,
+}: {
+  topic: Community;
+  joined: boolean;
+  participating: boolean;
+}) {
+  const { name, Icon, tint } = topics[topic];
+  const { busy, send, status } = useDiscoveryCommand(undefined, participating);
+  return (
+    <section
+      aria-label={"About " + name}
+      className="space-y-4 rounded-xl border border-foreground/20 bg-surface/65 p-4"
+    >
+      <div className="flex items-center gap-3">
+        <span
+          className={cn(
+            "grid size-11 shrink-0 place-items-center rounded-full",
+            tint,
+          )}
+        >
+          <Icon size={22} aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-xl">About {name}</h2>
+          <p className="text-xs font-bold text-muted-foreground">
+            {joined ? "Joined" : "Not joined"}
+          </p>
+        </div>
+      </div>
+      <p className="text-sm leading-relaxed">{descriptions[topic]}</p>
+      {!participating && (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Joining also lists your handle in the member directory. Your library,
+          reviews, diary and Taste stay private.
+        </p>
+      )}
+      <button
+        className={
+          joined
+            ? cn(
+                quiet,
+                "w-full justify-center rounded-lg border border-foreground/30",
+              )
+            : cn(accent, "w-full justify-center")
+        }
+        disabled={busy}
+        aria-label={(joined ? "Leave " : "Join ") + name}
+        onClick={() =>
+          send(
+            { action: joined ? "leave" : "join", community: topic },
+            joined ? "You left " + name + "." : "Joined " + name + ".",
+          )
+        }
+      >
+        {joined ? "Leave community" : "Join community"}
+      </button>
+      {status(topic)}
+      <div className="space-y-2 border-t border-foreground/20 pt-4 text-sm leading-relaxed">
+        <h3 className="font-display text-base font-bold">Community activity</h3>
+        <p>
+          Joined members can read posts addressed to {name} and shared with
+          Members.
+        </p>
+        <p className="text-muted-foreground">
+          Leaving removes your posts from this topic, but they stay on your
+          profile. Rejoining does not restore old posts.
+        </p>
+      </div>
+      <div className="space-y-2 border-t border-foreground/20 pt-4">
+        <h3 className="font-display text-base font-bold">
+          Community guidelines
+        </h3>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Keep discussions on topic and respect other members.
+        </p>
+        <Link
+          href="/terms"
+          className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
+        >
+          Read the community guidelines
+        </Link>
+      </div>
+    </section>
   );
 }
 

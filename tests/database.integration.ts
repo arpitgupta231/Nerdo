@@ -150,8 +150,8 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       }
       await db.$executeRaw`insert into expression.community_joins(owner,topic,joined_at)
         values (${author}::uuid,'album',now()-interval '1 day'),(${reader}::uuid,'album',now()-interval '1 day')`;
-      await db.$executeRaw`insert into expression.posts(author,body,audience,created,music_kind,music_id)
-        select ${author}::uuid,'Fixture '||n,'members',now()-interval '1 hour','album',gen_random_uuid() from generate_series(1,12) n`;
+      await db.$executeRaw`insert into expression.posts(author,body,audience,created,music_kind,music_id,destination)
+        select ${author}::uuid,'Fixture '||n,'members',now()-interval '1 hour','album',gen_random_uuid(),'album' from generate_series(1,12) n`;
       await writeFeed(reader, { action: "follow", id: author });
       await db.$executeRaw`insert into expression.posts(author,body,audience,created,music_kind,music_id)
         values (${reader}::uuid,'Shared','members',now()-interval '1 minute','album',gen_random_uuid()),

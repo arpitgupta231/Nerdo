@@ -61,6 +61,29 @@ export function SiteFooter() {
       {landing && <Attribution />}
       <div className="flex flex-wrap justify-between gap-2 border-t border-foreground/25 py-6 text-sm font-semibold text-muted-foreground">
         <span>© 2026 Nerdo</span>
+        <nav
+          aria-label="Policies and credits"
+          className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1"
+        >
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-11 items-center hover:underline"
+          >
+            Privacy
+          </Link>
+          <Link
+            href="/terms"
+            className="inline-flex min-h-11 items-center hover:underline"
+          >
+            Terms
+          </Link>
+          <Link
+            href="/credits"
+            className="inline-flex min-h-11 items-center hover:underline"
+          >
+            Credits
+          </Link>
+        </nav>
         {!landing && <span>For the culturally curious.</span>}
       </div>
     </footer>

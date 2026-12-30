@@ -1,5 +1,6 @@
 import FeedPage from "@/app/feed/page";
 import { readFeed } from "@/modules/feed";
+import { joinedCommunitiesFor } from "@/modules/discovery-repository";
 import { expect, it, vi } from "vitest";
 
 const me = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -8,6 +9,9 @@ vi.mock("@/modules/viewer", () => ({
   getViewer: async () => ({ id: me, profile: { username: "luna" } }),
 }));
 vi.mock("@/modules/feed", () => ({ readFeed: vi.fn() }));
+vi.mock("@/modules/discovery-repository", () => ({
+  joinedCommunitiesFor: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(url);
@@ -46,4 +50,24 @@ it("keeps the composer attachment without loading a self timeline in Feed", asyn
     }),
   ).rejects.toThrow("/feed?kind=album&id=" + id + "&media=album");
   expect(readFeed).not.toHaveBeenCalled();
+});
+
+it("passes only the viewer's joined topics into Feed without changing membership", async () => {
+  vi.mocked(readFeed).mockResolvedValueOnce({
+    me,
+    joined: false,
+    staff: false,
+    people: [],
+    posts: [],
+    blocks: [],
+    reports: [],
+    moreReports: false,
+    more: false,
+  });
+  vi.mocked(joinedCommunitiesFor).mockResolvedValueOnce([]);
+  const page = await FeedPage({ searchParams: Promise.resolve({}) });
+  expect(readFeed).toHaveBeenCalledWith(me, {});
+  expect(joinedCommunitiesFor).toHaveBeenCalledWith(me);
+  expect(page.props.joinedCommunities).toEqual([]);
+  expect(page.props.data.joined).toBe(false);
 });

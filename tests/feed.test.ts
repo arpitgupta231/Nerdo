@@ -46,6 +46,10 @@ it.each([
   { action: "block", id },
   { action: "block", id: id.toUpperCase() },
   { action: "post", body: "oops" },
+  { action: "post", body: "oops", audience: "members", destination: null },
+  { action: "post", body: "oops", audience: "members", destination: "other" },
+  { action: "post", body: "oops", audience: "private", destination: "movie" },
+  { action: "post", body: "oops", audience: "mutuals", destination: "album" },
   { action: "post", body: " ", audience: "members" },
   { action: "post", body: "bad\0text", audience: "members" },
   { action: "comment", id, body: "a".repeat(501) },
@@ -137,4 +141,54 @@ it("requires opt-in before music lookup", async () => {
   ).toBe(403);
   expect(lookupMusic).not.toHaveBeenCalled();
   expect(writeFeed).not.toHaveBeenCalled();
+});
+
+it("accepts a community destination independently of whether media is tagged", async () => {
+  vi.mocked(participates).mockResolvedValue(true);
+  const c = {
+    action: "post",
+    body: "Discussion",
+    audience: "members",
+    destination: "movie",
+  };
+  expect((await post(c)).status).toBe(200);
+  expect(participates).toHaveBeenCalledWith(id, "movie");
+  expect(writeFeed).toHaveBeenCalledWith(id, c);
+  expect(lookupMusic).not.toHaveBeenCalled();
+  const tagged = { ...c, attachment: { kind: "title", id } };
+  expect((await post(tagged)).status).toBe(200);
+  expect(writeFeed).toHaveBeenLastCalledWith(id, tagged);
+});
+
+it("requires community membership before calling a music provider or writing", async () => {
+  vi.mocked(participates).mockResolvedValue(false);
+  for (const extra of [{}, { attachment: { kind: "artist", id } }]) {
+    expect(
+      (
+        await post({
+          action: "post",
+          body: "Discussion",
+          audience: "members",
+          destination: "movie",
+          ...extra,
+        })
+      ).status,
+    ).toBe(403);
+  }
+  expect(participates).toHaveBeenCalledWith(id, "movie");
+  expect(lookupMusic).not.toHaveBeenCalled();
+  expect(writeFeed).not.toHaveBeenCalled();
+});
+
+it("keeps the Feed default compatible with older clients and permits explicit Feed tags", async () => {
+  const c = {
+    action: "post",
+    body: "Film review",
+    audience: "private",
+    attachment: { kind: "title", id },
+  };
+  expect((await post(c)).status).toBe(200);
+  expect(writeFeed).toHaveBeenLastCalledWith(id, c);
+  expect((await post({ ...c, destination: "feed" })).status).toBe(200);
+  expect(writeFeed).toHaveBeenLastCalledWith(id, { ...c, destination: "feed" });
 });

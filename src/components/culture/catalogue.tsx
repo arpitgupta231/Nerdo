@@ -13,6 +13,7 @@ import { quietInk } from "@/components/ui/editorial-styles";
 import { cn } from "@/lib/utils";
 import { DiscoverSearch } from "./discover-search";
 import { CommunityResults } from "./community-results";
+import { PeopleResults } from "./people-results";
 
 type Query = {
   mb?: boolean;
@@ -56,12 +57,14 @@ export function Catalogue(current: Query) {
   const { kind, q, section } = props;
   const music = kind === "artist" || kind === "release-group";
   const community = kind === "community";
+  const people = kind === "people";
   const labels: Record<string, string> = {
     movie: "Movies",
     tv: "TV shows",
     artist: "Artists",
     "release-group": "Albums",
     community: "Communities",
+    people: "People",
   };
   const lead = !q && props.page === 1;
   const Heading = q ? "h3" : "h2";
@@ -99,7 +102,7 @@ export function Catalogue(current: Query) {
       <div className="mt-6 mb-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-foreground/30 py-2 sm:mt-6 sm:mb-7 sm:gap-y-0 sm:py-1.5">
         <nav
           aria-label="Catalogue type"
-          className="grid w-full grid-cols-3 gap-1 min-[520px]:grid-cols-5 sm:flex sm:w-auto sm:flex-wrap sm:gap-1"
+          className="grid w-full grid-cols-3 gap-1 min-[600px]:grid-cols-6 sm:flex sm:w-auto sm:flex-wrap sm:gap-1"
         >
           {Object.keys(labels).map((k) => (
             <Link
@@ -133,7 +136,7 @@ export function Catalogue(current: Query) {
               </Link>
             ))}
           </nav>
-        ) : community ? null : (
+        ) : community || people ? null : (
           <nav
             aria-label="Discover"
             className="flex flex-wrap gap-4 max-sm:w-full max-sm:justify-evenly max-sm:text-sm"
@@ -176,6 +179,8 @@ export function Catalogue(current: Query) {
       )}
       {community ? (
         <CommunityResults q={q} />
+      ) : people ? (
+        <PeopleResults q={q} />
       ) : music ? (
         props.mb ? (
           <MusicBrainzResults key={kind + q} kind={kind} q={q} />

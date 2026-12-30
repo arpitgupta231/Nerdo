@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { via } from "@/lib/return-route";
 import { getViewer } from "@/modules/viewer";
 import { readFeed } from "@/modules/feed";
+import { joinedCommunitiesFor } from "@/modules/discovery-repository";
 import { attachment, feedQuery } from "@/modules/feed-contract";
 import { MemberFeed } from "@/components/feed";
 export const metadata = { title: "Member feed" };
@@ -34,11 +35,15 @@ export default async function Page({
     }
     redirect("/profile?" + posts);
   }
-  const data = await readFeed(viewer.id, parsed.data);
+  const [data, joinedCommunities] = await Promise.all([
+    readFeed(viewer.id, parsed.data),
+    joinedCommunitiesFor(viewer.id),
+  ]);
 
   return (
     <MemberFeed
       data={data}
+      joinedCommunities={joinedCommunities}
       handle={viewer.profile.username}
       query={parsed.data}
       attachment={att.data}

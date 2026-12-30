@@ -18,6 +18,7 @@ import { Discography } from "./discography";
 import { LinkedDescription } from "./linked-description";
 import type { MusicItem, MusicKind } from "@/modules/music-contract";
 import { Button } from "@/components/ui/button";
+import { RelatedPosts } from "./related-posts";
 
 type ArtistContext = { search?: string; release?: string };
 export function MusicDetailPage({
@@ -39,26 +40,32 @@ export function MusicDetailPage({
       }
     >
       {({ item }, retry) => (
-        <MusicDetails
-          item={item}
-          search={search}
-          release={release}
-          retry={retry}
-          action={
-            <Link
-              prefetch={false}
-              className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
-              href={
-                "/feed?kind=" +
-                (kind === "artist" ? "artist" : "album") +
-                "&id=" +
-                item.id
-              }
-            >
-              Tag a post
-            </Link>
-          }
-        />
+        <>
+          <MusicDetails
+            item={item}
+            search={search}
+            release={release}
+            retry={retry}
+            action={
+              <Link
+                prefetch={false}
+                className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+                href={
+                  "/feed?kind=" +
+                  (kind === "artist" ? "artist" : "album") +
+                  "&id=" +
+                  item.id
+                }
+              >
+                Tag a post
+              </Link>
+            }
+          />
+          <RelatedPosts
+            kind={item.kind === "artist" ? "artist" : "album"}
+            id={item.id}
+          />
+        </>
       )}
     </Remote>
   );

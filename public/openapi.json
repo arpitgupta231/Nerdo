@@ -1243,7 +1243,7 @@
     "/feed": {
       "get": {
         "operationId": "getFeed",
-        "summary": "Opt-in directory and newest ten visible posts. General, following and community timelines exclude your own posts. Use member with your own UUID for Profile posts. Supply before and last together using the returned UTC millisecond timestamp, or olderReply alone with the last visible reply ID for a single thread.",
+        "summary": "Opt-in directory and newest ten visible posts. Explicit community posts appear only to eligible joined readers, including in general, following and member views. General, following and community timelines exclude your own posts. Use member with your own UUID for Profile posts. Supply before and last together using the returned UTC millisecond timestamp, or olderReply alone with the last visible reply ID for a single thread.",
         "security": [
           {
             "browser": []
@@ -1358,6 +1358,18 @@
                               "audience": {
                                 "type": "string",
                                 "enum": ["private", "mutuals", "members"]
+                              },
+                              "destination": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "feed",
+                                  "movie",
+                                  "tv",
+                                  "album",
+                                  "artist"
+                                ],
+                                "description": "Explicit destination. Null marks a pre-migration post with legacy tag-derived routing."
                               },
                               "hearts": {
                                 "type": "integer"
@@ -1549,7 +1561,7 @@
           {
             "in": "query",
             "name": "community",
-            "description": "Posts tagged for this joined topic, shared with Members by participants since joining. Cannot combine with following, member, media or olderReply.",
+            "description": "Posts explicitly sent to this joined topic, plus legacy Members posts tagged for it. Author must have joined before publishing and reader must currently be joined. Cannot combine with following, member, media or olderReply.",
             "schema": {
               "type": "string",
               "enum": ["movie", "tv", "album", "artist"]
@@ -1662,6 +1674,12 @@
                       "audience": {
                         "type": "string",
                         "enum": ["private", "mutuals", "members"]
+                      },
+                      "destination": {
+                        "type": "string",
+                        "enum": ["feed", "movie", "tv", "album", "artist"],
+                        "default": "feed",
+                        "description": "Independent from media attachment. A topic requires Members audience and the author must join it before posting. Omit for Feed."
                       },
                       "attachment": {
                         "type": "object",
@@ -2308,6 +2326,201 @@
           }
         },
         "description": "Send the original source and echo the exact target from GET. The server independently resolves the identity. Send rating, favourite or both. A null rating clears only your own rating; favourite is independent."
+      }
+    },
+    "/related-posts": {
+      "get": {
+        "operationId": "getRelatedPosts",
+        "summary": "Up to 10 newest viewer-visible posts tagged with the exact canonical title, album or artist UUID; guest/onboarding returns an empty list. Community and post audience permissions apply.",
+        "security": [
+          {},
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["title", "album", "artist"]
+            }
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "posts": {
+                          "type": "array",
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "author": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              },
+                              "created": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "audience": {
+                                "type": "string",
+                                "enum": ["private", "mutuals", "members"]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "author",
+                              "handle",
+                              "body",
+                              "created",
+                              "audience"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["posts"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/people": {
+      "get": {
+        "operationId": "searchPeople",
+        "summary": "Search participating member handles visible to the viewer under the existing directory and block policies. Excludes the viewer; returns up to 20 rows. Non-participating viewers receive an empty list.",
+        "security": [
+          {
+            "browser": []
+          },
+          {
+            "mobile": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "participating": {
+                          "type": "boolean"
+                        },
+                        "people": {
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "following": {
+                                "type": "boolean"
+                              },
+                              "mutual": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["id", "handle", "following", "mutual"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["participating", "people"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "description": "Non-empty handle fragment; optional @ prefix; case insensitive. Blank queries are not allowed.",
+            "schema": {
+              "type": "string",
+              "pattern": "^@?[A-Za-z0-9_]{1,24}$"
+            }
+          }
+        ]
       }
     }
   },

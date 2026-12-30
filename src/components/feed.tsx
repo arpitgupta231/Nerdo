@@ -1,6 +1,8 @@
 "use client";
 import { topics } from "./community-topics";
-import { communities } from "@/modules/discovery-contract";
+import type { Community } from "@/modules/discovery-contract";
+import { CommunityInfo } from "./communities";
+import { enableFeedParticipation } from "@/lib/feed-participation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
@@ -14,7 +16,7 @@ import {
   LockKeyhole,
   MessageCircle,
   PenLine,
-  Search,
+  SlidersHorizontal,
   UsersRound,
   Settings2,
 } from "lucide-react";
@@ -36,11 +38,12 @@ import {
 import type { Feed, Command, Query, attachment } from "@/modules/feed-contract";
 import type { z } from "zod";
 
-type Post = Feed["posts"][number];
+type Post = Feed["posts"][number] & { destination?: PostDestination | null };
 type Panel = { title: string; id?: string; audience?: Post["audience"] };
 type Props = {
   personal?: boolean;
   data: Feed;
+  joinedCommunities?: readonly Community[];
   handle: string;
   query: Query;
   attachment?: z.infer<typeof attachment>;
@@ -62,28 +65,26 @@ const date = new Intl.DateTimeFormat("en-GB", {
 export function Audience({
   value,
   change,
+  disabled = false,
 }: {
   value: Post["audience"];
   change: (v: Post["audience"]) => void;
+  disabled?: boolean;
 }) {
   return (
-    <label
-      className={
-        quietInk +
-        " relative has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-focus has-[:focus-visible]:outline-offset-4"
-      }
-    >
+    <label className="relative inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-surface px-3 text-sm font-bold focus-within:outline-2 focus-within:outline-focus">
       {value === "private" ? (
-        <LockKeyhole size={15} />
+        <LockKeyhole size={15} aria-hidden />
       ) : (
-        <UsersRound size={16} />
+        <UsersRound size={16} aria-hidden />
       )}
-      {labels[value]} <ChevronDown size={15} />
+      <span className="sr-only">Post audience</span>
       <select
         aria-label="Post audience"
-        className="absolute inset-0 w-full cursor-pointer opacity-0"
         name="audience"
         value={value}
+        disabled={disabled}
+        className="min-h-11 cursor-pointer appearance-none bg-transparent pr-6 font-bold"
         onChange={(e) => change(e.target.value as Post["audience"])}
       >
         {Object.entries(labels).map(([v, name]) => (
@@ -92,6 +93,68 @@ export function Audience({
           </option>
         ))}
       </select>
+      <ChevronDown
+        aria-hidden
+        size={15}
+        className="pointer-events-none absolute right-3"
+      />
+    </label>
+  );
+}
+
+export type PostDestination = "feed" | Community;
+
+export function canPostTo(
+  destination: PostDestination,
+  joined: readonly Community[],
+  audience: Post["audience"],
+) {
+  return (
+    destination === "feed" ||
+    (joined.includes(destination) && audience === "members")
+  );
+}
+
+export function PostDestinationPicker({
+  value,
+  joined,
+  change,
+  disabled = false,
+}: {
+  value: PostDestination;
+  joined: readonly Community[];
+  change: (next: PostDestination) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label className="relative flex min-w-0 w-fit max-w-full min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-surface px-3 text-sm">
+      <span className="shrink-0 font-semibold text-muted-foreground">
+        Post to
+      </span>
+      <select
+        aria-label="Post destination"
+        value={value}
+        disabled={disabled}
+        className="min-h-11 min-w-0 cursor-pointer appearance-none bg-transparent pr-6 font-bold"
+        onChange={(e) => change(e.target.value as PostDestination)}
+      >
+        <option value="feed">Feed</option>
+        {joined.map((key) => (
+          <option key={key} value={key}>
+            {topics[key].name}
+          </option>
+        ))}
+        {value !== "feed" && !joined.includes(value) && (
+          <option value={value} disabled>
+            {topics[value].name} (not joined)
+          </option>
+        )}
+      </select>
+      <ChevronDown
+        aria-hidden
+        size={15}
+        className="pointer-events-none absolute right-3"
+      />
     </label>
   );
 }
@@ -132,6 +195,7 @@ function Reference({ post: p }: { post: Post }) {
 export function MemberFeed({
   personal = false,
   data,
+  joinedCommunities = [],
   handle,
   query,
   attachment: link,
@@ -154,20 +218,22 @@ export function MemberFeed({
     : query.member
       ? "member=" + query.member
       : "";
-  const filter = topic
-    ? "community=" + topic
-    : query.media
-      ? "media=" + query.media
-      : "";
+  const filter = query.media ? "media=" + query.media : "";
   function filtered(base: string, value: string) {
     const params = [base, value].filter(Boolean).join("&");
     return params ? "/feed?" + params : "/feed";
   }
   const [audience, setAudience] = useState<Post["audience"]>("private");
+  const [postDestination, setPostDestination] = useState<PostDestination>(
+    topic && joinedCommunities.includes(topic) ? topic : "feed",
+  );
+  const postReady = canPostTo(postDestination, joinedCommunities, audience);
   const focus = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const last = data.posts.at(-1);
-  const profile = query.member ? data.people[0] : null;
+  const profile = query.member && data.joined ? data.people[0] : null;
+  const topicJoined = !!(data.joined && data.communityJoined);
+  const postsVisible = data.joined && (!topic || topicJoined);
   function open(
     title: string,
     id?: string,
@@ -175,6 +241,12 @@ export function MemberFeed({
     trigger?: HTMLElement | null,
   ) {
     if (!panel) {
+      if (title === "New post" && !draft.trim() && !selected) {
+        setPostDestination(
+          topic && joinedCommunities.includes(topic) ? topic : "feed",
+        );
+        setAudience("private");
+      }
       const candidate =
         trigger ??
         (document.activeElement?.closest("[role=menu]")
@@ -186,7 +258,14 @@ export function MemberFeed({
     setFeedback(null);
     setPanel({ title, id, audience });
   }
-  function send(c: Command, done?: () => void) {
+  function send(
+    c:
+      | Command
+      | (Extract<Command, { action: "post" }> & {
+          destination: PostDestination;
+        }),
+    done?: () => void,
+  ) {
     if (busy) return;
     setFeedback({ panel, message: "Saving…" });
     function fail(message: string) {
@@ -194,6 +273,17 @@ export function MemberFeed({
     }
     start(async () => {
       try {
+        if (c.action === "post" && !data.joined) {
+          // Only an intentional first post enrolls its author. Opening Feed,
+          // a composer or profile never sends a membership request.
+          if (!(await enableFeedParticipation())) {
+            fail(
+              "Could not enable member participation. Refresh before trying again.",
+            );
+            return;
+          }
+          router.refresh();
+        }
         const response = await fetch("/api/v1/feed", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -211,6 +301,7 @@ export function MemberFeed({
           // A reopened composer may already contain a different draft.
           setDraft((current) => (current === c.body ? "" : current));
           setTag((current) => (current === tag ? undefined : current));
+          setPostDestination("feed");
           setAudience((current) =>
             current === c.audience ? "private" : current,
           );
@@ -267,58 +358,6 @@ export function MemberFeed({
       </div>
     );
   }
-  const people = data.people.filter((p) => p.id !== data.me);
-  const directory = (
-    <div className="space-y-3">
-      <form
-        className="relative"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const q = String(new FormData(e.currentTarget).get("q"))
-            .trim()
-            .toLowerCase();
-          router.push(
-            "/feed?" +
-              new URLSearchParams({
-                ...link,
-                ...(topic ? { community: topic } : {}),
-                ...(q ? { q } : {}),
-              }),
-            { scroll: false },
-          );
-        }}
-      >
-        <input
-          key={query.q}
-          type="search"
-          name="q"
-          autoCapitalize="none"
-          spellCheck={false}
-          defaultValue={query.q}
-          pattern="[A-Za-z0-9_]*"
-          title="Use letters, numbers or underscores without @."
-          maxLength={24}
-          className={paperField + " pr-11 text-sm"}
-          aria-label="Search handles"
-          placeholder="Search by handle"
-        />
-        <button
-          aria-label="Find"
-          className="absolute top-0 right-0 grid size-11 cursor-pointer place-items-center"
-        >
-          <Search size={18} />
-        </button>
-      </form>
-      <div className="max-h-[42dvh] overflow-y-auto px-2 py-2">
-        {people.map(person)}
-        {!people.length && (
-          <p className="py-4 text-sm text-muted-foreground">
-            No other members found.
-          </p>
-        )}
-      </div>
-    </div>
-  );
   const sections = (
     <FeedSections
       active={
@@ -331,6 +370,8 @@ export function MemberFeed({
               : undefined
       }
       followingHref={filtered("following=yes", query.media ? filter : "")}
+      joinedCommunities={joinedCommunities}
+      activeCommunity={topic}
     />
   );
   const status = feedback && feedback.panel === panel && (
@@ -394,209 +435,187 @@ export function MemberFeed({
             Feed<span className="text-primary">.</span>
           </h1>
         )}
-        {data.joined && (
-          <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-            {!personal && (
-              <button
-                className={quiet + " lg:hidden"}
-                aria-label="Find members"
-                onClick={(e) =>
-                  open("Find members", undefined, undefined, e.currentTarget)
-                }
-              >
-                <UsersRound size={17} className="max-[375px]:hidden" />
-                Members
-              </button>
-            )}
-            {!personal && data.staff && (
-              <button
-                className={quiet}
-                onClick={(e) =>
-                  open("Reports", undefined, undefined, e.currentTarget)
-                }
-              >
-                Reports ({data.reports.length}
-                {data.moreReports ? "+" : ""})
-              </button>
-            )}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+          {!personal && data.joined && data.staff && (
             <button
-              className={accent + " max-[375px]:px-3"}
+              className={quiet}
               onClick={(e) =>
-                open("New post", undefined, undefined, e.currentTarget)
+                open("Reports", undefined, undefined, e.currentTarget)
               }
             >
-              <PenLine size={17} className="max-[375px]:hidden" />
-              {draft || tag ? "Draft" : "New post"}
+              Reports ({data.reports.length}
+              {data.moreReports ? "+" : ""})
             </button>
-          </div>
-        )}
-      </header>
-      {!personal && !data.joined && (
-        <div className="mb-4 border-y border-foreground/25">{sections}</div>
-      )}
-      <div className="min-h-0 empty:hidden pb-2">{!panel ? status : null}</div>
-      <div aria-busy={busy} className="min-w-0">
-        {!data.joined ? (
-          <section className="max-w-lg space-y-5 border-t border-foreground/20 pt-6">
-            <h2 className="text-3xl">Join the conversation</h2>
-            <p className="leading-relaxed text-foreground/90">
-              Joining lists @{handle} in the member directory. Your library,
-              reviews, diary and Taste stay private. You choose what to post and
-              who can see it.
-            </p>
-            <button
-              className={accent}
-              aria-disabled={busy}
-              onClick={() => send({ action: "join" })}
-            >
-              Join member feed
-            </button>
-          </section>
-        ) : (
-          <div
-            className={
-              personal
-                ? ""
-                : "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:gap-8"
+          )}
+          <button
+            className={accent + " max-[375px]:px-3"}
+            onClick={(e) =>
+              open("New post", undefined, undefined, e.currentTarget)
             }
           >
-            <section className="min-w-0">
-              <div className="flex flex-col border-y border-foreground/25 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                {!personal && (
-                  <div className="border-b border-foreground/15 sm:border-b-0">
-                    {sections}
-                  </div>
-                )}
-                <div className="flex min-w-0 items-center gap-3 py-3 sm:py-1.5">
-                  <label htmlFor="feed-filter" className="text-sm font-bold">
+            <PenLine size={17} className="max-[375px]:hidden" />
+            {draft || tag ? "Draft" : "New post"}
+          </button>
+        </div>
+      </header>
+      <div className="min-h-0 empty:hidden pb-2">{!panel ? status : null}</div>
+      <div aria-busy={busy} className="min-w-0">
+        <div
+          className={
+            personal
+              ? ""
+              : "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:gap-8"
+          }
+        >
+          <section className="min-w-0">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/15 bg-surface/65 p-2 sm:p-3">
+              {!personal && sections}
+              {!topic && (
+                <div className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-foreground/20 bg-background px-3 sm:w-auto sm:min-w-48">
+                  <SlidersHorizontal
+                    size={16}
+                    aria-hidden
+                    className="shrink-0 text-muted-foreground"
+                  />
+                  <label
+                    htmlFor="feed-filter"
+                    className="shrink-0 text-xs font-bold text-muted-foreground"
+                  >
                     {personal ? "Filter posts" : "Filter feed"}
                   </label>
                   <select
                     id="feed-filter"
                     value={filter}
-                    className="min-h-11 min-w-0 flex-1 cursor-pointer rounded-lg border border-foreground/30 bg-background px-2 text-sm font-bold md:w-52 md:flex-none"
+                    className="min-h-11 min-w-0 flex-1 cursor-pointer bg-transparent text-sm font-bold"
                     onChange={(e) => {
                       const v = e.target.value;
                       router.push(
                         personal
                           ? "/profile?view=posts" + (v ? "&" + v : "")
-                          : filtered(
-                              v.startsWith("community=") ? "" : scope,
-                              v,
-                            ),
+                          : filtered(scope, v),
                         { scroll: false },
                       );
                     }}
                   >
                     <option value="">All media</option>
-                    {(personal ? ["media"] : ["media", "community"]).map(
-                      (mode) => (
-                        <optgroup
-                          key={mode}
-                          label={
-                            mode === "media" ? "Tagged media" : "Communities"
-                          }
-                        >
-                          {Object.entries(topics).map(
-                            ([key, { name: label }]) => (
-                              <option key={key} value={mode + "=" + key}>
-                                {label}
-                                {mode === "community" ? " feed" : ""}
-                              </option>
-                            ),
-                          )}
-                        </optgroup>
-                      ),
-                    )}
+                    {Object.entries(topics).map(([key, { name: label }]) => (
+                      <option key={key} value={"media=" + key}>
+                        {label}
+                      </option>
+                    ))}
                   </select>
                 </div>
+              )}
+            </div>
+            {topic && (
+              <div className="space-y-2 border-b border-foreground/20 py-5 sm:space-y-1 sm:py-4">
+                <h2 className="text-3xl">{topics[topic].name}</h2>
+                <p className="text-sm text-muted-foreground">
+                  {topicJoined
+                    ? "Posts from this community shared with Feed members."
+                    : "Join this community to see its posts and take part in the discussion."}
+                </p>
+                <div className="pt-3 lg:hidden">
+                  <CommunityInfo
+                    topic={topic}
+                    joined={topicJoined}
+                    participating={data.joined}
+                  />
+                </div>
               </div>
-              {topic && (
-                <div className="space-y-2 border-b border-foreground/20 py-5 sm:space-y-1 sm:py-4">
-                  <h2 className="text-3xl">{topics[topic].name}</h2>
-                  <p className="text-sm text-muted-foreground">
-                    {data.communityJoined === false ? (
-                      <Link
-                        className="inline-flex min-h-11 items-center font-bold underline"
-                        href="/feed/communities"
-                      >
-                        Join this community to see its posts
-                      </Link>
-                    ) : (
-                      "Posts from this community shared with all Feed members."
-                    )}
+            )}
+            {!personal && !data.joined && !topic && (
+              <div className="my-4 flex flex-col items-start gap-3 rounded-xl border border-foreground/15 bg-surface/65 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h2 className="font-display text-lg font-bold">
+                    Member posts
+                  </h2>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    Show posts from participating members. This also lists @
+                    {handle} in the member directory. Your library, reviews,
+                    diary and Taste stay private.
                   </p>
                 </div>
-              )}
-              {!personal &&
-                query.member &&
-                (profile ? (
-                  <div className="flex flex-col gap-1 border-b border-foreground/20 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-4">
-                    <div className="min-w-0 flex-1">{person(profile)}</div>
-                    {profile.id !== data.me && (
-                      <button
-                        className={quietDanger + " w-fit shrink-0"}
-                        onClick={(e) =>
-                          open(
-                            "Block member",
-                            profile.id,
-                            undefined,
-                            e.currentTarget,
-                          )
-                        }
-                      >
-                        Block member
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-2 border-b border-foreground/20 py-6">
-                    <p className="text-muted-foreground">Member unavailable.</p>
-                    <Link className={quietInk} href="/feed">
-                      Back to latest
-                    </Link>
-                  </div>
-                ))}
-              {(selected || draft) && (
-                <div className="my-4 flex items-center gap-2 rounded-xl border border-foreground/15 bg-surface/75 px-3 py-2 sm:px-4">
-                  <Monogram handle={handle} small />
-                  <button
-                    className="min-h-11 min-w-0 flex-1 cursor-pointer line-clamp-2 text-left text-[15px] text-muted-foreground"
-                    onClick={() => open("New post")}
-                  >
-                    {draft ||
-                      (selected
-                        ? "Write about this " + selected.attachment.kind + "…"
-                        : "What stayed with you?")}
-                  </button>
-                  <PenLine size={17} aria-hidden className="shrink-0" />
+                <button
+                  className={accent + " shrink-0"}
+                  aria-disabled={busy}
+                  onClick={() => send({ action: "join" })}
+                >
+                  Show member posts
+                </button>
+              </div>
+            )}
+            {!personal &&
+              data.joined &&
+              query.member &&
+              (profile ? (
+                <div className="flex flex-col gap-1 border-b border-foreground/20 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-4">
+                  <div className="min-w-0 flex-1">{person(profile)}</div>
+                  {profile.id !== data.me && (
+                    <button
+                      className={quietDanger + " w-fit shrink-0"}
+                      onClick={(e) =>
+                        open(
+                          "Block member",
+                          profile.id,
+                          undefined,
+                          e.currentTarget,
+                        )
+                      }
+                    >
+                      Block member
+                    </button>
+                  )}
                 </div>
-              )}
-              {data.communityJoined !== false && !data.posts.length && (
-                <p className="py-10 text-muted-foreground">
-                  {query.media
-                    ? "No visible posts tagged with " +
-                      topics[query.media].name +
-                      " yet."
-                    : topic
-                      ? "No posts here yet. Tag " +
-                        {
-                          tv: "a TV show",
-                          movie: "a movie",
-                          album: "an album",
-                          artist: "an artist",
-                        }[topic] +
-                        " and choose Members to start the conversation."
-                      : query.following
-                        ? "No posts from people you follow yet."
-                        : query.member === data.me
-                          ? "You haven’t shared any posts yet."
-                          : query.member
-                            ? "No visible posts from this member yet."
-                            : "No posts to show here yet."}
-                </p>
-              )}
-              {data.posts.map((p) => (
+              ) : (
+                <div className="space-y-2 border-b border-foreground/20 py-6">
+                  <p className="text-muted-foreground">Member unavailable.</p>
+                  <Link className={quietInk} href="/feed">
+                    Back to latest
+                  </Link>
+                </div>
+              ))}
+            {(!personal || selected || draft) && (
+              <div className="my-4 flex items-center gap-2 rounded-xl border border-foreground/15 bg-surface/75 px-3 py-2 sm:px-4">
+                <Monogram handle={handle} small />
+                <button
+                  className="min-h-11 min-w-0 flex-1 cursor-pointer line-clamp-2 text-left text-[15px] text-muted-foreground"
+                  onClick={() => open("New post")}
+                >
+                  {draft ||
+                    (selected
+                      ? "Write about this " + selected.attachment.kind + "…"
+                      : "What stayed with you?")}
+                </button>
+                <PenLine size={17} aria-hidden className="shrink-0" />
+              </div>
+            )}
+            {personal && !data.joined && (
+              <p className="py-10 text-muted-foreground">
+                You haven’t shared any posts yet.
+              </p>
+            )}
+            {postsVisible && !data.posts.length && (
+              <p className="py-10 text-muted-foreground">
+                {query.media
+                  ? "No visible posts tagged with " +
+                    topics[query.media].name +
+                    " yet."
+                  : topic
+                    ? "No posts here yet. Choose " +
+                      topics[topic].name +
+                      " as your destination to start the conversation."
+                    : query.following
+                      ? "No posts from people you follow yet."
+                      : query.member === data.me
+                        ? "You haven’t shared any posts yet."
+                        : query.member
+                          ? "No visible posts from this member yet."
+                          : "No posts to show here yet."}
+              </p>
+            )}
+            {postsVisible &&
+              (data.posts as Post[]).map((p) => (
                 <article
                   key={p.id}
                   className="border-b border-foreground/20 py-4 sm:py-2"
@@ -613,9 +632,16 @@ export function MemberFeed({
                         </Link>
                       </h2>
                       <p className="flex flex-wrap items-center gap-x-1 text-xs font-medium text-muted-foreground">
-                        {topic && (
+                        {topic ? (
                           <strong>{topics[topic].name} &middot; </strong>
-                        )}
+                        ) : p.destination && p.destination !== "feed" ? (
+                          <Link
+                            className="font-bold underline-offset-2 hover:underline"
+                            href={"/feed?community=" + p.destination}
+                          >
+                            {topics[p.destination].name} &middot;
+                          </Link>
+                        ) : null}
                         <time dateTime={p.created} title={p.created}>
                           {date.format(new Date(p.created))} UTC
                         </time>{" "}
@@ -795,79 +821,54 @@ export function MemberFeed({
                   </div>
                 </article>
               ))}
-              {data.more && last && (
-                <Link
-                  className={quiet}
-                  href={
-                    (personal ? "/profile?" : "/feed?") +
-                    new URLSearchParams({
-                      ...(personal
-                        ? {
-                            view: "posts",
-                            ...(query.media ? { media: query.media } : {}),
-                          }
-                        : query),
-                      before: last.created,
-                      last: last.id,
-                    })
-                  }
-                >
-                  Older posts <ArrowDown size={18} />
-                </Link>
-              )}
-            </section>
-            {!personal && (
-              <>
-                <aside className="hidden space-y-2 border-l border-foreground/15 pl-6 lg:block">
-                  <nav
-                    aria-label="Community feeds"
-                    className="grid grid-cols-2 gap-x-1 gap-y-1 border-b border-foreground/20 pb-3"
-                  >
-                    <h2 className="col-span-full text-xl">
-                      <Link
-                        href="/feed/communities"
-                        className="flex min-h-11 items-center justify-between hover:underline"
-                      >
-                        Communities <ArrowUpRight size={18} aria-hidden />
-                      </Link>
-                    </h2>
-                    {communities.map((key) => {
-                      const { Icon, tint, name } = topics[key];
-                      return (
-                        <Link
-                          key={key}
-                          prefetch={false}
-                          href={"/feed?community=" + key}
-                          aria-current={topic === key ? "page" : undefined}
-                          className="flex min-h-11 items-center gap-2 rounded-lg bg-foreground/5 px-2 text-sm font-bold hover:bg-foreground/10 aria-[current]:bg-primary/15 aria-[current]:ring-1 aria-[current]:ring-foreground/50"
-                        >
-                          <span
-                            className={
-                              "grid size-7 place-items-center rounded-full " +
-                              tint
-                            }
-                          >
-                            <Icon size={16} aria-hidden />
-                          </span>
-                          {name}
-                        </Link>
-                      );
-                    })}
-                  </nav>
-                  <h2 className="flex min-h-11 items-center text-xl">
-                    Find members
-                  </h2>
-                  {directory}
+            {postsVisible && data.more && last && (
+              <Link
+                className={quiet}
+                href={
+                  (personal ? "/profile?" : "/feed?") +
+                  new URLSearchParams({
+                    ...(personal
+                      ? {
+                          view: "posts",
+                          ...(query.media ? { media: query.media } : {}),
+                        }
+                      : query),
+                    before: last.created,
+                    last: last.id,
+                  })
+                }
+              >
+                Older posts <ArrowDown size={18} />
+              </Link>
+            )}
+          </section>
+          {!personal && (
+            <>
+              <aside className="hidden space-y-3 lg:block">
+                {topic ? (
+                  <CommunityInfo
+                    topic={topic}
+                    joined={topicJoined}
+                    participating={data.joined}
+                  />
+                ) : (
                   <nav
                     aria-label="Discover more"
-                    className="border-t border-foreground/20 pt-2"
+                    className="space-y-1 rounded-xl border border-foreground/15 bg-surface/60 p-3"
                   >
+                    <h2 className="px-1 pb-2 text-xl">Discover more</h2>
                     {[
                       {
                         href: "/taste?view=matching",
                         label: "Taste matches",
                         hint: "Meet members through shared genres",
                         Icon: Blend,
+                      },
+                      {
+                        href: "/catalog?kind=people",
+                        label: "Find people",
+                        hint: "Search participating members in Discover",
+                        Icon: UsersRound,
                       },
                       {
                         href: "/catalog",
@@ -895,14 +896,18 @@ export function MemberFeed({
                       </Link>
                     ))}
                   </nav>
-                  <Rule />
-                  {privacy}
-                </aside>
-                <div className="lg:hidden">{privacy}</div>
-              </>
-            )}
-          </div>
-        )}
+                )}
+                {data.joined && (
+                  <>
+                    <Rule />
+                    {privacy}
+                  </>
+                )}
+              </aside>
+              {data.joined && <div className="lg:hidden">{privacy}</div>}
+            </>
+          )}
+        </div>
       </div>
       {panel && (
         <Sheet
@@ -911,6 +916,9 @@ export function MemberFeed({
           close={() => {
             if (panel.title === "New post" && !draft.trim() && !selected) {
               setAudience("private");
+              setPostDestination(
+                topic && joinedCommunities.includes(topic) ? topic : "feed",
+              );
               setDraft("");
             }
             setPanel(null);
@@ -928,16 +936,24 @@ export function MemberFeed({
             className="min-w-0 space-y-4 wrap-anywhere"
             aria-busy={busy}
           >
-            {panel.title === "Find members" ? (
-              <>
-                {directory}
-                <Rule />
-                {privacy}
-              </>
-            ) : panel.title === "New post" ? (
+            {panel.title === "New post" ? (
               <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <Monogram handle={handle} small />@{handle}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 font-bold">
+                    <Monogram handle={handle} small />@{handle}
+                  </div>
+                  <PostDestinationPicker
+                    value={postDestination}
+                    joined={joinedCommunities}
+                    change={setPostDestination}
+                    disabled={busy}
+                  />
+                  {postDestination !== "feed" && (
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Post to {topics[postDestination].name}. Choose Members to
+                      share with joined members; a media tag is optional.
+                    </p>
+                  )}
                 </div>
                 <textarea
                   form={postForm}
@@ -965,35 +981,61 @@ export function MemberFeed({
                       );
                   }}
                 />
+                {!data.joined && (
+                  <p className="rounded-lg bg-primary/10 p-3 text-sm leading-relaxed">
+                    Posting also enables member participation and lists @
+                    {handle} in the member directory. Your audience still
+                    controls who can read this post; your library, reviews,
+                    diary and Taste stay private.
+                  </p>
+                )}
                 <Rule />
                 <form
                   id={postForm}
                   className="flex flex-wrap items-center justify-between gap-2"
                   onSubmit={(e) => {
                     e.preventDefault();
+                    if (!postReady || !draft.trim()) return;
                     send({
                       action: "post",
                       body: draft,
                       audience,
+                      destination: postDestination,
                       attachment: selected?.attachment,
                     });
                   }}
                 >
-                  <Audience value={audience} change={setAudience} />
+                  <Audience
+                    value={audience}
+                    change={setAudience}
+                    disabled={busy}
+                  />
                   <button
                     className={accent}
-                    disabled={!draft.trim()}
+                    disabled={!draft.trim() || !postReady || busy}
                     aria-disabled={busy}
                   >
                     Post
                   </button>
                 </form>
+                {!postReady && (
+                  <p
+                    role="status"
+                    className="text-sm font-semibold text-muted-foreground"
+                  >
+                    {postDestination !== "feed" &&
+                    !joinedCommunities.includes(postDestination)
+                      ? "Choose Feed or a community you’ve joined."
+                      : "A community post uses the Members audience. Media tags are optional."}
+                  </p>
+                )}
                 <p className="text-sm">
                   {audience === "members"
-                    ? "Everyone who joined the feed can read this." +
-                      (selected
-                        ? " Tagged posts also appear in the matching community if you’ve joined it."
-                        : "")
+                    ? postDestination === "feed"
+                      ? "Everyone who joined the feed can read this."
+                      : "Joined members of " +
+                        topics[postDestination].name +
+                        " can read this, including in their main Feed."
                     : audience === "mutuals"
                       ? "Only people you follow who also follow you can read this."
                       : "Only you can read this post."}
@@ -1089,8 +1131,7 @@ export function MemberFeed({
                   Save audience
                 </button>
                 <p className="text-sm text-muted-foreground">
-                  Changing to Members can also show a tagged post in a community
-                  you joined before posting.
+                  Audience changes apply to the post’s existing destination.
                 </p>
               </form>
             ) : panel.title.startsWith("Report") ? (

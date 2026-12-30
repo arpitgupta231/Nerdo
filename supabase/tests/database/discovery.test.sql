@@ -19,13 +19,13 @@ begin
   insert into public.catalog_titles(kind, title) values ('movie', 'Fixture') returning id into title;
   insert into expression.community_joins(owner, topic, joined_at)
     values (writer, 'movie', '2020-01-01'), (writer, 'album', '2020-01-01');
-  insert into expression.posts(id, author, title_id, body, created, audience, hidden)
+  insert into expression.posts(id, author, title_id, body, created, audience, hidden, destination)
     select ('42000000-0000-4000-8000-00000000000'||n)::uuid, writer, title, 'Fixture',
       case when n = 2 then date '2019-01-01' else date '2021-01-01' end,
-      case n when 3 then 'private' when 4 then 'mutuals' else 'members' end, n = 5
+      case n when 3 then 'private' when 4 then 'mutuals' else 'members' end, n = 5, null
     from generate_series(1, 5) n;
-  insert into expression.posts(id, author, music_kind, music_id, body, created, audience)
-    values ('42000000-0000-4000-8000-000000000006', writer, 'album', gen_random_uuid(), 'Fixture', '2021-01-01', 'members');
+  insert into expression.posts(id, author, music_kind, music_id, body, created, audience, destination)
+    values ('42000000-0000-4000-8000-000000000006', writer, 'album', gen_random_uuid(), 'Fixture', '2021-01-01', 'members', null);
 end $$;
 
 set local role authenticated;

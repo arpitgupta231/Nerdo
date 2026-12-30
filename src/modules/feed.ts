@@ -13,14 +13,20 @@ export async function changeFeed(me: string, c: Command) {
     c.id.toLowerCase() === me
   )
     throw new ApiError(400, "invalid_request", "Choose another member.");
-  if (c.action === "post" && c.attachment && c.attachment.kind !== "title") {
-    const { kind, id } = c.attachment;
-    if (!(await participates(me)))
+  if (c.action === "post") {
+    const topic = c.destination === "feed" ? undefined : c.destination;
+    const music =
+      c.attachment && c.attachment.kind !== "title" ? c.attachment : undefined;
+    if ((topic || music) && !(await participates(me, topic)))
       throw new ApiError(
         403,
         "participation_required",
-        "Join the feed before posting.",
+        topic
+          ? "Join this community before posting."
+          : "Join the feed before posting.",
       );
+    if (!music) return writeFeed(me, c);
+    const { kind, id } = music;
     const item = await lookupMusic(
       kind === "album" ? "release-group" : "artist",
       id,

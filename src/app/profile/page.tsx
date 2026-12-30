@@ -5,6 +5,7 @@ import {
 } from "@/components/profile-favourites";
 import { MemberFeed } from "@/components/feed";
 import { readFeed } from "@/modules/feed";
+import { joinedCommunitiesFor } from "@/modules/discovery-repository";
 import { feedQuery } from "@/modules/feed-contract";
 import { destination, via } from "@/lib/return-route";
 import { redirect, notFound } from "next/navigation";
@@ -44,6 +45,9 @@ export default async function Profile({
     posts && parsed.success
       ? { query: parsed.data, data: await readFeed(viewer.id, parsed.data) }
       : null;
+  const joinedCommunities = timeline?.data.joined
+    ? await joinedCommunitiesFor(viewer.id)
+    : [];
 
   return (
     <section className="mx-auto -mt-4 mb-auto w-full max-w-3xl wrap-anywhere sm:-mt-6">
@@ -108,6 +112,7 @@ export default async function Profile({
         <MemberFeed
           personal
           data={timeline.data}
+          joinedCommunities={joinedCommunities}
           query={timeline.query}
           handle={profile.username}
         />
@@ -139,6 +144,12 @@ export default async function Profile({
                   fullWidth={false}
                 />
               </div>
+              <Link
+                href="/privacy"
+                className="flex min-h-11 items-center py-3 text-sm font-bold underline underline-offset-4"
+              >
+                Privacy and account removal
+              </Link>
               {process.env.NODE_ENV === "development" && (
                 <Link
                   href="/spotify"

@@ -136,12 +136,17 @@ function TagSearch({
       const rect = field.getBoundingClientRect();
       const bottom =
         (viewport?.height ?? innerHeight) + (viewport?.offsetTop ?? 0);
-      const top = rect.bottom + 8;
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const below = Math.max(0, bottom - rect.bottom - 18);
+      const above = Math.max(0, rect.top - viewportTop - 18);
+      const preferAbove = below < 120 && above > below;
+      const height = Math.min(240, preferAbove ? above : below);
+      const top = preferAbove ? rect.top - height - 8 : rect.bottom + 8;
       Object.assign(box.style, {
         left: rect.left + "px",
         top: top + "px",
         width: rect.width + "px",
-        maxHeight: Math.max(0, Math.min(240, bottom - top - 10)) + "px",
+        maxHeight: height + "px",
       });
     }
     position();
@@ -379,7 +384,11 @@ export function FeedTagPicker({
           </button>
         </div>
       ) : (
-        <TagSearch initialCommunity={initialCommunity} choose={update} />
+        <TagSearch
+          key={initialCommunity ?? "all"}
+          initialCommunity={initialCommunity}
+          choose={update}
+        />
       )}
     </fieldset>
   );

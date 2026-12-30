@@ -35,22 +35,24 @@ it("renders joined topic links and unjoined directory links without leaking matc
   );
   expect(html).toContain("4 communities");
   expect(html).toContain('href="/feed?community=movie"');
-  expect(html).toContain('href="/feed/communities#community-tv"');
+  expect(html).toContain('href="/feed?community=tv"');
   expect(html).toContain("Joined · Open topic feed");
   expect(html).toContain("View community");
   expect(html).not.toContain("private_match");
   expect(html).not.toContain("Drama");
 });
 
-it("keeps community topics gated by Feed participation", () => {
+it("shows public topic descriptions without exposing membership when Feed participation is off", () => {
   const html = renderToStaticMarkup(
     createElement(CommunityRows, {
       q: "movie",
       data: { participating: false, communities: [] },
     }),
   );
-  expect(html).toContain("Join the member feed first");
-  expect(html).not.toContain("community=movie");
+  expect(html).not.toContain("Join the member feed first");
+  expect(html).toContain('href="/feed?community=movie"');
+  expect(html).toContain("View community");
+  expect(html).not.toContain("Joined · Open topic feed");
 });
 
 it("renders community search in Discover without media trends or providers", async () => {

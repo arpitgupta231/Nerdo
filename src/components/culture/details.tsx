@@ -16,6 +16,7 @@ import { Remote } from "./remote";
 import { Poster } from "./title";
 import { Personal } from "./personal";
 import { CatalogDescription } from "./catalog-description";
+import { RelatedPosts } from "./related-posts";
 
 export function TitleDetails({ id, back }: { id: string; back: string }) {
   return (
@@ -169,6 +170,7 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
           </Remote>
         </aside>
       </div>
+      <RelatedPosts kind="title" id={id} />
     </>
   );
 }

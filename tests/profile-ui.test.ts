@@ -1,4 +1,5 @@
 import { readFeed } from "@/modules/feed";
+import { joinedCommunitiesFor } from "@/modules/discovery-repository";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import Profile from "@/app/profile/page";
@@ -18,6 +19,9 @@ const viewer = {
 };
 
 vi.mock("@/modules/feed", () => ({ readFeed: vi.fn() }));
+vi.mock("@/modules/discovery-repository", () => ({
+  joinedCommunitiesFor: vi.fn(async () => ["tv"]),
+}));
 vi.mock("@/components/profile-favourites", () => ({
   ProfileFavourites: ({ viewerId }: { viewerId: string }) =>
     "Favourites for " + viewerId,
@@ -108,6 +112,7 @@ it("loads only the signed-in profile's posts with its media filter", async () =>
     member: viewer.id,
     media: "tv",
   });
+  expect(joinedCommunitiesFor).toHaveBeenCalledWith(viewer.id);
   expect(html).toContain("No visible posts tagged with TV shows");
   expect(html).not.toContain("Find members");
   expect(html).not.toContain("Favourites for");
