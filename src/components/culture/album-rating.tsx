@@ -8,7 +8,7 @@ export function AlbumRatingPanel({ source }: { source: AlbumSource }) {
   return (
     <section
       aria-label="Album rating"
-      className="mt-4 max-w-md rounded-xl border border-foreground/20 px-4 py-2"
+      className="mt-4 max-w-md rounded-xl border border-foreground/20 px-4 py-3 sm:py-2"
     >
       <Remote<AlbumRating>
         path={"library/album?" + new URLSearchParams(source)}

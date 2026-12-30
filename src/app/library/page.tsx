@@ -24,7 +24,7 @@ export default async function Page({
 
   return (
     <div className={styles.library}>
-      <p className="mb-3 flex items-center gap-2 text-sm font-bold wrap-anywhere">
+      <p className="mb-3 flex items-center gap-2 max-sm:mb-5 text-sm font-bold wrap-anywhere">
         <LockKeyhole aria-hidden size={15} className="shrink-0" />@
         {viewer.profile.username} · Only you
       </p>

@@ -26,11 +26,14 @@ export async function AuthScreen({
     );
   return (
     <section className="mx-auto w-full max-w-sm">
-      <h1 className="mb-6 text-4xl sm:mb-8 sm:text-5xl">
+      <h1 className="mb-8 text-4xl sm:mb-8 sm:text-5xl">
         {signup ? "Join Nerdo." : "Welcome back."}
       </h1>
       {oauthFailed && (
-        <p role="alert" className="mb-4 font-semibold text-destructive">
+        <p
+          role="alert"
+          className="mb-4 font-semibold text-destructive max-sm:mb-6"
+        >
           Google sign-in didn’t finish. Try again or use email.
         </p>
       )}
@@ -40,7 +43,7 @@ export async function AuthScreen({
         action={signup ? "signup" : "login"}
         label={signup ? "Create account" : "Log in"}
       >
-        <div className="space-y-2">
+        <div className="space-y-3 sm:space-y-2">
           <label htmlFor="auth-email" className="block font-bold">
             Email
           </label>
@@ -53,7 +56,7 @@ export async function AuthScreen({
             maxLength={254}
           />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-3 sm:space-y-2">
           <label htmlFor="auth-password" className="block font-bold">
             Password
           </label>
@@ -77,7 +80,7 @@ export async function AuthScreen({
           )}
         </div>
       </AccountForm>
-      <p className="mt-6 text-center">
+      <p className="mt-8 text-center sm:mt-6">
         {signup ? "Already a member?" : "New to Nerdo?"}{" "}
         <Link
           href={via(signup ? "/login" : "/signup", returnTo)}

@@ -57,7 +57,7 @@ export default function Recent({ until }: { until: number }) {
     }
   }
   return (
-    <section className="space-y-4">
+    <section className="space-y-6 sm:space-y-4">
       <Button onClick={load} disabled={status === "Loading…"}>
         Load recent plays
       </Button>
@@ -71,7 +71,7 @@ export default function Recent({ until }: { until: number }) {
       </p>
       <ol className="divide-y">
         {tracks.map((t, i) => (
-          <li key={i} className="py-3 [overflow-wrap:anywhere]">
+          <li key={i} className="py-4 sm:py-3 [overflow-wrap:anywhere]">
             <a
               className="font-bold underline"
               href={"https://open.spotify.com/track/" + t.id}

@@ -53,12 +53,14 @@ function Connections({
 }) {
   return (
     <section className="min-w-0">
-      <h2 className="border-b-2 pb-3 text-3xl sm:text-4xl">{heading}</h2>
+      <h2 className="border-b-2 pb-4 text-3xl sm:pb-3 sm:text-4xl">
+        {heading}
+      </h2>
       {items.length ? (
         <ul className="divide-y divide-foreground/25">
           {items.map((item) => (
             <li
-              className="min-w-0 space-y-1 py-5 last:pb-0 wrap-anywhere"
+              className="min-w-0 space-y-1 py-5 last:pb-0 wrap-anywhere max-sm:space-y-2 max-sm:pt-6"
               key={item.id ?? "legacy:" + item.name}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -76,7 +78,7 @@ function Connections({
                   Examples
                 </p>
               )}
-              <ul className="space-y-2 text-sm">
+              <ul className="space-y-2 text-sm max-sm:space-y-3">
                 {item.examples.map((title) => (
                   <li key={title.id}>
                     <TitleEvidence title={title} />
@@ -166,7 +168,7 @@ function Activity({ portrait }: { portrait: Portrait }) {
   return (
     <nav
       aria-label="Explore your library"
-      className="grid grid-cols-3 divide-x divide-foreground/25 border-y border-foreground/30 py-4"
+      className="grid grid-cols-3 divide-x divide-foreground/25 border-y border-foreground/30 py-6 sm:py-4"
     >
       {links.map(({ view, label, count }) => (
         <Link
@@ -199,8 +201,8 @@ export function TastePortrait({
 }) {
   const { titleCount, genres, directors } = portrait;
   return (
-    <article className="mx-auto mb-auto w-full max-w-4xl space-y-5 sm:space-y-7">
-      <header className="space-y-3">
+    <article className="mx-auto mb-auto w-full max-w-4xl space-y-8 sm:space-y-7">
+      <header className="space-y-4 sm:space-y-3">
         <p className="flex items-center gap-2 text-sm font-bold wrap-anywhere">
           <LockKeyhole aria-hidden size={15} className="shrink-0" />@{username}{" "}
           · Only you
@@ -215,7 +217,7 @@ export function TastePortrait({
         )}
       </header>
       {titleCount === 0 ? (
-        <section className="space-y-4 border-t-2 pt-6">
+        <section className="space-y-5 border-t-2 pt-8 sm:space-y-4 sm:pt-6">
           <h2 className="text-3xl">What did you watch last?</h2>
           <p className="max-w-prose">
             Rate it, favourite it, or log a viewing. As your library grows,
@@ -229,7 +231,7 @@ export function TastePortrait({
       ) : (
         <>
           <Activity portrait={portrait} />
-          <div className="grid items-start gap-6 sm:gap-8 md:grid-cols-2 lg:gap-14">
+          <div className="grid items-start gap-10 sm:gap-8 md:grid-cols-2 lg:gap-14">
             <Connections
               heading="Genres"
               items={genres}
@@ -241,7 +243,7 @@ export function TastePortrait({
               empty="No director pattern to show yet. Try rating a title with a director credit."
             />
           </div>
-          <details className="border-t border-foreground/30 py-3">
+          <details className="border-t border-foreground/30 py-4 sm:py-3">
             <summary className="-my-2 min-h-11 cursor-pointer py-2 font-bold">
               How Nerdo reads your library
             </summary>
@@ -257,12 +259,12 @@ export function TastePortrait({
               review text and other people’s ratings aren’t used.
             </p>
           </details>
-          <aside className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-foreground/30 pt-4">
+          <aside className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-foreground/30 pt-4 max-sm:gap-y-4 max-sm:pt-6">
             <p className="max-w-md text-sm">
               Your taste stays private. You choose which genres to use for
               matching.
             </p>
-            <Link className={accent} href="/communities#matches">
+            <Link className={accent} href="/profile?view=matching">
               Choose genres for matching <ArrowUpRight aria-hidden size={18} />
             </Link>
           </aside>

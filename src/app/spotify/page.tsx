@@ -23,7 +23,7 @@ export default async function Spotify({
   return (
     <section
       aria-labelledby="spotify-heading"
-      className="mx-auto w-full max-w-xl space-y-5 wrap-anywhere"
+      className="mx-auto w-full max-w-xl space-y-7 wrap-anywhere sm:space-y-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <a

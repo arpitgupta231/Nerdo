@@ -1,3 +1,5 @@
+import { TasteMatching } from "@/components/communities";
+import { discoveryPage } from "@/modules/discovery";
 import { MemberFeed } from "@/components/feed";
 import { readFeed } from "@/modules/feed";
 import { feedQuery } from "@/modules/feed-contract";
@@ -19,7 +21,14 @@ export default async function Profile({
   const params = await searchParams;
   const target = destination(params.returnTo);
   const posts = params.view === "posts";
-  const resume = target ?? (posts ? "/profile?view=posts" : undefined);
+  const matching = params.view === "matching";
+  const resume =
+    target ??
+    (posts
+      ? "/profile?view=posts"
+      : matching
+        ? "/profile?view=matching"
+        : undefined);
   const viewer = await getViewer();
   if (!viewer) redirect(via("/login", resume));
   const { profile } = viewer;
@@ -38,9 +47,11 @@ export default async function Profile({
       ? { query: parsed.data, data: await readFeed(viewer.id, parsed.data) }
       : null;
 
+  const discovery = matching ? await discoveryPage(viewer.id) : null;
+
   return (
     <section className="mx-auto -mt-4 mb-auto w-full max-w-3xl wrap-anywhere sm:-mt-6">
-      <header className="pb-5 sm:pb-7">
+      <header className="pb-7">
         <div className="flex items-start justify-between gap-2 sm:gap-5">
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-5">
             <Monogram
@@ -81,16 +92,20 @@ export default async function Profile({
 
       <nav
         aria-label="Profile sections"
-        className="flex gap-7 border-b border-foreground/20 font-bold"
+        className="flex flex-wrap gap-x-5 border-b border-foreground/20 text-sm font-bold sm:gap-x-7 sm:text-base"
       >
         {[
           ["Overview", "/profile"],
           ["Posts", "/profile?view=posts"],
+          ["Taste matching", "/profile?view=matching"],
         ].map(([label, href], i) => (
           <Link
             key={href}
             href={href}
-            aria-current={Number(posts) === i ? "page" : undefined}
+            prefetch={i === 2 ? false : null}
+            aria-current={
+              (matching ? 2 : Number(posts)) === i ? "page" : undefined
+            }
             className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-muted-foreground aria-[current]:border-primary aria-[current]:text-foreground"
           >
             {label}
@@ -104,9 +119,18 @@ export default async function Profile({
           query={timeline.query}
           handle={profile.username}
         />
+      ) : discovery ? (
+        <TasteMatching
+          data={{
+            participating: discovery.data.participating,
+            genres: discovery.data.genres,
+            matches: discovery.data.matches,
+          }}
+          suggestions={discovery.suggestions}
+        />
       ) : (
         <>
-          <section aria-labelledby="account-heading" className="py-5">
+          <section aria-labelledby="account-heading" className="py-7 sm:py-5">
             <h2
               id="account-heading"
               className="mb-3 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase"
@@ -114,7 +138,7 @@ export default async function Profile({
               Account
             </h2>
             <div className="divide-y divide-foreground/15">
-              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-4 sm:gap-y-3 sm:py-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-muted-foreground">
                     Signed in as
@@ -132,7 +156,7 @@ export default async function Profile({
               <Link
                 href="/spotify"
                 prefetch={false}
-                className="group flex min-h-14 items-center justify-between gap-4 py-3.5 transition-colors hover:bg-foreground/[0.03]"
+                className="group flex min-h-14 items-center justify-between gap-4 py-5 transition-colors sm:py-3.5 hover:bg-foreground/[0.03]"
               >
                 <span className="min-w-0">
                   <span className="flex flex-wrap items-baseline gap-x-2">

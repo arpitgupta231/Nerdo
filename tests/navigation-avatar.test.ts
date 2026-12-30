@@ -18,7 +18,8 @@ it("renders one accessible active profile avatar link with initial fallback", ()
   expect(html).toContain(">A</span>");
   expect(html).toContain('href="/library"');
   expect(html).toContain('href="/taste"');
-  expect(html).toContain('href="/communities"');
+  expect(html).not.toContain('href="/communities"');
+  expect(html).not.toContain('href="/feed/communities"');
 });
 it("keeps login and onboarding text, without a profile image", () => {
   for (const [state, link, label] of [
@@ -33,4 +34,17 @@ it("keeps login and onboarding text, without a profile image", () => {
     expect(html).not.toContain('aria-label="My profile"');
     expect(html).not.toContain("/api/v1/me/avatar");
   }
+});
+
+it("keeps Feed selected when viewing its Communities subpage", () => {
+  const html = renderToStaticMarkup(
+    createElement(HeaderLinks, {
+      state: "member",
+      current: "/feed/communities",
+    }),
+  );
+  expect(html).toMatch(
+    /<a[^>]*aria-current="page"[^>]*href="\/feed"[^>]*>Feed<\/a>/,
+  );
+  expect(html).not.toContain(">Communities<");
 });

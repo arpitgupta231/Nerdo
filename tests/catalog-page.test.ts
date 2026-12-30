@@ -37,7 +37,7 @@ function expectCredits(html: string, count: number) {
   ).toHaveLength(count + 1);
 }
 
-it.each(["movie", "tv", "artist", "release-group"])(
+it.each(["movie", "tv", "artist", "release-group", "community"])(
   "scopes Discover credits to TMDB data for %s",
   async (kind) => {
     for (const q of ["", "summer"]) {
@@ -46,7 +46,7 @@ it.each(["movie", "tv", "artist", "release-group"])(
       });
       const html = renderToStaticMarkup(page);
       const music = kind === "artist" || kind === "release-group";
-      expectCredits(html, music ? 0 : 1);
+      expectCredits(html, music || kind === "community" ? 0 : 1);
       if (music) {
         expect(html).toContain('aria-label="Music source"');
         expect(html).toContain("iTunes (US)");

@@ -30,7 +30,7 @@ function ReleaseList({
             prefetch={false}
             href={"/catalog/music/album/" + id + suffix}
             ref={id === release ? target : undefined}
-            className="group relative flex min-h-12 items-center gap-3 py-2 hover:bg-foreground/5"
+            className="group relative flex min-h-12 items-center gap-3 py-2 hover:bg-foreground/5 max-sm:py-3"
           >
             <span className="w-12 shrink-0 text-sm font-semibold text-muted-foreground tabular-nums">
               {firstReleaseDate?.slice(0, 4) ?? (
@@ -66,7 +66,7 @@ export function Discography({
   releases: ArtistRelease[] | null;
 } & Context) {
   return (
-    <section aria-labelledby="discography" className="border-t-2 pt-5">
+    <section aria-labelledby="discography" className="border-t-2 pt-7 sm:pt-5">
       <h2 id="discography" className="text-3xl">
         Selected discography
       </h2>
@@ -85,7 +85,7 @@ export function Discography({
             const items = releases.filter((item) => item.type === type);
             if (!items.length) return null;
             return (
-              <section key={type} className="mt-6">
+              <section key={type} className="mt-8 sm:mt-6">
                 <h3 className="flex items-center gap-2 border-b border-foreground pb-2 font-display text-xl font-bold">
                   <span
                     aria-hidden

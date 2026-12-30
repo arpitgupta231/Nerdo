@@ -78,10 +78,10 @@ function Hero() {
   return (
     <section
       aria-labelledby="cover-title"
-      className="grid items-center gap-6 pt-3 pb-8 sm:gap-8 sm:py-12 md:grid-cols-[1.1fr_1fr] md:gap-7 lg:py-16"
+      className="grid items-center gap-10 pt-5 pb-10 sm:gap-8 sm:py-12 md:grid-cols-[1.1fr_1fr] md:gap-7 lg:py-16"
     >
       <div>
-        <div className={label + " mb-4 flex items-center gap-3"}>
+        <div className={label + " mb-4 flex items-center gap-3 max-sm:mb-5"}>
           <span aria-hidden className="h-2 w-8 bg-primary" /> Movies / TV /
           Music
         </div>
@@ -104,11 +104,11 @@ function Hero() {
           </em>
           .
         </h1>
-        <p className="mt-5 max-w-[28rem] text-base leading-relaxed font-medium text-muted-foreground lg:text-xl">
+        <p className="mt-5 max-sm:mt-7 max-w-[28rem] text-base leading-relaxed font-medium text-muted-foreground lg:text-xl">
           Log what you watch, explore the music you love and meet people who
           share your taste.
         </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center gap-3 max-sm:mt-8 max-sm:gap-y-4">
           <Link
             className={cn(
               accent,
@@ -142,7 +142,7 @@ function IndexLinks() {
         <Link
           key={kind}
           href={"/catalog?kind=" + kind}
-          className="group flex min-h-14 items-center gap-2 px-2 font-display text-base font-bold tracking-tight hover:bg-foreground/5 odd:border-r max-sm:nth-[-n+2]:border-b sm:min-h-20 sm:border-r sm:px-4 sm:text-xl sm:last:border-0 lg:gap-4 lg:px-6 lg:text-2xl"
+          className="group flex min-h-16 items-center gap-2 px-2 font-display text-base font-bold tracking-tight hover:bg-foreground/5 odd:border-r max-sm:nth-[-n+2]:border-b sm:min-h-20 sm:border-r sm:px-4 sm:text-xl sm:last:border-0 lg:gap-4 lg:px-6 lg:text-2xl"
         >
           <Icon
             aria-hidden
@@ -174,8 +174,8 @@ const features = [
   },
   {
     title: "Find your people",
-    text: "Join a community for films, shows or music. Choose the genres you want to share for taste matches.",
-    href: "/communities",
+    text: "Join conversations about films, shows and music. Find people with shared tastes.",
+    href: "/feed/communities",
     Icon: UsersRound,
   },
 ];
@@ -184,7 +184,7 @@ function Contents() {
   return (
     <section
       aria-labelledby="contents"
-      className="pt-6 pb-10 sm:pt-10 sm:pb-14"
+      className="pt-9 pb-12 sm:pt-10 sm:pb-14"
     >
       <h2 id="contents" className={label + " py-5"}>
         Inside Nerdo
@@ -193,7 +193,7 @@ function Contents() {
         <Link
           key={href}
           href={href}
-          className="group grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 border-t border-foreground/30 py-5 @min-[43rem]:grid-cols-[auto_1fr_36%_auto] @min-[43rem]:gap-x-6 lg:py-6"
+          className="group grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 border-t border-foreground/30 py-5 max-sm:gap-y-3 max-sm:py-6 @min-[43rem]:grid-cols-[auto_1fr_36%_auto] @min-[43rem]:gap-x-6 lg:py-6"
         >
           <span className="flex items-center gap-5 font-mono text-sm font-bold">
             0{i + 1}
@@ -221,11 +221,11 @@ function Contents() {
 
 export default function Home() {
   return (
-    <div className="@container -my-8 sm:-my-12 md:border-t-2">
+    <div className="@container -my-6 sm:-my-12 md:border-t-2">
       <Hero />
       <IndexLinks />
       <Contents />
-      <section className="relative isolate overflow-hidden bg-primary text-ink px-4 py-7 sm:px-12 sm:py-14">
+      <section className="relative isolate overflow-hidden bg-primary text-ink px-4 py-10 sm:px-12 sm:py-14">
         <svg
           aria-hidden="true"
           viewBox="0 0 300 300"

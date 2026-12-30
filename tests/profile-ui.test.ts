@@ -1,3 +1,4 @@
+import { discoveryPage } from "@/modules/discovery";
 import { readFeed } from "@/modules/feed";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -17,6 +18,7 @@ const viewer = {
   },
 };
 
+vi.mock("@/modules/discovery", () => ({ discoveryPage: vi.fn() }));
 vi.mock("@/modules/feed", () => ({ readFeed: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("@/modules/viewer", () => ({
@@ -39,6 +41,9 @@ it("renders the editorial Profile page with feed and account controls, not redun
   expect(html).not.toContain('href="/taste"');
   expect(html).not.toContain('href="/communities"');
   expect(html).toContain('href="/profile?view=posts"');
+  expect(html).toContain('href="/profile?view=matching"');
+  expect(html).not.toContain("Choose up to five genres");
+  expect(discoveryPage).not.toHaveBeenCalled();
   expect(html).toContain('href="/spotify"');
   expect(html).toContain("member@example.test");
   expect(html).toContain("Log out");
@@ -111,4 +116,22 @@ it("identifies a profile without an email by its handle", async () => {
     await Profile({ searchParams: Promise.resolve({}) }),
   );
   expect(html.split("Signed in as")[1]).toContain("@aarav_frames");
+});
+
+it("loads taste matching choices only from the signed-in user's Profile tab", async () => {
+  vi.mocked(discoveryPage).mockResolvedValueOnce({
+    data: { participating: true, communities: [], genres: [], matches: [] },
+    suggestions: ["Drama"],
+  });
+  const html = renderToStaticMarkup(
+    await Profile({
+      searchParams: Promise.resolve({ view: "matching" }),
+    }),
+  );
+  expect(discoveryPage).toHaveBeenCalledWith(viewer.id);
+  expect(html).toContain("Choose up to five genres");
+  expect(html).toContain("From your private Taste · Drama");
+  expect(html).toContain("Turn on matching");
+  expect(html).not.toContain("Topic feeds");
+  expect(html).not.toContain("Signed in as");
 });

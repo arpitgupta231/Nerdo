@@ -31,7 +31,7 @@ export default async function Page({
   return (
     <>
       <TitleDetails back={catalogBack((await searchParams).from)} id={id} />
-      <div className="mt-8">
+      <div className="mt-8 max-sm:mt-10">
         <Attribution />
       </div>
     </>

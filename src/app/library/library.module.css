@@ -90,7 +90,16 @@
     font-size: clamp(2rem, 10vw, 3rem);
   }
   .library section > div:first-child {
-    gap: 0.5rem;
+    gap: 1rem;
+  }
+  .library nav[aria-label="My library"] {
+    margin-block: 2rem;
+  }
+  .library nav[aria-label="My library"] a {
+    min-height: 3rem;
+  }
+  .library fieldset article {
+    padding-block: 1.25rem;
   }
   .library li {
     grid-template-columns: clamp(4rem, 21vw, 5.5rem) minmax(0, 1fr);

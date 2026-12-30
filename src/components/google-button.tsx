@@ -21,7 +21,7 @@ export function GoogleButton({ returnTo }: { returnTo?: string }) {
     }
   }
   return (
-    <div className="mb-6">
+    <div className="mb-8 sm:mb-6">
       <Button
         type="button"
         variant="outline"
@@ -36,7 +36,7 @@ export function GoogleButton({ returnTo }: { returnTo?: string }) {
           Couldn’t start Google sign-in. Try again or use email.
         </p>
       )}
-      <div className="mt-5 flex items-center gap-3 text-sm text-muted-foreground">
+      <div className="mt-6 flex items-center gap-3 text-sm sm:mt-5 text-muted-foreground">
         <hr className="flex-1 border-foreground/25" />
         or use email
         <hr className="flex-1 border-foreground/25" />

@@ -43,7 +43,7 @@ export function MusicBrainzResults({
                       "?" +
                       new URLSearchParams({ q })
                     }
-                    className="relative flex w-full cursor-pointer items-center gap-4 rounded-lg py-4 text-left hover:bg-foreground/5 focus-visible:outline-2"
+                    className="relative flex w-full cursor-pointer items-center gap-4 rounded-lg py-5 text-left sm:py-4 hover:bg-foreground/5 focus-visible:outline-2"
                   >
                     <Icon
                       aria-hidden

@@ -215,8 +215,6 @@ export function HeaderLinks({
       >
         {link("/catalog", "Discover")}
         {link("/feed", "Feed")}
-        {(state === "member" || current === "/communities") &&
-          link("/communities", "Communities")}
         {link("/library", "Library")}
         {link("/taste", "Taste")}
       </nav>

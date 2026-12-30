@@ -31,6 +31,8 @@ it.each([
   "/feed?media=movie&following=yes",
   "/feed?community=album",
   "/profile?view=posts",
+  "/profile?view=matching",
+  "/feed/communities",
   ...["movie", "tv", "artist", "album"].map((kind) => "/feed?media=" + kind),
 ])("retains the exact social destination %s", (target) => {
   expect(destination(target)).toBe(target);
@@ -50,6 +52,9 @@ it.each([
   "/feed?id=123",
   "/feed?kind=artist&id=42",
   "/profile?view=other",
+  "/profile?view=matching&member=other",
+  "/feed/communities?next=/login",
+  "/feed/communities/../login",
   "/profile?view=posts&view=posts",
   "/profile?view=posts&returnTo=/feed",
   "/profile?view=posts&member=other",

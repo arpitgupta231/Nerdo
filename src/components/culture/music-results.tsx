@@ -9,6 +9,7 @@ import type {
 import { MusicRowsLoading, OpeningDetails } from "./catalog-loading";
 import { Remote } from "./remote";
 import { Disc3, Mic2, ChevronRight } from "lucide-react";
+import { cn } from "@/lib/utils";
 export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
   const artist = kind === "artist";
   const entity = artist ? "artist" : "album";
@@ -82,7 +83,10 @@ export function MusicRows({
             <Link
               prefetch={false}
               href={itunesHref(item.kind, item.id, search)}
-              className="relative flex w-full cursor-pointer items-center gap-4 rounded-lg py-4 text-left hover:bg-foreground/5 focus-visible:outline-2"
+              className={cn(
+                "relative flex w-full cursor-pointer items-center gap-4 rounded-lg py-4 text-left hover:bg-foreground/5 focus-visible:outline-2",
+                !discography && "py-5 sm:py-4",
+              )}
             >
               <Icon
                 aria-hidden

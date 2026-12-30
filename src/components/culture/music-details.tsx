@@ -81,7 +81,7 @@ function Artist({
     ["Sort name", item.sortName !== item.name ? item.sortName : null],
   ].filter(([, value]) => value);
   return (
-    <section className="space-y-4 wrap-anywhere">
+    <section className="space-y-7 wrap-anywhere sm:space-y-4">
       <LinkedDescription
         key={item.id + item.wikidataId}
         item={item}
@@ -132,7 +132,7 @@ export function MusicDetails({
     );
   return (
     <section aria-label={item.name + " details"} className="wrap-anywhere">
-      <header className="@container border-t-2 pt-4">
+      <header className="@container border-t-2 pt-6 sm:pt-4">
         <div className={musicRow}>
           <AlbumCover
             key={item.id}
@@ -160,7 +160,7 @@ export function MusicDetails({
       </header>
       <AlbumRatingPanel source={{ provider: "musicbrainz", id: item.id }} />
       <LinkedDescription key={item.id + item.wikidataId} item={item} />
-      <div className="mt-5 border-t-2 pt-5">
+      <div className="mt-8 border-t-2 pt-6 sm:mt-5 sm:pt-5">
         <h2 className="text-2xl">Representative edition</h2>
         {edition ? (
           <>
@@ -181,7 +181,10 @@ export function MusicDetails({
               </div>
             ) : edition.media.length ? (
               edition.media.map((m) => (
-                <div key={m.position} className="mt-5 border-t-2 pt-4">
+                <div
+                  key={m.position}
+                  className="mt-7 border-t-2 pt-6 sm:mt-5 sm:pt-4"
+                >
                   <h3 className="border-b pb-2 font-display text-xl font-bold">
                     {[
                       edition.media.length > 1
@@ -196,7 +199,7 @@ export function MusicDetails({
                     {m.tracks.map((t, i) => (
                       <li
                         key={i}
-                        className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-2 py-3 text-sm tabular-nums"
+                        className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-2 py-4 text-sm tabular-nums sm:py-3"
                       >
                         <span className="text-muted-foreground">
                           {t.number}

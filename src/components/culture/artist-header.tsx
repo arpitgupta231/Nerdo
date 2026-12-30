@@ -21,7 +21,7 @@ export function ArtistHeader({
 }) {
   const [loaded, setLoaded] = useState(false);
   return (
-    <header className="@container border-t-2 pt-4">
+    <header className="@container border-t-2 pt-6 sm:pt-4">
       <div className={musicRow + " @min-[17rem]:items-center"}>
         <div className={portraitSize + " relative grid place-items-center"}>
           {!loaded && (

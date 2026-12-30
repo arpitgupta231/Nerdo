@@ -12,6 +12,7 @@ import { Poster, Meta, Pager, pill } from "./title";
 import { quietInk } from "@/components/ui/editorial-styles";
 import { cn } from "@/lib/utils";
 import { DiscoverSearch } from "./discover-search";
+import { CommunityResults } from "./community-results";
 
 type Query = {
   mb?: boolean;
@@ -43,10 +44,10 @@ export function catalogSearch({ kind, mb }: Query, value: string) {
 }
 
 const grid =
-  "grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-7 md:grid-cols-4 lg:grid-cols-5 lg:gap-x-6";
+  "grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-7 md:grid-cols-4 lg:grid-cols-5 lg:gap-x-6";
 const feature = "col-span-full lg:col-span-3";
 const spread =
-  "grid grid-cols-[34%_minmax(0,1fr)] items-center gap-3 border-b border-foreground/25 pb-4 sm:pb-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[32%_minmax(0,1fr)] lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0";
+  "grid grid-cols-[34%_minmax(0,1fr)] items-center gap-4 border-b border-foreground/25 pb-6 sm:pb-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[32%_minmax(0,1fr)] lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0";
 export function Catalogue(current: Query) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -54,11 +55,13 @@ export function Catalogue(current: Query) {
   const [props, preview] = useOptimistic(current);
   const { kind, q, section } = props;
   const music = kind === "artist" || kind === "release-group";
+  const community = kind === "community";
   const labels: Record<string, string> = {
     movie: "Movies",
     tv: "TV shows",
     artist: "Artists",
     "release-group": "Albums",
+    community: "Communities",
   };
   const lead = !q && props.page === 1;
   const Heading = q ? "h3" : "h2";
@@ -67,7 +70,7 @@ export function Catalogue(current: Query) {
     "/catalog?" + query({ ...props, page: 1, ...change });
   return (
     <section className="mb-auto w-full">
-      <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-6">
         <h1
           ref={heading}
           tabIndex={-1}
@@ -93,10 +96,10 @@ export function Catalogue(current: Query) {
           }}
         />
       </div>
-      <div className="mt-4 mb-5 flex flex-wrap items-center justify-between gap-x-4 border-y border-foreground/30 py-1.5 sm:mt-6 sm:mb-7">
+      <div className="mt-6 mb-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-foreground/30 py-2 sm:mt-6 sm:mb-7 sm:gap-y-0 sm:py-1.5">
         <nav
           aria-label="Catalogue type"
-          className="grid w-full grid-cols-4 gap-0.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-1"
+          className="grid w-full grid-cols-3 gap-1 min-[520px]:grid-cols-5 sm:flex sm:w-auto sm:flex-wrap sm:gap-1"
         >
           {Object.keys(labels).map((k) => (
             <Link
@@ -130,7 +133,7 @@ export function Catalogue(current: Query) {
               </Link>
             ))}
           </nav>
-        ) : (
+        ) : community ? null : (
           <nav
             aria-label="Discover"
             className="flex flex-wrap gap-4 max-sm:w-full max-sm:justify-evenly max-sm:text-sm"
@@ -155,7 +158,7 @@ export function Catalogue(current: Query) {
         )}
       </div>
       {q && (
-        <div className="mb-2 flex flex-wrap sm:mb-6 items-center justify-between gap-x-4">
+        <div className="mb-5 flex flex-wrap sm:mb-6 items-center justify-between gap-x-4">
           <h2 className="min-w-0 text-3xl wrap-anywhere">Results for “{q}”</h2>
           <Link
             prefetch={false}
@@ -171,7 +174,9 @@ export function Catalogue(current: Query) {
           </Link>
         </div>
       )}
-      {music ? (
+      {community ? (
+        <CommunityResults q={q} />
+      ) : music ? (
         props.mb ? (
           <MusicBrainzResults key={kind + q} kind={kind} q={q} />
         ) : (
