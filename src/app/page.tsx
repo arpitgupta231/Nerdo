@@ -78,7 +78,7 @@ function Hero() {
   return (
     <section
       aria-labelledby="cover-title"
-      className="grid items-center gap-6 pt-3 pb-8 sm:gap-8 sm:py-12 md:grid-cols-[1.1fr_1fr] md:gap-7 lg:py-16"
+      className="grid items-center gap-6 pt-5 pb-8 sm:gap-8 sm:py-12 md:grid-cols-[1.1fr_1fr] md:gap-7 lg:py-16"
     >
       <div>
         <div className={label + " mb-4 flex items-center gap-3"}>
@@ -221,7 +221,7 @@ function Contents() {
 
 export default function Home() {
   return (
-    <div className="@container -my-8 sm:-my-12 md:border-t-2">
+    <div className="@container -mt-5 -mb-8 sm:-my-12 md:border-t-2">
       <Hero />
       <IndexLinks />
       <Contents />

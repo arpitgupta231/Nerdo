@@ -286,7 +286,7 @@ function Shelf({
           to add it to your library.
         </p>
       )}
-      <ul className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
+      <ul className="grid gap-x-10 gap-y-6 sm:gap-y-5 lg:grid-cols-2">
         {items.map(
           ({ title, review, spoiler, rating, note, date, diaryId }) => (
             <li
@@ -308,7 +308,7 @@ function Shelf({
                 )}
                 <h2 className="text-2xl">
                   <Link
-                    className="hover:underline"
+                    className="hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
                     prefetch={false}
                     href={"/catalog/" + title.id}
                   >

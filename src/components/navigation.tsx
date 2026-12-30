@@ -205,13 +205,13 @@ export function HeaderLinks({
   }
   return (
     <>
-      <div className="flex items-center gap-1 min-[375px]:gap-3 md:order-last md:gap-2 lg:gap-4">
+      <div className="flex items-center gap-2 min-[375px]:gap-3 md:order-last md:gap-2 lg:gap-4">
         <ThemeMenu />
-        {account("inline-flex")}
+        {account("inline-flex max-sm:min-w-11")}
       </div>
       <nav
         aria-label="Explore"
-        className="mt-3 flex w-full flex-wrap justify-between border-y border-foreground/25 text-xs min-[375px]:text-sm sm:justify-center sm:gap-x-4 sm:text-base md:mt-0 md:w-auto md:border-0 md:text-sm lg:gap-x-8 lg:text-base"
+        className="mt-4 flex w-full flex-wrap justify-between sm:mt-3 border-y border-foreground/25 text-xs min-[375px]:text-sm sm:justify-center sm:gap-x-4 sm:text-base md:mt-0 md:w-auto md:border-0 md:text-sm lg:gap-x-8 lg:text-base"
       >
         {link("/catalog", "Discover")}
         {link("/feed", "Feed")}

@@ -43,10 +43,10 @@ export function catalogSearch({ kind, mb }: Query, value: string) {
 }
 
 const grid =
-  "grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-7 md:grid-cols-4 lg:grid-cols-5 lg:gap-x-6";
+  "grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-y-7 md:grid-cols-4 lg:grid-cols-5 lg:gap-x-6";
 const feature = "col-span-full lg:col-span-3";
 const spread =
-  "grid grid-cols-[34%_minmax(0,1fr)] items-center gap-3 border-b border-foreground/25 pb-4 sm:pb-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[32%_minmax(0,1fr)] lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0";
+  "grid grid-cols-[34%_minmax(0,1fr)] items-center gap-4 border-b border-foreground/25 pb-6 sm:pb-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[32%_minmax(0,1fr)] lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0";
 export function Catalogue(current: Query) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -67,7 +67,7 @@ export function Catalogue(current: Query) {
     "/catalog?" + query({ ...props, page: 1, ...change });
   return (
     <section className="mb-auto w-full">
-      <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-5 sm:gap-6">
         <h1
           ref={heading}
           tabIndex={-1}
@@ -93,7 +93,7 @@ export function Catalogue(current: Query) {
           }}
         />
       </div>
-      <div className="mt-4 mb-5 flex flex-wrap items-center justify-between gap-x-4 border-y border-foreground/30 py-1.5 sm:mt-6 sm:mb-7">
+      <div className="mt-5 mb-6 flex flex-wrap items-center justify-between gap-x-4 max-sm:gap-y-1 border-y border-foreground/30 py-1.5 sm:mt-6 sm:mb-7">
         <nav
           aria-label="Catalogue type"
           className="grid w-full grid-cols-4 gap-0.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-1"

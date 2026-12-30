@@ -124,7 +124,7 @@ export function AccountForm({
       aria-busy={pending}
     >
       {children && (
-        <fieldset disabled={pending} className="min-w-0 space-y-5">
+        <fieldset disabled={pending} className="min-w-0 space-y-6 sm:space-y-5">
           {children}
         </fieldset>
       )}

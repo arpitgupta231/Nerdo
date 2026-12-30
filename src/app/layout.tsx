@@ -32,11 +32,11 @@ export default function RootLayout({
           >
             Skip to content
           </a>
-          <div className="mx-auto flex min-h-svh w-full max-w-7xl flex-col px-[clamp(0.75rem,4vw,1.25rem)] sm:px-10 lg:px-16">
+          <div className="mx-auto flex min-h-svh w-full max-w-7xl flex-col px-4 min-[375px]:px-5 sm:px-10 lg:px-16">
             <header className="flex flex-wrap items-center justify-between gap-x-1 py-4 sm:gap-x-3 sm:py-6">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 font-display text-3xl min-[375px]:text-4xl font-bold tracking-[-0.08em]"
+                className="inline-flex min-h-11 items-center gap-1.5 font-display text-3xl min-[375px]:text-4xl font-bold tracking-[-0.08em]"
               >
                 <Image
                   className="size-9 min-[375px]:size-11"
@@ -54,7 +54,7 @@ export default function RootLayout({
             <main
               id="main"
               tabIndex={-1}
-              className="flex min-w-0 flex-1 flex-col justify-center py-6 sm:py-12"
+              className="flex min-w-0 flex-1 flex-col pt-5 pb-8 sm:justify-center sm:py-12"
             >
               {children}
             </main>

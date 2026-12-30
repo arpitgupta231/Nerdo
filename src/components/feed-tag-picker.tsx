@@ -134,14 +134,18 @@ function TagSearch({
     function position() {
       if (!field || !box) return;
       const rect = field.getBoundingClientRect();
-      const bottom =
-        (viewport?.height ?? innerHeight) + (viewport?.offsetTop ?? 0);
-      const top = rect.bottom + 8;
+      const start = viewport?.offsetTop ?? 0;
+      const end = start + (viewport?.height ?? innerHeight);
+      // Leave room for the focus ring and the edges of the visible viewport.
+      const above = rect.top - start - 18;
+      const below = end - rect.bottom - 18;
+      const openAbove = below < 160 && above > below;
       Object.assign(box.style, {
         left: rect.left + "px",
-        top: top + "px",
+        top: (openAbove ? rect.top - 8 : rect.bottom + 8) + "px",
+        transform: openAbove ? "translateY(-100%)" : "none",
         width: rect.width + "px",
-        maxHeight: Math.max(0, Math.min(240, bottom - top - 10)) + "px",
+        maxHeight: Math.max(0, Math.min(240, openAbove ? above : below)) + "px",
       });
     }
     position();

@@ -167,7 +167,7 @@ export function Personal({
         disabled={pending}
         className="min-w-0 text-sm [&_input]:accent-primary"
       >
-        <div className="mb-3 grid grid-cols-2 gap-2">
+        <div className="my-3 grid grid-cols-2 gap-3 sm:mt-0 sm:gap-2">
           <Button
             size="sm"
             className="gap-1.5 px-1 text-xs shadow-none sm:text-sm [&_svg]:size-4"

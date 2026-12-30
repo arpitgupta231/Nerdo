@@ -63,7 +63,7 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
         </div>
       )}
       <div className={titleGrid}>
-        <div className="space-y-4 wrap-anywhere sm:space-y-6">
+        <div className="space-y-5 wrap-anywhere sm:space-y-6">
           <div className={posterGrid}>
             <div
               className={
@@ -150,9 +150,9 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
         <aside
           id="my-library"
           tabIndex={-1}
-          className="min-w-0 scroll-mt-4 border-y-2 py-3"
+          className="min-w-0 scroll-mt-4 border-y-2 py-4 sm:py-3"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 max-sm:mb-2">
             <h2 className="text-2xl">My library</h2>
             <Link
               href="/library"

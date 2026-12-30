@@ -92,8 +92,8 @@ export function Communities({ data, suggestions }: Props) {
   }
 
   return (
-    <article className="mx-auto -mt-4 mb-auto w-full max-w-5xl wrap-anywhere sm:-mt-6">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 pb-2 lg:pb-5">
+    <article className="mx-auto mb-auto w-full max-w-5xl wrap-anywhere sm:-mt-6">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 pb-4 sm:pb-2 lg:pb-5">
         <h1 className="text-[2rem] sm:text-5xl">
           Communities<span className="text-primary">.</span>
         </h1>
@@ -160,7 +160,7 @@ export function Communities({ data, suggestions }: Props) {
                   </>
                 );
                 return (
-                  <li key={community} className="py-2">
+                  <li key={community} className="py-3 sm:py-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="flex min-w-0 flex-1 items-center gap-3 font-display text-lg font-bold tracking-tight">
                         {joined ? (

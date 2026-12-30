@@ -39,9 +39,9 @@ export default async function Profile({
       : null;
 
   return (
-    <section className="mx-auto -mt-4 mb-auto w-full max-w-3xl wrap-anywhere sm:-mt-6">
-      <header className="pb-5 sm:pb-7">
-        <div className="flex items-start justify-between gap-2 sm:gap-5">
+    <section className="mx-auto mb-auto w-full max-w-3xl wrap-anywhere sm:-mt-6">
+      <header className="pb-6 sm:pb-7">
+        <div className="flex items-start justify-between gap-3 sm:gap-5">
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-5">
             <Monogram
               handle={profile.username}

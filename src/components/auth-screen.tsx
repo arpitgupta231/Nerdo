@@ -25,8 +25,8 @@ export async function AuthScreen({
         : via("/onboarding", returnTo),
     );
   return (
-    <section className="mx-auto w-full max-w-sm">
-      <h1 className="mb-6 text-4xl sm:mb-8 sm:text-5xl">
+    <section className="mx-auto w-full max-w-sm max-sm:pt-5">
+      <h1 className="mb-7 text-4xl sm:mb-8 sm:text-5xl">
         {signup ? "Join Nerdo." : "Welcome back."}
       </h1>
       {oauthFailed && (
@@ -81,7 +81,7 @@ export async function AuthScreen({
         {signup ? "Already a member?" : "New to Nerdo?"}{" "}
         <Link
           href={via(signup ? "/login" : "/signup", returnTo)}
-          className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+          className="inline-flex min-h-11 max-sm:min-w-11 items-center max-sm:justify-center font-bold underline underline-offset-4"
         >
           {signup ? "Log in" : "Create an account"}
         </Link>

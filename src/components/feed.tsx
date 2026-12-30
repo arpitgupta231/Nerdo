@@ -357,7 +357,7 @@ export function MemberFeed({
       className={
         personal
           ? "pt-4"
-          : "-mt-6 mb-auto w-full wrap-anywhere sm:-mt-8 lg:[--rail:18rem] xl:[--rail:20rem]"
+          : "mb-auto w-full wrap-anywhere sm:-mt-8 lg:[--rail:18rem] xl:[--rail:20rem]"
       }
       onFocusCapture={(e) => {
         if (e.target.closest("button[aria-haspopup=menu]"))
@@ -366,7 +366,7 @@ export function MemberFeed({
     >
       <header
         className={
-          "flex flex-wrap items-center justify-between gap-2 pb-3 " +
+          "flex flex-wrap items-center justify-between gap-3 pb-4 sm:gap-2 sm:pb-3 " +
           (personal ? "" : "lg:mr-[calc(var(--rail)+2rem)]")
         }
       >
@@ -473,7 +473,7 @@ export function MemberFeed({
                       <Link
                         key={String(name)}
                         aria-current={active ? "page" : undefined}
-                        className="inline-flex min-h-11 items-center justify-center border-b-[3px] border-transparent px-1 text-sm font-bold text-muted-foreground hover:text-foreground aria-[current]:border-primary aria-[current]:text-foreground sm:min-h-14"
+                        className="inline-flex min-h-11 items-center justify-center max-sm:min-w-11 border-b-[3px] border-transparent px-1 text-sm font-bold text-muted-foreground hover:text-foreground aria-[current]:border-primary aria-[current]:text-foreground sm:min-h-14"
                         href={String(url)}
                       >
                         {name}
@@ -481,7 +481,7 @@ export function MemberFeed({
                     ))}
                   </nav>
                 )}
-                <div className="flex min-w-0 items-center gap-3 py-1.5">
+                <div className="flex min-w-0 items-center gap-3 py-2.5 sm:py-1.5">
                   <label htmlFor="feed-filter" className="text-sm font-bold">
                     {personal ? "Filter posts" : "Filter feed"}
                   </label>
@@ -613,7 +613,7 @@ export function MemberFeed({
               {data.posts.map((p) => (
                 <article
                   key={p.id}
-                  className="border-b border-foreground/20 py-2"
+                  className="border-b border-foreground/20 py-4 sm:py-2"
                 >
                   <header className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 xl:grid-cols-[2rem_minmax(0,1fr)_auto_auto]">
                     <Monogram small handle={p.handle} />
@@ -675,12 +675,12 @@ export function MemberFeed({
                       />
                     </div>
                   </header>
-                  <div className="sm:ml-10">
+                  <div className="mt-2 sm:mt-0 sm:ml-10">
                     <p className="max-w-[76ch] text-base leading-relaxed whitespace-pre-wrap">
                       {p.body}
                     </p>
                     <Collapsible.Root defaultOpen={!!replyCursor}>
-                      <div className="mt-1.5 flex items-center gap-2">
+                      <div className="mt-3 flex items-center gap-3 sm:mt-1.5 sm:gap-2">
                         <button
                           className={
                             actionStyle +

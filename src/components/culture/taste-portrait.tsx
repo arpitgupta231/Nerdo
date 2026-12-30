@@ -76,7 +76,7 @@ function Connections({
                   Examples
                 </p>
               )}
-              <ul className="space-y-2 text-sm">
+              <ul className="space-y-3 text-sm sm:space-y-2">
                 {item.examples.map((title) => (
                   <li key={title.id}>
                     <TitleEvidence title={title} />
@@ -199,8 +199,8 @@ export function TastePortrait({
 }) {
   const { titleCount, genres, directors } = portrait;
   return (
-    <article className="mx-auto mb-auto w-full max-w-4xl space-y-5 sm:space-y-7">
-      <header className="space-y-3">
+    <article className="mx-auto mb-auto w-full max-w-4xl space-y-8 sm:space-y-7">
+      <header className="space-y-4 sm:space-y-3">
         <p className="flex items-center gap-2 text-sm font-bold wrap-anywhere">
           <LockKeyhole aria-hidden size={15} className="shrink-0" />@{username}{" "}
           · Only you
