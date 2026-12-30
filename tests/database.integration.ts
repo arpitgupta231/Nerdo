@@ -132,7 +132,7 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
 );
 
 it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
-  "pages equal-time posts and replies without exposing blocked threads",
+  "keeps own posts off paged feeds while preserving profile and thread visibility",
   async () => {
     const db = new PrismaClient({
       adapter: new PrismaPg({ connectionString: url.href }),
@@ -145,7 +145,31 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
         await db.$executeRaw`insert into public.profiles(id,username,display_name) values (${uid}::uuid,${"qa_" + uid.slice(0, 8)} ,'Fixture')`;
         await writeFeed(uid, { action: "join" });
       }
-      await db.$executeRaw`insert into expression.posts(author,body,audience,created) select ${author}::uuid,'Fixture '||n,'members',statement_timestamp() from generate_series(1,12) n`;
+      await db.$executeRaw`insert into expression.community_joins(owner,topic,joined_at)
+        values (${author}::uuid,'album',now()-interval '1 day'),(${reader}::uuid,'album',now()-interval '1 day')`;
+      await db.$executeRaw`insert into expression.posts(author,body,audience,created,music_kind,music_id)
+        select ${author}::uuid,'Fixture '||n,'members',now()-interval '1 hour','album',gen_random_uuid() from generate_series(1,12) n`;
+      await writeFeed(reader, { action: "follow", id: author });
+      await db.$executeRaw`insert into expression.posts(author,body,audience,created,music_kind,music_id)
+        values (${reader}::uuid,'Shared','members',now()-interval '1 minute','album',gen_random_uuid()),
+               (${reader}::uuid,'Earlier','members',now()-interval '2 hours','album',gen_random_uuid())`;
+      await writeFeed(reader, {
+        action: "post",
+        body: "Private",
+        audience: "private",
+      });
+      await db.$executeRaw`insert into expression.posts(author,body,audience,hidden)
+        values (${reader}::uuid,'Hidden','members',true)`;
+      const own = await timeline(reader, { member: reader });
+      expect(own.posts.map((p) => p.body)).toEqual([
+        "Private",
+        "Shared",
+        "Earlier",
+      ]);
+      expect((await timeline(author, {})).posts.map((p) => p.body)).toEqual([
+        "Shared",
+        "Earlier",
+      ]);
       const first = await timeline(reader, { member: author });
       expect(first.more).toBe(true);
       const tail = first.posts.at(-1)!;
@@ -158,6 +182,24 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       expect(
         new Set([...first.posts, ...next.posts].map((p) => p.id)).size,
       ).toBe(12);
+      for (const filter of [
+        {},
+        { following: "yes" },
+        { media: "album" },
+        { following: "yes", media: "album" },
+        { community: "album" },
+      ] as const) {
+        const page = await timeline(reader, filter);
+        expect(page.posts).toEqual(first.posts);
+        expect(page.more).toBe(true);
+        const older = await timeline(reader, {
+          ...filter,
+          before: tail.created,
+          last: tail.id,
+        });
+        expect(older.posts).toEqual(next.posts);
+        expect(older.more).toBe(false);
+      }
       const post = first.posts[0].id;
       await db.$executeRaw`insert into expression.comments(author,post,body,created) select ${author}::uuid,${post}::uuid,'Reply '||n,statement_timestamp() from generate_series(1,31)n`;
       const thread = (await timeline(reader, { member: author })).posts[0];
@@ -165,6 +207,7 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       expect(thread.comments).toHaveLength(30);
       const olderReply = thread.comments.at(-1)!.id;
       const older = (await timeline(reader, { olderReply })).posts;
+      expect((await timeline(author, { olderReply })).posts).toEqual(older);
       expect(older).toHaveLength(1);
       expect(older[0].comments).toHaveLength(1);
       expect(older[0].moreReplies).toBe(false);

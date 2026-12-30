@@ -22,7 +22,9 @@ export default async function Page({
   const url = "/feed" + (params.size ? "?" + params : "");
   if (!viewer) redirect(via("/login", url));
   if (!viewer.profile) redirect(via("/onboarding", url));
-  if (!att.success && parsed.data.member === viewer.id) {
+  if (parsed.data.member?.toLowerCase() === viewer.id.toLowerCase()) {
+    // Keep tagged drafts in Feed without requesting the author's timeline.
+    if (att.success) redirect(url);
     const { media, before, last } = parsed.data;
     const posts = new URLSearchParams({ view: "posts" });
     if (media) posts.set("media", media);
