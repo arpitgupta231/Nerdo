@@ -98,7 +98,7 @@ it("discloses additional albums locally with stable links", async () => {
   const html = renderToStaticMarkup(
     createElement(Discography, { releases: releases ?? null }),
   );
-  const [initial, more] = html.split("<details>");
+  const [initial, more] = html.split(/<details(?:\s[^>]*)?>/);
   expect(initial.match(/href=/g)).toHaveLength(4);
   expect(more).toContain("More albums (2)");
   expect(more).toContain("/catalog/music/album/" + id(7));

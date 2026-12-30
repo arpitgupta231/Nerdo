@@ -1362,7 +1362,13 @@
                               "destination": {
                                 "nullable": true,
                                 "type": "string",
-                                "enum": ["feed", "movie", "tv", "album", "artist"],
+                                "enum": [
+                                  "feed",
+                                  "movie",
+                                  "tv",
+                                  "album",
+                                  "artist"
+                                ],
                                 "description": "Explicit destination. Null marks a pre-migration post with legacy tag-derived routing."
                               },
                               "hearts": {
@@ -2342,11 +2348,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": [
-                "title",
-                "album",
-                "artist"
-              ]
+              "enum": ["title", "album", "artist"]
             }
           },
           {
@@ -2396,11 +2398,7 @@
                               },
                               "audience": {
                                 "type": "string",
-                                "enum": [
-                                  "private",
-                                  "mutuals",
-                                  "members"
-                                ]
+                                "enum": ["private", "mutuals", "members"]
                               }
                             },
                             "required": [
@@ -2415,15 +2413,11 @@
                           }
                         }
                       },
-                      "required": [
-                        "posts"
-                      ],
+                      "required": ["posts"],
                       "additionalProperties": false
                     }
                   },
-                  "required": [
-                    "data"
-                  ],
+                  "required": ["data"],
                   "additionalProperties": false
                 }
               }
