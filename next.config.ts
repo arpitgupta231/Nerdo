@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
+  // pg reads sslrootcert relative to the function root at connection time.
+  outputFileTracingIncludes:
+    process.env.VERCEL_ENV === "preview"
+      ? { "/*": ["./certs/prod-ca-2021.crt"] }
+      : {},
   logging: { incomingRequests: { ignore: [/^\/spotify\/local/] } },
   poweredByHeader: false,
   async headers() {
