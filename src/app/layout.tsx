@@ -1,3 +1,4 @@
+import { RouteProgress } from "@/components/route-progress";
 import { initialTheme } from "@/lib/theme";
 import { SessionProvider, Navigation } from "@/components/navigation";
 import type { Metadata } from "next";
@@ -47,6 +48,7 @@ export default function RootLayout({
                 />
                 nerdo
               </Link>
+              <RouteProgress />
               <Navigation />
             </header>
             <main

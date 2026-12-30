@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import Page from "@/app/catalog/[id]/page";
-import Discover from "@/app/catalog/page";
+import Discover from "@/app/catalog/(discover)/page";
 import { Pager } from "@/components/culture/title";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
