@@ -51,7 +51,10 @@ it("rejects malformed configuration and hides provider error bodies", async () =
   await expect(readImageConfiguration(client)).rejects.toThrow(
     "Invalid TMDB response",
   );
-  await expect(readImageConfiguration(client)).rejects.toThrow(
-    /^TMDB returned HTTP 429$/,
-  );
+  await expect(readImageConfiguration(client)).rejects.toMatchObject({
+    status: 429,
+    code: "rate_limited",
+    message: "Catalogue provider temporarily unavailable. Please retry shortly.",
+    retryAfter: 1,
+  });
 });
