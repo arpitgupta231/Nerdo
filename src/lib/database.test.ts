@@ -3,6 +3,7 @@ import { asViewer } from "./database";
 import { getDatabasePoolMax } from "./env";
 import { saveProfile } from "../modules/profile-repository";
 import { ApiError } from "./api/http";
+import { supabaseRootCa } from "./supabase-ca";
 
 const { adapter, disconnect, transact } = vi.hoisted(() => ({
   adapter: vi.fn(),
@@ -283,6 +284,72 @@ it("identifies invalid hosted TLS configuration without logging the URL", async 
       "Member database operation failed",
       "invalid_config",
     );
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it("uses the verified bundled CA in strict TLS without a runtime file lookup", async () => {
+  configurePool();
+  const url =
+    "postgresql://postgres.project:encoded%40password@aws-0-ap-south-1.pooler.supabase.com:5432/postgres";
+  vi.stubEnv(
+    "DATABASE_URL",
+    url + "?sslmode=verify-full&sslrootcert=certs/prod-ca-2021.crt",
+  );
+  await expect(asViewer("owner", async () => "current")).resolves.toBe(
+    "current",
+  );
+  expect(adapter).toHaveBeenCalledExactlyOnceWith({
+    connectionString: url,
+    ssl: { ca: supabaseRootCa, rejectUnauthorized: true },
+    max: 4,
+    connectionTimeoutMillis: 8000,
+    idleTimeoutMillis: 30000,
+  });
+});
+
+it.each([
+  "sslmode=verify-full&sslrootcert=certs/prod-ca-2021.crt&sslmode=disable",
+  "sslmode=verify-full&sslrootcert=certs/prod-ca-2021.crt&ssl=false",
+  "sslmode=verify-full&sslrootcert=certs/prod-ca-2021.crt&sslrootcert=other",
+  "sslmode=verify-full&sslrootcert=certs/prod-ca-2021.crt&host=other",
+])("rejects ambiguous bundled-CA TLS parameters", async (params) => {
+  configurePool();
+  vi.stubEnv(
+    "DATABASE_URL",
+    "postgresql://postgres.project:password@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?" +
+      params,
+  );
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    await expect(asViewer("owner", async () => null)).rejects.toMatchObject({
+      status: 503,
+      code: "unavailable",
+    });
+    expect(adapter).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      "Member database operation failed",
+      "invalid_config",
+    );
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it("does not apply the bundled CA to a non-Supabase host", async () => {
+  configurePool();
+  vi.stubEnv(
+    "DATABASE_URL",
+    "postgresql://postgres:password@example.com:5432/postgres?sslmode=verify-full&sslrootcert=certs/prod-ca-2021.crt",
+  );
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    await expect(asViewer("owner", async () => null)).rejects.toMatchObject({
+      status: 503,
+      code: "unavailable",
+    });
+    expect(adapter).not.toHaveBeenCalled();
   } finally {
     log.mockRestore();
   }

@@ -1,11 +1,13 @@
 import { X509Certificate } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
+import { supabaseRootCa } from "../src/lib/supabase-ca";
 
 it("traces the verified public Supabase root in hosted deployments", async () => {
   const path = "./certs/prod-ca-2021.crt";
   const pem = readFileSync(path, "utf8");
   const ca = new X509Certificate(pem);
+  expect(supabaseRootCa.trim()).toBe(pem.replaceAll("\r\n", "\n").trim());
   expect(pem.replaceAll("\r\n", "\n").trim()).toBe(ca.toString().trim());
   expect(ca.ca && ca.verify(ca.publicKey)).toBe(true);
   expect(ca.fingerprint256).toBe(

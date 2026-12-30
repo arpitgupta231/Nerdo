@@ -9,6 +9,7 @@ import {
   getDatabaseUrl,
 } from "./env";
 import { ApiError } from "./api/http";
+import { databaseConnectionOptions } from "./database-connection";
 
 const shared = globalThis as typeof globalThis & {
   nerdoDb?: PrismaClient;
@@ -29,7 +30,7 @@ function client() {
     return previous;
   const current = new PrismaClient({
     adapter: new PrismaPg({
-      connectionString,
+      ...databaseConnectionOptions(connectionString),
       max,
       connectionTimeoutMillis: 8000,
       idleTimeoutMillis: 30000,
