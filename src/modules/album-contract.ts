@@ -10,6 +10,7 @@ export type AlbumSource = z.infer<typeof albumSource>;
 export type AlbumRating = {
   target: AlbumSource;
   rating: number | null;
+  favourite: boolean;
   average: number | null;
   ratingCount: number;
 };

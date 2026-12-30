@@ -28,7 +28,7 @@ export default async function Page({ params, searchParams }: Props) {
   });
   if (q) back.set("q", q);
   return (
-    <article className="mx-auto -mt-5 mb-auto w-full max-w-4xl space-y-3 sm:-mt-8">
+    <article className="mx-auto -mt-3 mb-auto w-full max-w-4xl space-y-6 sm:-mt-8 sm:space-y-3">
       <Link
         prefetch={false}
         href={"/catalog?" + back}

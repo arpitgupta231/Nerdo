@@ -105,7 +105,12 @@ export function AccountForm({
 
   if (confirm)
     return (
-      <div ref={confirmRef} tabIndex={-1} role="status" className="space-y-5">
+      <div
+        ref={confirmRef}
+        tabIndex={-1}
+        role="status"
+        className="space-y-7 sm:space-y-5"
+      >
         <p>
           Check your inbox for a confirmation link before logging in. If you
           already have an account, log in directly.
@@ -118,13 +123,15 @@ export function AccountForm({
 
   return (
     <form
-      className={fullWidth ? "space-y-5" : "min-w-0 max-w-full space-y-3"}
+      className={
+        fullWidth ? "space-y-7 sm:space-y-5" : "min-w-0 max-w-full space-y-3"
+      }
       onSubmit={submit}
       method="post"
       aria-busy={pending}
     >
       {children && (
-        <fieldset disabled={pending} className="min-w-0 space-y-5">
+        <fieldset disabled={pending} className="min-w-0 space-y-7 sm:space-y-5">
           {children}
         </fieldset>
       )}

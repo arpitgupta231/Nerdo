@@ -43,6 +43,7 @@ function mapMusicError(error: unknown): never {
     503,
     "provider_unavailable",
     "MusicBrainz is temporarily unavailable. Try again shortly.",
+    error.retryAfter ?? (error.reason === "busy" ? 1 : undefined),
   );
 }
 

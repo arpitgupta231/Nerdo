@@ -28,8 +28,10 @@ Deleting a collection removes its memberships only. Favourites, watchlist status
 
 ## Album ratings
 
-Use `GET /api/v1/library/album?provider=itunes&id=1802175271` or supply `provider=musicbrainz` and a release-group UUID. The member must have completed onboarding. The response contains `target` (provider and id), the member's nullable `rating`, the nullable `average` and `ratingCount`. No other member's entry or review is returned.
+Use `GET /api/v1/library/album?provider=itunes&id=1802175271` or supply `provider=musicbrainz` and a release-group UUID. The member must have completed onboarding. The response contains `target` (provider and id), the member's nullable `rating`, boolean `favourite`, the nullable `average` and `ratingCount`. No other member's entry or review is returned.
 
-PATCH the same endpoint without query parameters. Send `source` with the original provider and id, the exact `target` from the read, and `rating` from 0.5 to 5 in half steps or null to clear. The server resolves the identity independently. A stale target returns 409. A failed identity check cannot be used to change or clear a different vote. The [album identity rules](music.md#album-ratings) apply before the first import.
+PATCH the same endpoint without query parameters. Send `source` with the original provider and id, the exact `target` from the read, and at least one of `rating` from 0.5 to 5 in half steps (null to clear), or boolean `favourite`. The two fields are independent; updating one does not clear the other. The server resolves the identity independently. A stale target returns 409. A failed identity check cannot be used to change or clear a different vote. The [album identity rules](music.md#album-ratings) apply before the first import.
 
-Album rows in the ratings list use kind `album`. Opening their Nerdo UUID routes to the verified group or the original edition. Only the exact edition is rated when no edition-level crosswalk exists. No schema or policy changes are required.
+Album rows in the ratings and favourites lists use kind `album`. Opening their Nerdo UUID routes to the verified group or the original edition. Only the exact edition is rated when no edition-level crosswalk exists. No schema or policy changes are required.
+
+Your own Profile overview displays up to three recently updated saved favourites from each of the film and album categories. All your favourites remain in Library; the profile shelves neither rank nor change your selection.

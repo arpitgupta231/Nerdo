@@ -107,12 +107,14 @@ export async function readITunesCatalog(
           429,
           "rate_limited",
           "iTunes requests are paused. Please wait before trying again.",
+          error.retryAfter ?? 4,
         );
       case "unavailable":
         throw new ApiError(
           503,
           "provider_unavailable",
           "iTunes is temporarily unavailable.",
+          error.retryAfter,
         );
     }
   }

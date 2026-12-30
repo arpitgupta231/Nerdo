@@ -260,7 +260,7 @@ it("bounds waiting, lets an expired lease be replaced and fences late completion
   await vi.advanceTimersByTimeAsync(0);
   const follower = vi.fn();
   const timedOut = expect(instance()(policy, follower)).rejects.toThrow("busy");
-  await vi.advanceTimersByTimeAsync(2300);
+  await vi.advanceTimersByTimeAsync(5800);
   await timedOut;
   expect(follower).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(70_000);
@@ -529,4 +529,45 @@ it("returns a degraded MusicBrainz response without sharing the failed tracklist
     data: { item: { edition: { tracklistUnavailable: true } } },
   });
   expect(redis.entries.size).toBe(0);
+});
+
+it("isolates cache entries after moving a Redis resource from Preview to Production", async () => {
+  const cache = instance();
+  vi.stubEnv("VERCEL_ENV", "preview");
+  await cache(policy, async () => "preview");
+  vi.stubEnv("VERCEL_ENV", "production");
+  const load = vi.fn(async () => "production");
+  expect(await cache(policy, load)).toBe("production");
+  expect(await cache(policy, load)).toBe("production");
+  expect(load).toHaveBeenCalledTimes(1);
+  expect([...redis.entries.keys()]).toEqual([
+    expect.stringContaining("nerdo:music:v2:{preview:"),
+    expect.stringContaining("nerdo:music:v2:{production:"),
+  ]);
+});
+
+it("waits for a same-key peer through the typical serial iTunes gap", async () => {
+  const leader = Promise.withResolvers<string>();
+  const value = instance()(policy, () => leader.promise);
+  await vi.advanceTimersByTimeAsync(0);
+  const load = vi.fn();
+  const follower = instance()(policy, load);
+  await vi.advanceTimersByTimeAsync(3500);
+  leader.resolve("public");
+  await vi.advanceTimersByTimeAsync(2300);
+  expect(await follower).toBe("public");
+  expect(await value).toBe("public");
+  expect(load).not.toHaveBeenCalled();
+});
+
+it("does not retry a provider after a cache-slot collision and failed fallback", async () => {
+  redis.read
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce("another-digest:owner");
+  redis.acquire.mockResolvedValueOnce(false);
+  const load = vi.fn(async () => {
+    throw new Error("provider limited");
+  });
+  await expect(instance()(policy, load)).rejects.toThrow("provider limited");
+  expect(load).toHaveBeenCalledTimes(1);
 });

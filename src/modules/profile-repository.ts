@@ -12,12 +12,15 @@ export function findProfile(id: string): Promise<Profile | null> {
   return asViewer(id, (db) => db.profile.findUnique({ where: { id }, select }));
 }
 export function saveProfile(id: string, input: ProfileInput): Promise<Profile> {
-  return asViewer(id, (db) =>
-    db.profile.upsert({
-      where: { id },
-      create: { ...input, id },
-      update: input,
-      select,
-    }),
+  return asViewer(
+    id,
+    (db) =>
+      db.profile.upsert({
+        where: { id },
+        create: { ...input, id },
+        update: input,
+        select,
+      }),
+    "save-profile",
   );
 }

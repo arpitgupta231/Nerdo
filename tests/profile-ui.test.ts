@@ -18,6 +18,11 @@ const viewer = {
 };
 
 vi.mock("@/modules/feed", () => ({ readFeed: vi.fn() }));
+vi.mock("@/components/profile-favourites", () => ({
+  ProfileFavourites: ({ viewerId }: { viewerId: string }) =>
+    "Favourites for " + viewerId,
+  ProfileFavouritesLoading: () => null,
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("@/modules/viewer", () => ({
   getViewer: vi.fn(async () => viewer),
@@ -26,7 +31,7 @@ vi.mock("@/modules/google", () => ({
   googleEnabled: vi.fn(async () => false),
 }));
 
-it("renders the editorial Profile page with culture, feed and account controls", async () => {
+it("renders the editorial Profile page with feed and account controls, not redundant navigation", async () => {
   const html = renderToStaticMarkup(
     await Profile({ searchParams: Promise.resolve({}) }),
   );
@@ -34,12 +39,17 @@ it("renders the editorial Profile page with culture, feed and account controls",
   expect(html).toContain("Aarav Sharma");
   expect(html).toContain("@aarav_frames");
   expect(html).toContain('href="/profile/edit"');
-  expect(html).toContain('href="/library"');
-  expect(html).toContain('href="/taste"');
+  expect(html).not.toContain("Your space");
+  expect(html).not.toContain('href="/library"');
+  expect(html).not.toContain('href="/taste"');
+  expect(html).not.toContain('href="/communities"');
   expect(html).toContain('href="/profile?view=posts"');
-  expect(html).toContain('href="/spotify"');
+  expect(html).not.toContain('href="/profile?view=matching"');
+  expect(html).not.toContain("Choose up to five genres");
+  expect(html).not.toContain('href="/spotify"');
   expect(html).toContain("member@example.test");
   expect(html).toContain("Log out");
+  expect(html).toContain("Favourites for " + viewer.id);
   expect(html).toMatch(/<form class="[^"]*max-w-full[^"]*"/);
   expect(html).not.toContain("<main");
 });
@@ -100,6 +110,7 @@ it("loads only the signed-in profile's posts with its media filter", async () =>
   });
   expect(html).toContain("No visible posts tagged with TV shows");
   expect(html).not.toContain("Find members");
+  expect(html).not.toContain("Favourites for");
 });
 
 it("identifies a profile without an email by its handle", async () => {

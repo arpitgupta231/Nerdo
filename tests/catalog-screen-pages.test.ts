@@ -1,9 +1,11 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { Catalogue } from "@/components/culture/catalogue";
+import { Catalogue, catalogSearch } from "@/components/culture/catalogue";
 import { TitleDetails } from "@/components/culture/details";
 import type { CatalogDetail } from "@/modules/catalog-contract";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 
 const title: CatalogDetail = {
   id: "4d49bf82-b584-4ad0-aff9-f38aa9b2f1c6",
@@ -79,3 +81,25 @@ it("features the first browse item once and preserves the original section", () 
   );
   expect(render(2)).not.toContain("View details");
 });
+
+it.each([
+  ["tv", false, " A & B + # ", "/catalog?kind=tv&q=A+%26+B+%2B+%23"],
+  ["artist", true, "Miles", "/catalog?kind=artist&source=musicbrainz&q=Miles"],
+  ["movie", false, "   ", "/catalog?kind=movie&q="],
+] as const)(
+  "resets pagination and preserves the %s search destination",
+  (kind, mb, value, href) => {
+    const search = catalogSearch(
+      { kind, mb, q: "old", section: "popular", page: 4 },
+      value,
+    );
+    expect(search.href).toBe(href);
+    expect(search.results).toEqual({
+      kind,
+      mb,
+      q: value.trim(),
+      section: value.trim() ? "search" : "trending",
+      page: 1,
+    });
+  },
+);

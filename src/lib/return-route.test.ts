@@ -31,6 +31,8 @@ it.each([
   "/feed?media=movie&following=yes",
   "/feed?community=album",
   "/profile?view=posts",
+  "/taste?view=matching",
+  "/feed/communities",
   ...["movie", "tv", "artist", "album"].map((kind) => "/feed?media=" + kind),
 ])("retains the exact social destination %s", (target) => {
   expect(destination(target)).toBe(target);
@@ -50,6 +52,11 @@ it.each([
   "/feed?id=123",
   "/feed?kind=artist&id=42",
   "/profile?view=other",
+  "/profile?view=matching&member=other",
+  "/taste?view=matching&member=other",
+  "/taste?view=matching&view=matching",
+  "/feed/communities?next=/login",
+  "/feed/communities/../login",
   "/profile?view=posts&view=posts",
   "/profile?view=posts&returnTo=/feed",
   "/profile?view=posts&member=other",
@@ -64,4 +71,8 @@ it("resumes a specific album after login without accepting arbitrary music paths
   ])
     expect(destination(path + "?q=test")).toBe(path);
   expect(destination("/catalog/music/itunes/album/../feed")).toBeUndefined();
+});
+
+it("canonicalizes the old Profile matching return destination", () => {
+  expect(destination("/profile?view=matching")).toBe("/taste?view=matching");
 });

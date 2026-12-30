@@ -149,10 +149,10 @@ function Collections({
     <fieldset
       ref={restoreFocus}
       disabled={pending}
-      className="min-w-0 space-y-5"
+      className="min-w-0 space-y-5 max-sm:space-y-7"
     >
       <form
-        className="flex max-w-lg flex-col gap-2 min-[390px]:flex-row"
+        className="flex max-w-lg flex-col gap-2 max-sm:gap-y-3 min-[390px]:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
           void send(
@@ -178,10 +178,10 @@ function Collections({
           No collections yet. Create one above, then add titles from Discover.
         </p>
       )}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
         {collections.map(({ id, name }) => (
           <article
-            className="rounded-2xl border-2 bg-white p-5 shadow-[4px_4px_0_var(--foreground)]"
+            className="rounded-2xl border-2 bg-white p-4 sm:p-5 shadow-[4px_4px_0_var(--foreground)]"
             key={id}
           >
             <h2 className="text-3xl wrap-anywhere">
@@ -273,7 +273,7 @@ function Shelf({
   return (
     <>
       {view === "collection" && (
-        <h2 className="mb-6 text-4xl wrap-anywhere">
+        <h2 className="mb-6 text-4xl wrap-anywhere max-sm:mb-8">
           {collections.find((c) => c.id === collectionId)?.name}
         </h2>
       )}
@@ -286,20 +286,21 @@ function Shelf({
           to add it to your library.
         </p>
       )}
-      <ul className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
+      <ul className="grid gap-x-10 gap-y-5 max-sm:gap-y-7 lg:grid-cols-2">
         {items.map(
           ({ title, review, spoiler, rating, note, date, diaryId }) => (
             <li
               key={diaryId ?? title.id}
-              className="grid grid-cols-[5.5rem_1fr] items-start gap-5 border-b border-foreground/20 pb-6 sm:grid-cols-[7rem_1fr]"
+              className="grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 border-b border-foreground/20 pb-6 sm:grid-cols-[7rem_1fr] sm:gap-5 sm:pb-6"
             >
               <Link
                 aria-label={"Open " + title.title}
+                prefetch={false}
                 href={"/catalog/" + title.id}
               >
                 <Poster title={title} />
               </Link>
-              <div className="min-w-0 space-y-2 wrap-anywhere">
+              <div className="min-w-0 space-y-2 wrap-anywhere max-sm:space-y-3">
                 {date && (
                   <time dateTime={date} className="text-sm font-bold">
                     {date}
@@ -308,6 +309,7 @@ function Shelf({
                 <h2 className="text-2xl">
                   <Link
                     className="hover:underline"
+                    prefetch={false}
                     href={"/catalog/" + title.id}
                   >
                     {title.title}

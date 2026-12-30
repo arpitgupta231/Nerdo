@@ -18,10 +18,12 @@ it("keeps discovery and the account fallback available before session resolution
     "/catalog?kind=tv",
     "/catalog?kind=artist",
     "/catalog?kind=release-group",
-    "/communities",
+    "/feed/communities",
   ])
     expect(html).toContain('href="' + href + '"');
   expect(html).not.toContain('href="/signup"');
+  expect(html).toContain("gap-10 pt-5 pb-10 sm:gap-8");
+  expect(html).toContain("max-sm:gap-y-3 max-sm:py-6");
 });
 it.each([
   "/",

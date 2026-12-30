@@ -11,11 +11,14 @@ export const GET = endpoint((request) => {
     throw new ApiError(400, "invalid_request", "Choose one album.");
   return memberAlbumRating(request, source.data);
 });
-const patch = z.strictObject({
-  source: albumSource,
-  target: albumSource,
-  rating: ratingValue,
-});
+const patch = z
+  .strictObject({
+    source: albumSource,
+    target: albumSource,
+    rating: ratingValue.optional(),
+    favourite: z.boolean().optional(),
+  })
+  .refine((v) => v.rating !== undefined || v.favourite !== undefined);
 export const PATCH = endpoint(async (request) => {
   const { source, ...change } = await body(request, patch);
   return memberAlbumRating(request, source, change);

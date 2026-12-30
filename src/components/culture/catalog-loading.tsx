@@ -55,7 +55,7 @@ export function MusicRowsLoading({ artist }: { artist: boolean }) {
     <Loading label={artist ? "artists" : "albums"}>
       <div className="divide-y divide-foreground/20">
         {widths.map((width) => (
-          <div key={width} className="flex items-center gap-4 py-4">
+          <div key={width} className="flex items-center gap-4 py-5 sm:py-4">
             <Block className="size-9 rounded-full bg-primary/35" />
             <div className="flex h-[3.25rem] max-w-xl flex-1 flex-col justify-center gap-2">
               <Block className={cn("h-5", width)} />
@@ -69,18 +69,18 @@ export function MusicRowsLoading({ artist }: { artist: boolean }) {
 }
 
 export const musicRow =
-  "flex flex-col items-start gap-4 @min-[17rem]:flex-row sm:gap-7";
+  "flex flex-col items-start gap-6 @min-[17rem]:flex-row sm:gap-7";
 export const portraitSize = "size-24 shrink-0 sm:size-40 lg:size-48";
 export const detailTitle =
   "mt-2 text-balance text-3xl @min-[21rem]:text-4xl @min-[32rem]:text-5xl @min-[42rem]:text-6xl";
 export const detailLabel =
   "border-l-4 border-primary pl-2 text-xs font-extrabold tracking-[0.12em] uppercase";
 export const artistFacts =
-  "grid grid-cols-2 gap-4 border-t border-foreground/20 pt-4 sm:grid-cols-3 lg:grid-cols-5";
+  "grid grid-cols-2 gap-4 border-t border-foreground/20 pt-6 sm:pt-4 sm:grid-cols-3 lg:grid-cols-5";
 export function ArtistLoading({ store = false }: { store?: boolean }) {
   return (
     <Loading label="artist details and discography">
-      <div className="@container border-t-2 border-foreground/20 pt-4">
+      <div className="@container border-t-2 border-foreground/20 pt-6 sm:pt-4">
         <div className={cn(musicRow, "@min-[17rem]:items-center")}>
           <Block className={cn(portraitSize, "rounded-full bg-primary/35")} />
           <div className="min-w-0 flex-1 space-y-3 py-2 sm:py-2.5">
@@ -123,7 +123,7 @@ export const coverWidth = "w-24 shrink-0 min-[375px]:w-28 sm:w-44 lg:w-56";
 export function AlbumLoading({ store = false }: { store?: boolean }) {
   return (
     <Loading label="album details">
-      <div className="@container border-t-2 border-foreground/20 pt-4">
+      <div className="@container border-t-2 border-foreground/20 pt-6 sm:pt-4">
         <div className={musicRow}>
           <div className={coverWidth}>
             <Block className="aspect-square rounded-xl border-2 border-foreground/15 bg-primary/20" />
@@ -142,18 +142,18 @@ export function AlbumLoading({ store = false }: { store?: boolean }) {
       {store ? (
         <Block className="mt-3 h-5 w-40" />
       ) : (
-        <div className="mt-5 space-y-2 border-t-2 border-foreground/20 pt-5">
+        <div className="mt-8 space-y-2 border-t-2 border-foreground/20 pt-6 sm:mt-5 sm:pt-5">
           <Block className="h-5 w-48 max-w-full" />
           <Block className="h-4 w-2/3 max-w-md" />
           <Block className="h-3 w-1/2 max-w-xs" />
         </div>
       )}
-      <div className="mt-5 divide-y divide-foreground/15 border-t-2 border-foreground/20 pt-4">
+      <div className="mt-8 divide-y divide-foreground/15 sm:mt-5 border-t-2 border-foreground/20 pt-6 sm:pt-4">
         <Block className="mb-3 h-6 w-32" />
         {widths.map((width) => (
           <div
             key={width}
-            className="grid grid-cols-[2rem_1fr_auto] gap-2 py-3"
+            className="grid grid-cols-[2rem_1fr_auto] gap-2 py-4 sm:py-3"
           >
             <Block className="size-3" />
             <Block className={cn("h-3", width)} />
@@ -166,9 +166,9 @@ export function AlbumLoading({ store = false }: { store?: boolean }) {
 }
 
 export const titleGrid =
-  "grid grid-cols-1 items-start gap-8 @min-[43rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[56rem]:grid-cols-[minmax(0,1fr)_23rem]";
+  "grid grid-cols-1 items-start gap-10 sm:gap-8 @min-[43rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[56rem]:grid-cols-[minmax(0,1fr)_23rem]";
 export const posterGrid =
-  "@container/poster grid grid-cols-1 items-start gap-4 @min-[17rem]:grid-cols-[30%_minmax(0,1fr)] @min-[56rem]:gap-7";
+  "@container/poster grid grid-cols-1 items-start gap-6 sm:gap-4 @min-[17rem]:grid-cols-[30%_minmax(0,1fr)] @min-[56rem]:gap-7";
 export const backdropSize =
   "relative aspect-[2/1] overflow-hidden rounded-xl sm:aspect-[3/1]";
 
@@ -176,7 +176,7 @@ export function TitleLoading() {
   return (
     <Loading label="title details">
       <Block className={cn(backdropSize, "bg-primary/15")} />
-      <div className={cn(titleGrid, "mt-6")}>
+      <div className={cn(titleGrid, "mt-8 sm:mt-6")}>
         <div>
           <div className={posterGrid}>
             <Block className="relative -mt-16 ml-3 aspect-[2/3] w-[28%] rounded-xl border-2 border-foreground/20 bg-background sm:-mt-24 @min-[17rem]:w-auto" />

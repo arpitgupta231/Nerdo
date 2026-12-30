@@ -5,6 +5,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
@@ -57,7 +58,7 @@ export async function body<T>(
 
 export function endpoint<T>(handler: (request: Request) => Promise<T>) {
   return async (request: Request) => {
-    const headers = { "Cache-Control": "private, no-store" };
+    const headers = new Headers({ "Cache-Control": "private, no-store" });
     try {
       if (request.method !== "GET") {
         const origin = request.headers.get("origin");
@@ -91,6 +92,15 @@ export function endpoint<T>(handler: (request: Request) => Promise<T>) {
               "internal_error",
               "Unable to complete the request.",
             );
+      if (
+        error instanceof ApiError &&
+        (status === 429 || status === 503) &&
+        typeof error.retryAfter === "number" &&
+        Number.isInteger(error.retryAfter) &&
+        error.retryAfter >= 1 &&
+        error.retryAfter <= 86400
+      )
+        headers.set("Retry-After", String(error.retryAfter));
       return Response.json({ error: { code, message } }, { status, headers });
     }
   };

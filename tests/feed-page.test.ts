@@ -27,13 +27,17 @@ it("requires joining before composing or browsing", () => {
   expect(html).toContain("Join member feed");
   expect(html).not.toContain("New post");
   expect(html).not.toContain("Find members");
+  expect(html).toContain('href="/feed/communities"');
 });
 it("links joined members to each community, taste matches and catalogue discovery", () => {
   const html = render({ ...empty, joined: true });
   for (const topic of ["movie", "tv", "album", "artist"]) {
     expect(html).toContain('href="/feed?community=' + topic + '"');
   }
-  expect(html).toContain('href="/communities#matches"');
+  expect(html).toContain('href="/taste?view=matching"');
+  expect(html).toContain('href="/feed/communities"');
+  expect(html).not.toContain("My posts");
+  expect(html).not.toContain('href="/profile?view=posts"');
   expect(html).toContain('href="/catalog"');
   expect(render(empty)).not.toContain("Discover more");
 });

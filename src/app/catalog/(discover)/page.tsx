@@ -11,6 +11,10 @@ export default async function Page({
     params.kind === "artist" || params.kind === "release-group"
       ? params.kind
       : null;
+  const community = params.kind === "community";
+  const kind = community
+    ? "community"
+    : (music ?? (params.kind === "tv" ? "tv" : "movie"));
   const q =
     typeof params.q === "string"
       ? params.q.trim().slice(0, music ? 100 : 120)
@@ -23,13 +27,13 @@ export default async function Page({
   return (
     <>
       <Catalogue
-        kind={music ?? (params.kind === "tv" ? "tv" : "movie")}
+        kind={kind}
         section={section}
         mb={!!music && params.source === "musicbrainz"}
         q={q}
         page={Math.min(500, Math.max(1, Math.floor(Number(params.page)) || 1))}
       />
-      {!music && (
+      {!music && !community && (
         <div className="mt-8">
           <Attribution />
         </div>

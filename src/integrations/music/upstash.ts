@@ -41,10 +41,10 @@ export function upstashStore(redis: Redis): MusicStore {
   };
 }
 
-export function configuredStore(
+export function configuredRedis(
   url?: string,
   token?: string,
-): MusicStore | undefined {
+): Redis | undefined {
   if (
     !url ||
     !/^https:\/\/[a-z0-9-]+\.upstash\.io\/?$/i.test(url) ||
@@ -52,31 +52,41 @@ export function configuredStore(
     /\s/.test(token)
   )
     return;
-  return upstashStore(
-    new Redis({
-      url,
-      token,
-      automaticDeserialization: false,
-      retry: false,
-      cache: "no-store",
-      signal: () => AbortSignal.timeout(400),
-      enableTelemetry: false,
-      enableAutoPipelining: false,
-    }),
+  return new Redis({
+    url,
+    token,
+    automaticDeserialization: false,
+    retry: false,
+    cache: "no-store",
+    signal: () => AbortSignal.timeout(400),
+    enableTelemetry: false,
+    enableAutoPipelining: false,
+  });
+}
+
+export function configuredStore(url?: string, token?: string) {
+  const redis = configuredRedis(url, token);
+  return redis ? upstashStore(redis) : undefined;
+}
+
+export function redisFromSettings(
+  settings: Record<string, string | undefined>,
+) {
+  // Select a complete, valid pair before making any requests. Never combine
+  // a database URL from one integration with a token from the other.
+  return (
+    configuredRedis(
+      settings.UPSTASH_REDIS_REST_URL,
+      settings.UPSTASH_REDIS_REST_TOKEN,
+    ) ?? configuredRedis(settings.KV_REST_API_URL, settings.KV_REST_API_TOKEN)
   );
 }
 
 export function storeFromSettings(
   settings: Record<string, string | undefined>,
 ) {
-  // Select a complete, valid pair before making any requests. Never combine
-  // a database URL from one integration with a token from the other.
-  return (
-    configuredStore(
-      settings.UPSTASH_REDIS_REST_URL,
-      settings.UPSTASH_REDIS_REST_TOKEN,
-    ) ?? configuredStore(settings.KV_REST_API_URL, settings.KV_REST_API_TOKEN)
-  );
+  const redis = redisFromSettings(settings);
+  return redis ? upstashStore(redis) : undefined;
 }
 
 let store: MusicStore | undefined;
@@ -84,4 +94,14 @@ let store: MusicStore | undefined;
 export function musicStore() {
   if (process.env.NODE_ENV === "test") return;
   return (store ??= storeFromSettings(process.env));
+}
+
+export function providerEnvironment(
+  settings: Record<string, string | undefined> = process.env,
+) {
+  return settings.VERCEL_ENV === "production"
+    ? "production"
+    : settings.VERCEL_ENV === "preview"
+      ? "preview"
+      : "local";
 }

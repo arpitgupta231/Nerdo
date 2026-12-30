@@ -19,7 +19,7 @@ import { CatalogDescription } from "./catalog-description";
 
 export function TitleDetails({ id, back }: { id: string; back: string }) {
   return (
-    <article className="@container mb-auto w-full space-y-6">
+    <article className="@container mb-auto w-full space-y-6 sm:space-y-6">
       <Link
         href={back}
         className="inline-flex min-h-11 items-center gap-2 font-bold underline-offset-4 hover:underline"
@@ -63,7 +63,7 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
         </div>
       )}
       <div className={titleGrid}>
-        <div className="space-y-6 wrap-anywhere">
+        <div className="space-y-7 wrap-anywhere sm:space-y-6">
           <div className={posterGrid}>
             <div
               className={
@@ -127,7 +127,7 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
             }
           />
           {(title.directors.length > 0 || title.cast.length > 0) && (
-            <div className="grid grid-cols-2 gap-4 border-t border-foreground/20 pt-4">
+            <div className="grid grid-cols-2 gap-4 border-t border-foreground/20 pt-5 sm:gap-4 sm:pt-4">
               {title.directors.length > 0 && (
                 <section className="only:col-span-full">
                   <h2 className="mb-1 font-sans text-sm font-semibold tracking-normal text-muted-foreground">
@@ -150,7 +150,7 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
         <aside
           id="my-library"
           tabIndex={-1}
-          className="min-w-0 scroll-mt-4 border-y-2 py-3"
+          className="min-w-0 scroll-mt-4 border-y-2 py-3 max-sm:py-5"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-2xl">My library</h2>

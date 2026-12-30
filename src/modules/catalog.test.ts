@@ -116,6 +116,7 @@ it("maps TV premieres, aggregate directors, genres and artwork without importing
 });
 
 it("maps movie credits and upstream throttling", async () => {
+  vi.useFakeTimers();
   vi.stubEnv("TMDB_ACCESS_TOKEN", "test");
   const request = vi
     .fn()
@@ -131,6 +132,12 @@ it("maps movie credits and upstream throttling", async () => {
   await expect(tmdb.detail("movie", "123")).rejects.toMatchObject({
     status: 429,
   });
+  await expect(tmdb.detail("movie", "123")).rejects.toMatchObject({
+    status: 429,
+    retryAfter: 1,
+  });
+  expect(request).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1000);
   await expect(tmdb.detail("movie", "123")).resolves.toMatchObject({
     title: "Film",
     directors: ["Alice"],

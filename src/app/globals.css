@@ -71,3 +71,34 @@ img[src="/spotify-black.png"] {
   border-radius: 4px;
   box-sizing: content-box;
 }
+
+/* A streamed fallback can outlive the initial router transition. */
+.route-progress[data-pending="false"] {
+  display: none;
+}
+body:has(main [data-route-loading]) .route-progress {
+  display: block;
+}
+.route-progress::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(
+    110deg,
+    var(--primary) 0 12px,
+    transparent 12px 16px
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .route-progress::before {
+    width: 38%;
+    border-radius: 999px;
+    background: var(--primary);
+    animation: route-sweep 950ms ease-in-out infinite alternate;
+  }
+}
+@keyframes route-sweep {
+  to {
+    transform: translateX(164%);
+  }
+}

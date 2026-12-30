@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { Communities } from "@/components/communities";
+import { Communities, TasteMatching } from "@/components/communities";
 import {
   genres,
   type Discovery,
@@ -10,26 +10,39 @@ import {
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 
-function render(overrides: Partial<Discovery> = {}, suggestions: Genre[] = []) {
+function fixture(overrides: Partial<Discovery>): Discovery {
+  return {
+    participating: true,
+    communities: [],
+    genres: [],
+    matches: [],
+    ...overrides,
+  };
+}
+
+function render(overrides: Partial<Discovery> = {}) {
   return renderToStaticMarkup(
-    createElement(Communities, {
-      data: {
-        participating: true,
-        communities: [],
-        genres: [],
-        matches: [],
-        ...overrides,
-      },
-      suggestions,
-    }),
+    createElement(Communities, { data: fixture(overrides) }),
+  );
+}
+
+function renderMatching(
+  overrides: Partial<Discovery> = {},
+  suggestions: Genre[] = [],
+) {
+  return renderToStaticMarkup(
+    createElement(TasteMatching, { data: fixture(overrides), suggestions }),
   );
 }
 
 it("requires opting into Feed before joining topics or viewing taste suggestions", () => {
-  const html = render({ participating: false }, ["Comedy"]);
+  const html = render({ participating: false });
+  const matching = renderMatching({ participating: false }, ["Comedy"]);
   expect(html).toContain('href="/feed"');
   expect(html).toContain("shares your handle");
   expect(html).not.toContain("Comedy");
+  expect(matching).not.toContain("Comedy");
+  expect(matching).not.toContain("<button");
   expect(html).not.toContain("<button");
 });
 
@@ -50,12 +63,19 @@ it("links only joined topics, labels each action and explains visibility before 
   expect(html).toContain("share with <strong>Members</strong>");
   expect(html).toContain("Leaving removes your posts from the topic.");
   expect(html).toContain("If you rejoin, only your new posts");
+  expect(html).toContain('href="/taste?view=matching"');
+  expect(html).not.toContain("Choose up to five genres");
+  expect(html).not.toContain("Edit genres");
+  expect(html).toContain('aria-label="Feed sections"');
+  expect(html).toMatch(/aria-current="page"[^>]*href="\/feed\/communities"/);
+  for (const slug of ["movie", "tv", "artist", "album"])
+    expect(html).toContain('id="community-' + slug + '"');
 });
 
 it("keeps matching off and leaves every genre unselected, even with Taste suggestions", () => {
-  const html = render({ communities: ["movie"] }, ["Drama", "Comedy"]);
+  const html = renderMatching({}, ["Drama", "Comedy"]);
   expect(html).toMatch(
-    /<h2 [^>]*id="matches"[^>]*tabindex="-1"[^>]*>Taste matches/,
+    /<h2 [^>]*id="matches"[^>]*tabindex="-1"[^>]*>Taste matching/,
   );
   expect(html).toContain("From your private Taste · Drama, Comedy");
   expect(html.match(/aria-pressed="false"/g)).toHaveLength(genres.length);
@@ -66,7 +86,7 @@ it("keeps matching off and leaves every genre unselected, even with Taste sugges
 });
 
 it("gives opted-in members controls to edit or turn matching off even without results", () => {
-  const html = render({ genres: ["Comedy"] });
+  const html = renderMatching({ genres: ["Comedy"] });
   expect(html).toContain("Edit genres");
   expect(html).toContain("Turn off matching");
   expect(html).toContain("No matches yet");
@@ -75,7 +95,7 @@ it("gives opted-in members controls to edit or turn matching off even without re
 
 it("shows the reason for a match and links to the corresponding internal member feed", () => {
   const id = "10000000-0000-4000-8000-000000000001";
-  const html = render({
+  const html = renderMatching({
     genres: ["Comedy", "Documentary", "Drama"],
     matches: [{ id, handle: "sunrise", shared: ["Drama", "Comedy"] }],
   });

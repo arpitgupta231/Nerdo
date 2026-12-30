@@ -49,10 +49,10 @@ export function ITunesDetailPage({
       }
     >
       {({ item }) => (
-        <section className="space-y-5 wrap-anywhere">
+        <section className="space-y-8 wrap-anywhere sm:space-y-5">
           <ITunesHeader key={item.kind + item.id} item={item} search={search} />
           {item.kind === "artist" ? (
-            <section className="border-t-2 pt-5">
+            <section className="border-t-2 pt-7 sm:pt-5">
               <h2 className="text-3xl">Selected releases</h2>
               {item.releases.length ? (
                 <>
@@ -96,7 +96,7 @@ function ITunesHeader({
       ? permittedCover(metadata.cover)
       : null;
   return (
-    <header className="@container border-t-2 pt-4">
+    <header className="@container border-t-2 pt-6 sm:pt-4">
       <div
         className={
           musicRow +
@@ -205,7 +205,7 @@ function Tracklist({
     (song) => (song.disc ?? 1) > 1 || song.disc !== item.songs[0]?.disc,
   );
   return (
-    <section className="border-t-2 pt-4">
+    <section className="border-t-2 pt-6 sm:pt-4">
       <h2 className="border-b pb-2 text-2xl">Tracklist</h2>
       {!item.songs.length ? (
         <p role="status" className="pt-3">
@@ -222,7 +222,7 @@ function Tracklist({
             {item.songs.map((song, index) => (
               <li
                 key={song.id}
-                className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-2 py-3 text-sm tabular-nums"
+                className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-2 py-4 text-sm tabular-nums sm:py-3"
               >
                 {song.disc !== item.songs[index - 1]?.disc && multipleDiscs && (
                   <h3 className="col-span-full font-display text-lg font-bold">

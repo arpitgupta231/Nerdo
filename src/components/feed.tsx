@@ -19,6 +19,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { Collapsible } from "radix-ui";
+import { FeedSections } from "./feed-sections";
 import { FeedTagPicker, catalog, type FeedTag } from "./feed-tag-picker";
 import {
   Monogram,
@@ -318,6 +319,20 @@ export function MemberFeed({
       </div>
     </div>
   );
+  const sections = (
+    <FeedSections
+      active={
+        topic
+          ? "communities"
+          : query.following
+            ? "following"
+            : !query.member && !query.olderReply
+              ? "all"
+              : undefined
+      }
+      followingHref={filtered("following=yes", query.media ? filter : "")}
+    />
+  );
   const status = feedback && feedback.panel === panel && (
     <p
       role={feedback.error ? "alert" : "status"}
@@ -356,7 +371,7 @@ export function MemberFeed({
     <div
       className={
         personal
-          ? "pt-4"
+          ? "pt-6 sm:pt-4"
           : "-mt-6 mb-auto w-full wrap-anywhere sm:-mt-8 lg:[--rail:18rem] xl:[--rail:20rem]"
       }
       onFocusCapture={(e) => {
@@ -366,7 +381,7 @@ export function MemberFeed({
     >
       <header
         className={
-          "flex flex-wrap items-center justify-between gap-2 pb-3 " +
+          "flex flex-wrap items-center justify-between gap-3 pb-5 sm:gap-2 sm:pb-3 " +
           (personal ? "" : "lg:mr-[calc(var(--rail)+2rem)]")
         }
       >
@@ -416,6 +431,9 @@ export function MemberFeed({
           </div>
         )}
       </header>
+      {!personal && !data.joined && (
+        <div className="mb-4 border-y border-foreground/25">{sections}</div>
+      )}
       <div className="min-h-0 empty:hidden pb-2">{!panel ? status : null}</div>
       <div aria-busy={busy} className="min-w-0">
         {!data.joined ? (
@@ -445,43 +463,11 @@ export function MemberFeed({
             <section className="min-w-0">
               <div className="flex flex-col border-y border-foreground/25 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 {!personal && (
-                  <nav
-                    aria-label="Feed filters"
-                    className="flex justify-between gap-3 border-b border-foreground/15 sm:gap-6 sm:border-b-0"
-                  >
-                    {[
-                      [
-                        "All",
-                        "/feed",
-                        !query.member &&
-                          !query.following &&
-                          !replyCursor &&
-                          !topic,
-                      ],
-                      [
-                        "Following",
-                        filtered("following=yes", query.media ? filter : ""),
-                        !!query.following,
-                      ],
-                      [
-                        "My posts",
-                        "/profile?view=posts" +
-                          (query.media ? "&" + filter : ""),
-                        query.member === data.me,
-                      ],
-                    ].map(([name, url, active]) => (
-                      <Link
-                        key={String(name)}
-                        aria-current={active ? "page" : undefined}
-                        className="inline-flex min-h-11 items-center justify-center border-b-[3px] border-transparent px-1 text-sm font-bold text-muted-foreground hover:text-foreground aria-[current]:border-primary aria-[current]:text-foreground sm:min-h-14"
-                        href={String(url)}
-                      >
-                        {name}
-                      </Link>
-                    ))}
-                  </nav>
+                  <div className="border-b border-foreground/15 sm:border-b-0">
+                    {sections}
+                  </div>
                 )}
-                <div className="flex min-w-0 items-center gap-3 py-1.5">
+                <div className="flex min-w-0 items-center gap-3 py-3 sm:py-1.5">
                   <label htmlFor="feed-filter" className="text-sm font-bold">
                     {personal ? "Filter posts" : "Filter feed"}
                   </label>
@@ -526,13 +512,13 @@ export function MemberFeed({
                 </div>
               </div>
               {topic && (
-                <div className="space-y-1 border-b border-foreground/20 py-4">
+                <div className="space-y-2 border-b border-foreground/20 py-5 sm:space-y-1 sm:py-4">
                   <h2 className="text-3xl">{topics[topic].name}</h2>
                   <p className="text-sm text-muted-foreground">
                     {data.communityJoined === false ? (
                       <Link
                         className="inline-flex min-h-11 items-center font-bold underline"
-                        href="/communities"
+                        href="/feed/communities"
                       >
                         Join this community to see its posts
                       </Link>
@@ -613,9 +599,9 @@ export function MemberFeed({
               {data.posts.map((p) => (
                 <article
                   key={p.id}
-                  className="border-b border-foreground/20 py-2"
+                  className="border-b border-foreground/20 py-4 sm:py-2"
                 >
-                  <header className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 xl:grid-cols-[2rem_minmax(0,1fr)_auto_auto]">
+                  <header className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 sm:gap-y-0 xl:grid-cols-[2rem_minmax(0,1fr)_auto_auto]">
                     <Monogram small handle={p.handle} />
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
                       <h2 className="min-w-0 font-sans text-sm font-bold tracking-tight">
@@ -675,12 +661,12 @@ export function MemberFeed({
                       />
                     </div>
                   </header>
-                  <div className="sm:ml-10">
+                  <div className="mt-2 sm:mt-0 sm:ml-10">
                     <p className="max-w-[76ch] text-base leading-relaxed whitespace-pre-wrap">
                       {p.body}
                     </p>
                     <Collapsible.Root defaultOpen={!!replyCursor}>
-                      <div className="mt-1.5 flex items-center gap-2">
+                      <div className="mt-3 flex items-center gap-3 sm:mt-1.5 sm:gap-2">
                         <button
                           className={
                             actionStyle +
@@ -720,7 +706,7 @@ export function MemberFeed({
                             : "Reply"}
                         </Collapsible.Trigger>
                       </div>
-                      <Collapsible.Content className="mt-3 space-y-2 pb-2">
+                      <Collapsible.Content className="mt-4 space-y-3 pb-3 sm:mt-3 sm:space-y-2 sm:pb-2">
                         <p className="text-xs text-muted-foreground">
                           Replies follow the post audience. The author can
                           change it later.
@@ -839,7 +825,7 @@ export function MemberFeed({
                   >
                     <h2 className="col-span-full text-xl">
                       <Link
-                        href="/communities"
+                        href="/feed/communities"
                         className="flex min-h-11 items-center justify-between hover:underline"
                       >
                         Communities <ArrowUpRight size={18} aria-hidden />
@@ -878,7 +864,7 @@ export function MemberFeed({
                   >
                     {[
                       {
-                        href: "/communities#matches",
+                        href: "/taste?view=matching",
                         label: "Taste matches",
                         hint: "Meet members through shared genres",
                         Icon: Blend,

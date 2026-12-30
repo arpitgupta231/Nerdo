@@ -3,43 +3,133 @@ import type { AlbumSource } from "@/modules/album-contract";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, Prisma } from "@/generated/prisma/client";
 import type { TitleInput, Title } from "@/modules/culture-types";
-import { getDatabaseUrl } from "./env";
+import {
+  DatabaseConfigurationError,
+  getDatabasePoolMax,
+  getDatabaseUrl,
+} from "./env";
 import { ApiError } from "./api/http";
 
 const shared = globalThis as typeof globalThis & {
   nerdoDb?: PrismaClient;
   nerdoDbUrl?: string;
+  nerdoDbPoolMax?: number;
 };
 function client() {
   const connectionString = getDatabaseUrl();
+  const max = getDatabasePoolMax();
   // Next dev preserves globals when it reloads the generated Prisma module.
   // A client from the previous generation still builds queries with the old defaults.
   const previous = shared.nerdoDb;
   if (
     previous?.constructor === PrismaClient &&
-    shared.nerdoDbUrl === connectionString
+    shared.nerdoDbUrl === connectionString &&
+    shared.nerdoDbPoolMax === max
   )
     return previous;
   const current = new PrismaClient({
     adapter: new PrismaPg({
       connectionString,
-      max: 4,
+      max,
       connectionTimeoutMillis: 8000,
       idleTimeoutMillis: 30000,
     }),
   });
   shared.nerdoDb = current;
   shared.nerdoDbUrl = connectionString;
+  shared.nerdoDbPoolMax = max;
   void previous
     ?.$disconnect()
     .catch(() => console.error("Failed to retire Prisma client"));
   return current;
 }
 
+type DbFailure = Error & {
+  code?: unknown;
+  constraint?: unknown;
+  cause?: unknown;
+  meta?: {
+    code?: unknown;
+    modelName?: unknown;
+    target?: unknown;
+    driverAdapterError?: {
+      cause?: {
+        originalCode?: unknown;
+        kind?: unknown;
+        constraint?: unknown;
+      };
+    };
+  };
+};
+
+const connectionCodes = new Set([
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "CERT_HAS_EXPIRED",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "ENOENT",
+  "28P01",
+  "08001",
+  "08006",
+  "53300",
+]);
+
+function safeDatabaseDiagnostic(error: unknown): string {
+  if (error instanceof DatabaseConfigurationError) return "invalid_config";
+  if (!(error instanceof Error)) return "unknown";
+  const failure = error as DbFailure;
+  const adapter = failure.meta?.driverAdapterError?.cause;
+  const cause = failure.cause;
+  const causeCode =
+    cause instanceof Error ? (cause as DbFailure).code : undefined;
+  for (const value of [
+    adapter?.originalCode,
+    causeCode,
+    failure.meta?.code,
+    failure.code,
+  ]) {
+    if (typeof value === "string" && connectionCodes.has(value)) return value;
+  }
+  // Driver categories are fixed strings, not messages or connection metadata.
+  switch (adapter?.kind) {
+    case "AuthenticationFailed":
+    case "DatabaseNotReachable":
+    case "TLSConnectionError":
+    case "ConnectionClosed":
+    case "SocketTimeout":
+      return adapter.kind;
+  }
+  return typeof failure.code === "string" && /^P\d{4}$/.test(failure.code)
+    ? failure.code
+    : "unknown";
+}
+
+function usernameConstraint(value: unknown): boolean {
+  if (value === "profiles_username_key" || value === "username") return true;
+  if (Array.isArray(value))
+    return value.length === 1 && value[0] === "username";
+  if (typeof value !== "object" || value === null) return false;
+  const target = value as { fields?: unknown; index?: unknown };
+  return (
+    (Array.isArray(target.fields) &&
+      target.fields.length === 1 &&
+      target.fields[0] === "username") ||
+    target.index === "profiles_username_key"
+  );
+}
+
 // The pool login may bypass RLS. Never expose the unscoped client to repositories.
 export async function asViewer<T>(
   id: string,
   work: (db: Prisma.TransactionClient) => Promise<T>,
+  operation?: "save-profile",
 ) {
   try {
     return await client().$transaction(
@@ -52,17 +142,29 @@ export async function asViewer<T>(
     );
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    const code = error instanceof Error && "code" in error ? error.code : null;
-    if (code === "P2002")
-      throw new ApiError(409, "username_taken", "That username is taken.");
-    const cause = (
-      error as {
-        meta?: { driverAdapterError?: { cause?: { originalCode?: string } } };
-      } | null
-    )?.meta?.driverAdapterError?.cause;
-    if (code === "P1010" || cause?.originalCode === "42501")
+    const failure = error instanceof Error ? (error as DbFailure) : null;
+    const code = failure?.code;
+    const meta = failure?.meta;
+    const cause = meta?.driverAdapterError?.cause;
+    const hasSqlState = (state: string) =>
+      code === state || meta?.code === state || cause?.originalCode === state;
+    if (code === "P2002" || hasSqlState("23505")) {
+      // Only the profile save operation may disclose a claimed username,
+      // and only when the constraint was identified unambiguously. Never
+      // classify arbitrary unique conflicts by matching an error message.
+      if (
+        operation === "save-profile" &&
+        (meta?.modelName === undefined || meta.modelName === "Profile") &&
+        [meta?.target, cause?.constraint, failure?.constraint].some(
+          usernameConstraint,
+        )
+      )
+        throw new ApiError(409, "username_taken", "That username is taken.");
+      throw new ApiError(409, "conflict", "This record already exists.");
+    }
+    if (code === "P1010" || hasSqlState("42501"))
       throw new ApiError(403, "forbidden", "This action is not allowed.");
-    if (code === "P2003" || cause?.originalCode === "23503")
+    if (code === "P2003" || hasSqlState("23503"))
       throw new ApiError(
         409,
         "conflict",
@@ -71,7 +173,7 @@ export async function asViewer<T>(
     // Do not expose Prisma diagnostics, SQL or connection details to Next.js.
     console.error(
       "Member database operation failed",
-      typeof code === "string" && /^P\d{4}$/.test(code) ? code : "unknown",
+      safeDatabaseDiagnostic(error),
     );
     throw new ApiError(503, "unavailable", "Member database unavailable.");
   }

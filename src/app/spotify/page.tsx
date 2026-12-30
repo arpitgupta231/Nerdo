@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Rule } from "@/components/ui/editorial";
@@ -22,7 +23,7 @@ export default async function Spotify({
   return (
     <section
       aria-labelledby="spotify-heading"
-      className="mx-auto w-full max-w-xl space-y-5 wrap-anywhere"
+      className="mx-auto w-full max-w-xl space-y-7 wrap-anywhere sm:space-y-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <a
@@ -56,12 +57,12 @@ export default async function Spotify({
           127.0.0.1 and a Spotify client ID.
         </p>
       ) : !key ? (
-        <a
+        <Link
           className="inline-flex min-h-11 items-center underline"
           href={via("/login", "/spotify")}
         >
           Sign in with a completed Nerdo profile
-        </a>
+        </Link>
       ) : (
         <>
           {until ? (

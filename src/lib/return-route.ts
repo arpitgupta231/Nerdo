@@ -9,7 +9,9 @@ export function destination(value: unknown) {
     /[\\#]|\p{Cc}/u.test(value)
   )
     return;
-  if (value === "/profile?view=posts") return value;
+  if (value === "/profile?view=matching") return "/taste?view=matching";
+  if (value === "/profile?view=posts" || value === "/taste?view=matching")
+    return value;
   const path = value.split("?")[0];
   // Resume the same album after login, dropping optional navigation context.
   if (
@@ -20,7 +22,7 @@ export function destination(value: unknown) {
   )
     return path;
   if (
-    !/^\/(catalog(\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?|communities|feed|library|taste|spotify|profile\/edit)$/.test(
+    !/^\/(catalog(\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?|communities|feed(\/communities)?|library|taste|spotify|profile\/edit)$/.test(
       path,
     )
   )
