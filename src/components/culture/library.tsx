@@ -295,6 +295,7 @@ function Shelf({
             >
               <Link
                 aria-label={"Open " + title.title}
+                prefetch={false}
                 href={"/catalog/" + title.id}
               >
                 <Poster title={title} />
@@ -308,6 +309,7 @@ function Shelf({
                 <h2 className="text-2xl">
                   <Link
                     className="hover:underline"
+                    prefetch={false}
                     href={"/catalog/" + title.id}
                   >
                     {title.title}

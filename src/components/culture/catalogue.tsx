@@ -1,4 +1,6 @@
 "use client";
+import { startTransition, useOptimistic, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { OpeningDetails } from "./catalog-loading";
 import { MusicBrainzResults } from "./musicbrainz-results";
 import { MusicResults } from "./music-results";
@@ -29,12 +31,27 @@ function query({ kind, section, q, page, mb }: Query) {
     ...(q ? { q } : {}),
   }).toString();
 }
+export function catalogSearch({ kind, mb }: Query, value: string) {
+  const q = value.trim();
+  const params = new URLSearchParams({ kind });
+  if (mb) params.set("source", "musicbrainz");
+  params.set("q", q);
+  return {
+    href: "/catalog?" + params,
+    results: { kind, mb, q, section: q ? "search" : "trending", page: 1 },
+  };
+}
+
 const grid =
   "grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-x-6";
 const feature = "col-span-full lg:col-span-3";
 const spread =
   "grid grid-cols-[34%_minmax(0,1fr)] items-center gap-4 border-b border-foreground/25 pb-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[32%_minmax(0,1fr)] lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0";
-export function Catalogue(props: Query) {
+export function Catalogue(current: Query) {
+  const router = useRouter();
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Start the existing results request while the App Router resolves the URL.
+  const [props, preview] = useOptimistic(current);
   const { kind, q, section } = props;
   const music = kind === "artist" || kind === "release-group";
   const labels: Record<string, string> = {
@@ -51,7 +68,11 @@ export function Catalogue(props: Query) {
   return (
     <section className="mb-auto w-full">
       <div className="flex flex-wrap items-end justify-between gap-4 sm:gap-6">
-        <h1 className="text-[min(3rem,15vw)] sm:text-6xl">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="text-[min(3rem,15vw)] sm:text-6xl"
+        >
           Discover<span className="text-primary">.</span>
         </h1>
         <DiscoverSearch
@@ -61,6 +82,15 @@ export function Catalogue(props: Query) {
           music={music}
           mb={props.mb}
           prompt={prompt}
+          onSearch={(value) => {
+            const search = catalogSearch(props, value);
+            // The keyed search field unmounts when the query changes.
+            heading.current?.focus({ preventScroll: true });
+            startTransition(() => {
+              preview(search.results);
+              router.push(search.href);
+            });
+          }}
         />
       </div>
       <div className="mt-4 mb-5 flex flex-wrap items-center justify-between gap-x-4 border-y border-foreground/30 py-1.5 sm:mt-6 sm:mb-7">
@@ -70,6 +100,7 @@ export function Catalogue(props: Query) {
         >
           {Object.keys(labels).map((k) => (
             <Link
+              prefetch={false}
               key={k}
               className={cn(
                 pill,
@@ -89,6 +120,7 @@ export function Catalogue(props: Query) {
           >
             {[false, true].map((mb) => (
               <Link
+                prefetch={false}
                 key={String(mb)}
                 href={href({ mb })}
                 aria-current={!!props.mb === mb ? "page" : undefined}
@@ -105,7 +137,13 @@ export function Catalogue(props: Query) {
           >
             {["trending", "popular", "upcoming"].map((s) => (
               <Link
+                prefetch={false}
                 key={s}
+                onNavigate={() =>
+                  startTransition(() =>
+                    preview({ ...props, q: "", section: s, page: 1 }),
+                  )
+                }
                 className="inline-flex min-h-11 items-center py-2 font-bold capitalize text-muted-foreground aria-[current=page]:text-foreground decoration-foreground decoration-4 underline-offset-8 hover:underline aria-[current=page]:underline"
                 href={href({ section: s, q: "" })}
                 aria-current={section === s ? "page" : undefined}
@@ -120,6 +158,7 @@ export function Catalogue(props: Query) {
         <div className="mb-2 flex flex-wrap sm:mb-6 items-center justify-between gap-x-4">
           <h2 className="min-w-0 text-3xl wrap-anywhere">Results for “{q}”</h2>
           <Link
+            prefetch={false}
             href={
               props.mb
                 ? "/catalog?kind=" + kind + "&source=musicbrainz"
@@ -205,6 +244,7 @@ export function Catalogue(props: Query) {
                         key={title.id}
                       >
                         <Link
+                          prefetch={false}
                           href={
                             "/catalog/" +
                             title.id +

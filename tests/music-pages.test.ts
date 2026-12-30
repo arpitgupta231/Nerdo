@@ -15,6 +15,11 @@ import type {
   ITunesItem,
 } from "@/modules/itunes-contract";
 
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({}),
+}));
+
 const artist: ITunesArtist = {
   provider: "itunes",
   id: "42",

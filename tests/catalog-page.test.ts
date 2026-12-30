@@ -10,6 +10,7 @@ vi.mock("@/lib/database", () => ({ albumDestination: destination }));
 const lookupTitle = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/catalog-store", () => ({ lookupTitle }));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({}),
   redirect: (path: string) => {
     throw Error(path);
   },

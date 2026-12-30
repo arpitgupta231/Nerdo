@@ -119,6 +119,7 @@ function HeaderLinks({
     const active = current === href || current.startsWith(href + "/");
     return (
       <Link
+        prefetch={href === "/login" || href === "/onboarding" ? false : null}
         aria-current={active ? "page" : undefined}
         href={
           href === "/login" || href === "/onboarding" ? via(href, target) : href
