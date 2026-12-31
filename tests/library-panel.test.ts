@@ -4,10 +4,10 @@ import { expect, it, vi } from "vitest";
 import { ActivityForms, Personal } from "@/components/culture/personal";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-it("discloses the initial Feed audience only to participants writing a new review", () => {
+it("shows the selected audience for new and linked reviews and preserves private saves", () => {
   const editor = (
     review: string | null,
-    reviewAudience: "members" | "private" | null,
+    reviewAudience: "members" | "mutuals" | "private" | null,
   ) =>
     renderToStaticMarkup(
       createElement(ActivityForms, {
@@ -19,11 +19,20 @@ it("discloses the initial Feed audience only to participants writing a new revie
     );
   expect(editor(null, "members")).toContain('value="members" selected=""');
   expect(editor(null, "members")).toContain("Only me");
-  expect(editor(null, null)).not.toContain("Feed audience");
+  expect(editor(null, "members")).toContain(">Post</button>");
+  expect(editor(null, null)).not.toContain('name="reviewAudience"');
+  expect(editor(null, null)).toContain(">Save privately</button>");
+  expect(editor(null, null)).toContain('href="/feed"');
   expect(editor("Legacy", null)).toContain("Only you");
+  expect(editor("Legacy", null)).not.toContain(">Post</button>");
+  expect(editor("Shared", "private")).toContain(">Save privately</button>");
   expect(editor("Shared", "private")).toContain("/profile?view=posts");
   expect(editor("Shared", "private")).toContain("Feed · Only me");
-  expect(editor("Shared", "private")).not.toContain('name="reviewAudience"');
+  expect(editor("Shared", "private")).toContain('value="private" selected=""');
+  expect(editor("Shared", "mutuals")).toContain('value="mutuals" selected=""');
+  expect(editor("Shared", "mutuals")).toContain(">Post</button>");
+  expect(editor("Shared", "members")).toContain('aria-label="Review audience"');
+  expect(editor("Legacy", null)).not.toContain('name="reviewAudience"');
 });
 function panel(rating: number | null) {
   return renderToStaticMarkup(

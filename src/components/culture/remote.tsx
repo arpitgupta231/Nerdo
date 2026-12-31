@@ -230,7 +230,15 @@ export function useLibraryAction({ customSuccessFocus = false } = {}) {
       done(data);
       if ("review" in payload || "rating" in payload)
         window.dispatchEvent(new Event("nerdo:review-change"));
-      setNotice(success);
+      if ("reviewAudience" in payload && data && typeof data === "object")
+        setNotice(
+          "reviewAudience" in data &&
+            (data.reviewAudience === "members" ||
+              data.reviewAudience === "mutuals")
+            ? "Posted to Feed"
+            : "Saved privately",
+        );
+      else setNotice(success);
       router.refresh();
     } catch (error) {
       setFailure(true);

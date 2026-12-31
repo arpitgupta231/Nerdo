@@ -55,6 +55,7 @@ export const activityPatch = z
     rating: ratingValue.optional(),
     review: text(5000).min(1).nullable().optional(),
     reviewAudience: audience.optional(),
+    previousReviewAudience: audience.optional(),
     spoiler: z.boolean().optional(),
     favourite: z.boolean().optional(),
     watchlist: z.boolean().optional(),
@@ -66,6 +67,8 @@ export const activityPatch = z
         v.favourite !== undefined ||
         v.watchlist !== undefined) &&
       (v.reviewAudience === undefined || typeof v.review === "string") &&
+      (v.previousReviewAudience === undefined ||
+        v.reviewAudience !== undefined) &&
       (v.spoiler === undefined || v.review !== undefined) &&
       !(v.review === null && v.spoiler),
   );

@@ -98,7 +98,9 @@ export function timeline(me: string, q: Query) {
  where (${older}::uuid is null or p.id=(select post from expression.comments where id=${older}::uuid))
  ${topicFilter}
  and (${member}::uuid is null or p.author=${member}::uuid)
- and (${!!member || !!older} or p.author<>auth.uid())
+ and (${!!member || !!older} or p.author<>auth.uid()
+      or (${!q.following && !q.community} and p.review_title_id is not null
+          and p.audience in ('members','mutuals')))
  and (${!q.following} or exists(select from expression.follows where owner=auth.uid() and target=p.author))
  and (${q.before ?? null}::timestamptz is null or (p.created,p.id)<(${q.before ?? null}::timestamptz,${q.last ?? null}::uuid))
  order by p.created desc,p.id desc limit 11`;

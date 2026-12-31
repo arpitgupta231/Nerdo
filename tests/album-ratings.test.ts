@@ -370,6 +370,16 @@ it("saves and clears private album reviews through the resolved member entry", a
     { id, review: "private", spoiler: true, reviewAudience: "private" },
   );
   mocks.findAlbum.mockResolvedValue({ id, target: source });
+  const edit = {
+    review: "Updated",
+    reviewAudience: "mutuals",
+    previousReviewAudience: "private",
+  };
+  expect((await patch({ ...identity, ...edit })).status).toBe(200);
+  expect(mocks.updateEntry).toHaveBeenLastCalledWith(expect.anything(), {
+    id,
+    ...edit,
+  });
   expect((await patch({ ...identity, review: null })).status).toBe(200);
   expect(mocks.updateEntry).toHaveBeenLastCalledWith(expect.anything(), {
     id,

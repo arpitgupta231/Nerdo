@@ -15,7 +15,7 @@ Choose a light or dark theme, or follow your device settings.
 
 The opt-in **Feed** lets you follow members, reply to posts and leave hearts. Write a text post or tag one movie, TV show, artist or album. Standalone posts default to **Only me**. Choose **Mutuals** for people you follow who follow you back, or **Members** for everyone in the Feed.
 
-For Feed participants, saving a new written review automatically creates a tagged post. The editor starts at **Members** and lets you change the audience before saving. Your rating appears with the review. A rating alone never creates a post. Existing private reviews stay private.
+For Feed participants, **Post** saves a written review to the Library and shows it as a tagged post in the main Feed and under **Profile → Posts**. Choose **Members** or **Mutuals** to share, or select **Only me** and **Save privately** to keep it off the main Feed. Your rating appears with the review. A rating alone never creates a post. Existing private reviews stay private.
 
 Join a **Community** to see posts that other participants have shared with Members and tagged for that topic. You can report posts and replies. Blocking someone removes follows in both directions and hides each person’s posts, replies and reactions from the other.
 

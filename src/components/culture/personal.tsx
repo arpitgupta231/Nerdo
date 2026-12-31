@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { Audience as AudienceSelector } from "../audience";
 import type { Audience } from "@/modules/feed-contract";
 import { audienceLabels } from "@/lib/feed-participation";
 import {
@@ -295,6 +296,45 @@ export function Personal({
 
 type ReviewFields = Pick<LibraryEntry, "review" | "spoiler" | "reviewAudience">;
 
+function ReviewActions({ entry }: { entry: ReviewFields }) {
+  const [audience, setAudience] = useState(entry.reviewAudience);
+  const shared = audience === "members" || audience === "mutuals";
+  return (
+    <>
+      {audience ? (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {audience === "members"
+            ? "All Feed members can see your review and rating."
+            : audience === "mutuals"
+              ? "Only people you follow who follow you back can see your review and rating."
+              : "Only you can see this review. It stays off the main Feed."}
+        </p>
+      ) : (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Only you can see this review in your Library.{" "}
+          {!entry.review && (
+            <>
+              To post, first choose “Show member posts” in{" "}
+              <Link className="font-semibold underline" href="/feed">
+                Feed
+              </Link>
+              .
+            </>
+          )}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2 py-1">
+        {audience && (
+          <AudienceSelector review value={audience} change={setAudience} />
+        )}
+        <Button size="sm" type="submit">
+          {shared ? "Post" : "Save privately"}
+        </Button>
+      </div>
+    </>
+  );
+}
+
 export function ActivityForms({
   group,
   entry,
@@ -304,7 +344,7 @@ export function ActivityForms({
 }: {
   group: string;
   entry: ReviewFields;
-  patch: (input: ReviewFields) => void;
+  patch: (input: ReviewFields & { previousReviewAudience?: Audience }) => void;
   add: (fields: { date: string; note: string }, reset: () => void) => void;
   album?: boolean;
 }) {
@@ -344,6 +384,10 @@ export function ActivityForms({
             patch({
               review: String(fields.get("review")).trim(),
               spoiler: fields.has("spoiler"),
+              ...(entry.review &&
+                entry.reviewAudience && {
+                  previousReviewAudience: entry.reviewAudience,
+                }),
               ...(fields.has("reviewAudience") && {
                 reviewAudience: fields.get("reviewAudience") as Audience,
               }),
@@ -369,43 +413,15 @@ export function ActivityForms({
             />
             Contains spoilers
           </label>
-          {entry.reviewAudience ? (
-            entry.review ? (
-              <p className="pb-2 text-sm text-muted-foreground">
-                Your review and rating update the{" "}
-                <Link
-                  className="font-semibold underline underline-offset-4"
-                  href="/profile?view=posts"
-                >
-                  Feed post
-                </Link>{" "}
-                ({audienceLabels[entry.reviewAudience]}).
-              </p>
-            ) : (
-              <label className="grid gap-1.5 pb-2">
-                <span className="font-semibold">Feed audience</span>
-                <select
-                  name="reviewAudience"
-                  defaultValue={entry.reviewAudience}
-                  className={fieldClass + " min-h-11 text-base sm:text-sm"}
-                >
-                  {Object.entries(audienceLabels).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-sm text-muted-foreground">
-                  Your review will appear in Feed with any rating you give it.
-                </span>
-              </label>
-            )
-          ) : (
-            <p className="pb-2 text-sm text-muted-foreground">
-              Only you can see this review in your Library.
-            </p>
+          <ReviewActions entry={entry} />
+          {entry.review && entry.reviewAudience && (
+            <Link
+              className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+              href="/profile?view=posts"
+            >
+              View in Posts
+            </Link>
           )}
-          <Button size="sm">Save review</Button>
           {entry.review && (
             <Button
               variant="ghost"

@@ -1,9 +1,9 @@
+import { Audience } from "@/components/audience";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { it, vi, expect } from "vitest";
 import {
   MemberFeed,
-  Audience,
   PostDestinationPicker,
   canPostTo,
 } from "@/components/feed";

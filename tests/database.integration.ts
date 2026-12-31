@@ -69,6 +69,11 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       const posts = await read();
       expect(posts).toHaveLength(1);
       const [post] = posts;
+      expect((await timeline(writer, {})).posts).toEqual(posts);
+      expect((await timeline(writer, { media: "tv" })).posts).toEqual(posts);
+      expect((await timeline(writer, { media: "movie" })).posts).toEqual([]);
+      expect((await timeline(writer, { following: "yes" })).posts).toEqual([]);
+      expect((await timeline(writer, { community: "tv" })).posts).toEqual([]);
       expect(post).toMatchObject({
         title_id: id,
         title: "Pilot",
@@ -118,6 +123,17 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
         await save({ review: "Only me", reviewAudience: "members" }),
       ).toMatchObject({ reviewAudience: "private" });
       expect(await read()).toEqual([]);
+      expect((await timeline(writer, {})).posts).toEqual([]);
+      await expect(
+        save({
+          review: "Stale",
+          previousReviewAudience: "members",
+          reviewAudience: "members",
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect((await timeline(writer, { member: writer })).posts).toMatchObject([
+        { id: post.id, audience: "private", body: "Only me" },
+      ]);
       expect(
         await asViewer(writer, (tx) =>
           library.list(tx, { view: "diary", page: 1 }),
@@ -126,7 +142,48 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
         total: 1,
         items: [{ review: "Only me", reviewAudience: "private" }],
       });
+      await save({
+        review: "Friends",
+        previousReviewAudience: "private",
+        reviewAudience: "mutuals",
+      });
+      expect((await timeline(writer, {})).posts).toMatchObject([
+        {
+          id: post.id,
+          audience: "mutuals",
+          body: "Friends",
+          hearts: 1,
+          commentCount: 1,
+        },
+      ]);
+      await writeFeed(reader, { action: "follow", id: writer });
+      expect(await read()).toEqual([]);
+      await writeFeed(writer, { action: "follow", id: reader });
+      expect(await read()).toMatchObject([{ id: post.id, body: "Friends" }]);
+      await save({
+        review: "Private again",
+        previousReviewAudience: "mutuals",
+        reviewAudience: "private",
+      });
+      expect(await read()).toEqual([]);
+      expect((await timeline(writer, {})).posts).toEqual([]);
+      await save({
+        review: "All",
+        previousReviewAudience: "private",
+        reviewAudience: "members",
+      });
+      expect(await read()).toMatchObject([
+        { id: post.id, audience: "members" },
+      ]);
       await save({ review: null });
+      await expect(
+        save({
+          review: "Deleted",
+          previousReviewAudience: "members",
+          reviewAudience: "members",
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect((await timeline(writer, {})).posts).toEqual([]);
       expect((await timeline(writer, { member: writer })).posts).toEqual([]);
       expect(await tasteFor(writer)).toMatchObject({ ratings: 0, viewings: 1 });
     } finally {

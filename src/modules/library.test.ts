@@ -60,6 +60,12 @@ it("keeps spoiler and review writes consistent", () => {
     { reviewAudience: "members", rating: 4 },
     { reviewAudience: "members", review: null },
     { reviewAudience: "everyone", review: "draft" },
+    { previousReviewAudience: "members", review: "draft" },
+    {
+      previousReviewAudience: "unknown",
+      reviewAudience: "members",
+      review: "draft",
+    },
     {},
   ])
     expect(entryPatch.safeParse({ id, ...input }).success).toBe(false);

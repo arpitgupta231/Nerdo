@@ -683,7 +683,7 @@
             }
           }
         },
-        "description": "A rating or review creates a diary entry when none exists. Updates preserve every log and show the current rating and review. A narrower requested audience than the existing review post returns 409 without saving."
+        "description": "A rating or review creates a diary entry when none exists. Updates preserve every log and show the current rating and review. Stale audience changes return 409 without saving."
       }
     },
     "/library/diary": {
@@ -1197,7 +1197,7 @@
     "/feed": {
       "get": {
         "operationId": "getFeed",
-        "summary": "Opt-in directory and newest ten visible posts. Explicit community posts appear only to eligible joined readers, including in general, following and member views. General, following and community timelines exclude your own posts. Use member with your own UUID for Profile posts. Supply before and last together using the returned UTC millisecond timestamp, or olderReply alone with the last visible reply ID for a single thread.",
+        "summary": "Opt-in directory and newest ten visible posts. Explicit community posts appear only to eligible joined readers, including in general, following and member views. The general timeline includes your own Members and Mutuals reviews and excludes your other posts. Following and community timelines exclude all your own posts. Use member with your own UUID for Profile posts. Supply before and last together using the returned UTC millisecond timestamp, or olderReply alone with the last visible reply ID for a single thread.",
         "security": [
           {
             "browser": []
@@ -2297,7 +2297,12 @@
                   "reviewAudience": {
                     "type": "string",
                     "enum": ["members", "mutuals", "private"],
-                    "description": "Initial Feed audience for a new written review by a participant. Omit for Library only. Edits preserve the current post audience."
+                    "description": "Select an audience for a new review. Omit for Library only. To edit the audience of a linked review, also send previousReviewAudience."
+                  },
+                  "previousReviewAudience": {
+                    "type": "string",
+                    "enum": ["members", "mutuals", "private"],
+                    "description": "Current audience displayed when editing a linked review. The review and audience are saved together. A stale or missing link returns 409."
                   }
                 },
                 "allOf": [
@@ -2316,6 +2321,18 @@
                             "minLength": 1
                           }
                         }
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "not": {
+                          "required": ["previousReviewAudience"]
+                        }
+                      },
+                      {
+                        "required": ["reviewAudience"]
                       }
                     ]
                   }
@@ -4245,7 +4262,12 @@
           "reviewAudience": {
             "type": "string",
             "enum": ["members", "mutuals", "private"],
-            "description": "Initial Feed audience for a new written review by a participant. Omit for Library only. Edits preserve the current post audience."
+            "description": "Select an audience for a new review. Omit for Library only. To edit the audience of a linked review, also send previousReviewAudience."
+          },
+          "previousReviewAudience": {
+            "type": "string",
+            "enum": ["members", "mutuals", "private"],
+            "description": "Current audience displayed when editing a linked review. The review and audience are saved together. A stale or missing link returns 409."
           }
         },
         "required": ["id"],
@@ -4268,6 +4290,18 @@
                     "minLength": 1
                   }
                 }
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "not": {
+                  "required": ["previousReviewAudience"]
+                }
+              },
+              {
+                "required": ["reviewAudience"]
               }
             ]
           }

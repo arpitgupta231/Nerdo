@@ -14,6 +14,7 @@ import {
 import { formatSocialTime } from "@/lib/social-time";
 import Link from "next/link";
 import Image from "next/image";
+import { Audience } from "./audience";
 import { PostBody } from "./post-body";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
@@ -26,7 +27,6 @@ import {
   MessageCircle,
   PenLine,
   SlidersHorizontal,
-  UsersRound,
   Settings2,
 } from "lucide-react";
 import { Collapsible } from "radix-ui";
@@ -67,46 +67,6 @@ type Props = {
 };
 const actionStyle =
   "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-bold tabular-nums text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground aria-disabled:cursor-wait";
-
-export function Audience({
-  value,
-  change,
-  disabled = false,
-}: {
-  value: Post["audience"];
-  change: (v: Post["audience"]) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <label className="relative inline-flex min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-surface px-3 text-sm font-bold focus-within:outline-2 focus-within:outline-focus">
-      {value === "private" ? (
-        <LockKeyhole size={15} aria-hidden />
-      ) : (
-        <UsersRound size={16} aria-hidden />
-      )}
-      <span className="sr-only">Post audience</span>
-      <select
-        aria-label="Post audience"
-        name="audience"
-        value={value}
-        disabled={disabled}
-        className="min-h-11 cursor-pointer appearance-none bg-transparent pr-6 font-bold"
-        onChange={(e) => change(e.target.value as Post["audience"])}
-      >
-        {Object.entries(audienceLabels).map(([v, name]) => (
-          <option key={v} value={v}>
-            {name}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        aria-hidden
-        size={15}
-        className="pointer-events-none absolute right-3"
-      />
-    </label>
-  );
-}
 
 type PostDestination = "feed" | Community;
 

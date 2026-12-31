@@ -195,8 +195,12 @@ export async function updateEntry(
     changes.push(Prisma.sql`favourite=excluded.favourite`);
   // The trigger consumes this only on the transition from no review to text.
   // Scope it to this viewer transaction and clear it on an omitted audience.
-  if (input.review)
-    await db.$queryRaw`select set_config('nerdo.review_audience',${input.reviewAudience ?? ""},true)`;
+  if (input.review) {
+    const initial = input.previousReviewAudience
+      ? ""
+      : (input.reviewAudience ?? "");
+    await db.$queryRaw`select set_config('nerdo.review_audience',${initial},true)`;
+  }
   const updated = await one(db.$queryRaw<LibraryEntry[]>`
  insert into public.library_entries (user_id,title_id,rating,review,spoiler,favourite,watchlist)
  select auth.uid(),t.id,${input.rating ?? null}::float8,${input.review ?? null}::text,
@@ -204,6 +208,20 @@ export async function updateEntry(
  from public.catalog_titles t where t.id=${input.id}::uuid
  on conflict (user_id,title_id) do update set ${Prisma.join(changes)}
  returning rating,review,spoiler,favourite,watchlist`);
+  // A linked edit must still match the audience the editor displayed. The
+  // Library write and its trigger roll back together if the post changed.
+  if (input.previousReviewAudience && input.reviewAudience) {
+    const changed = await db.$executeRaw`
+      update expression.posts set audience=${input.reviewAudience}
+      where author=auth.uid() and review_title_id=${input.id}::uuid
+        and audience=${input.previousReviewAudience}`;
+    if (changed !== 1)
+      throw new ApiError(
+        409,
+        "conflict",
+        "The review audience changed. Reload before saving.",
+      );
+  }
   // The upsert holds the (owner, title) lock until commit. The next statement
   // sees any prior writer's log, even when two first ratings race. Reuse manual
   // logs too. Diary reads join the current review/rating without copying either.

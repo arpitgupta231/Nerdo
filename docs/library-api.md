@@ -6,7 +6,7 @@ These operations require a verified cookie session or bearer token and a complet
 
 The entry, shelf and album responses include `reviewAudience`. For a new review this is the suggested audience (`members` for a Feed participant, otherwise null). Show the choice before saving. On either Library PATCH endpoint send `reviewAudience` with the new review text to automatically create a tagged Feed post for `members`, `mutuals` or `private` (Only me). Omitting it on creation keeps the review in Library only, including for older clients. Nonparticipants remain private. A rating by itself never publishes.
 
-For an existing review the field reports the current post audience or null for an unlinked review. Edits preserve the audience. Change it with the Feed audience command. A stale save requesting a narrower audience than the current post returns 409 and rolls back. The post reflects edits to text, rating and spoiler state. Clearing the review removes its post and replies without clearing independent Library data.
+For an existing review the field reports the current post audience or null for an unlinked review. Edits preserve the audience by default. To change a linked review, send its displayed audience as `previousReviewAudience` together with `reviewAudience` and the review text. The transaction rolls back with 409 if the post was withdrawn or its audience changed. New-review saves cannot widen an existing audience. Only me reviews stay off the main Feed. The post reflects edits to text, rating and spoiler state. Clearing the review removes its post and replies without clearing independent Library data.
 
 ## Reads
 
