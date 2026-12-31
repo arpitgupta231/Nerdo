@@ -5,11 +5,7 @@
     "version": "1.1.0",
     "description": "Browser clients use same-origin requests and retain all Set-Cookie values. Flutter clients use Supabase Auth SDK for sign-up, confirmation, login, token refresh and logout, then send their access token on /me. A bearer header takes precedence over cookies on /me."
   },
-  "servers": [
-    {
-      "url": "/api/v1"
-    }
-  ],
+  "servers": [{ "url": "/api/v1" }],
   "paths": {
     "/auth/google": {
       "post": {
@@ -29,10 +25,7 @@
                       "type": "object",
                       "required": ["url"],
                       "properties": {
-                        "url": {
-                          "type": "string",
-                          "format": "uri"
-                        }
+                        "url": { "type": "string", "format": "uri" }
                       }
                     }
                   }
@@ -40,22 +33,15 @@
               }
             }
           },
-          "403": {
-            "description": "Cross-origin request"
-          },
-          "503": {
-            "description": "Google sign-in unavailable"
-          }
+          "403": { "description": "Cross-origin request" },
+          "503": { "description": "Google sign-in unavailable" }
         },
         "parameters": [
           {
             "in": "query",
             "name": "returnTo",
             "description": "Optional allowlisted local page after sign-in and onboarding.",
-            "schema": {
-              "type": "string",
-              "maxLength": 2048
-            }
+            "schema": { "type": "string", "maxLength": 2048 }
           }
         ]
       }
@@ -69,9 +55,7 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Registration"
-              }
+              "schema": { "$ref": "#/components/schemas/Registration" }
             }
           }
         },
@@ -85,9 +69,7 @@
                   "additionalProperties": false,
                   "required": ["data"],
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Session"
-                    }
+                    "data": { "$ref": "#/components/schemas/Session" }
                   }
                 }
               }
@@ -97,9 +79,7 @@
             "description": "400 invalid request, 401 unauthenticated, 403 forbidden, 409 username conflict, 413 body exceeds 16 KiB, 415 expected JSON, 429 throttled, 500 internal error or 503 unavailable",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -115,9 +95,7 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Credentials"
-              }
+              "schema": { "$ref": "#/components/schemas/Credentials" }
             }
           }
         },
@@ -131,9 +109,7 @@
                   "additionalProperties": false,
                   "required": ["data"],
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Session"
-                    }
+                    "data": { "$ref": "#/components/schemas/Session" }
                   }
                 }
               }
@@ -143,9 +119,7 @@
             "description": "400 invalid request, 401 unauthenticated, 403 forbidden, 409 username conflict, 413 body exceeds 16 KiB, 415 expected JSON, 429 throttled, 500 internal error or 503 unavailable",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -156,11 +130,7 @@
       "post": {
         "operationId": "logout",
         "summary": "End the current browser session",
-        "security": [
-          {
-            "browser": []
-          }
-        ],
+        "security": [{ "browser": [] }],
         "responses": {
           "200": {
             "description": "Success",
@@ -171,9 +141,7 @@
                   "additionalProperties": false,
                   "required": ["data"],
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Session"
-                    }
+                    "data": { "$ref": "#/components/schemas/Session" }
                   }
                 }
               }
@@ -183,9 +151,7 @@
             "description": "400 invalid request, 401 unauthenticated, 403 forbidden, 409 username conflict, 413 body exceeds 16 KiB, 415 expected JSON, 429 throttled, 500 internal error or 503 unavailable",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -196,14 +162,7 @@
       "get": {
         "operationId": "getViewer",
         "summary": "Read your identity and profile. A null profile requires onboarding.",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "responses": {
           "200": {
             "description": "Success",
@@ -214,9 +173,7 @@
                   "additionalProperties": false,
                   "required": ["data"],
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Viewer"
-                    }
+                    "data": { "$ref": "#/components/schemas/Viewer" }
                   }
                 }
               }
@@ -226,9 +183,7 @@
             "description": "400 invalid request, 401 unauthenticated, 403 forbidden, 409 username conflict, 413 body exceeds 16 KiB, 415 expected JSON, 429 throttled, 500 internal error or 503 unavailable",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -237,21 +192,12 @@
       "put": {
         "operationId": "updateProfile",
         "summary": "Complete onboarding or replace your profile",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProfileInput"
-              }
+              "schema": { "$ref": "#/components/schemas/ProfileInput" }
             }
           }
         },
@@ -265,9 +211,7 @@
                   "additionalProperties": false,
                   "required": ["data"],
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Profile"
-                    }
+                    "data": { "$ref": "#/components/schemas/Profile" }
                   }
                 }
               }
@@ -277,9 +221,7 @@
             "description": "400 invalid request, 401 unauthenticated, 403 forbidden, 409 username conflict, 413 body exceeds 16 KiB, 415 expected JSON, 429 throttled, 500 internal error or 503 unavailable",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -290,35 +232,19 @@
       "get": {
         "operationId": "getOwnAvatar",
         "summary": "Read the verified user's own optional avatar",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "responses": {
           "200": {
             "description": "Private JPEG, PNG or WebP image (maximum 2 MiB)",
             "content": {
               "image/jpeg": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
+                "schema": { "type": "string", "format": "binary" }
               },
               "image/png": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
+                "schema": { "type": "string", "format": "binary" }
               },
               "image/webp": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
+                "schema": { "type": "string", "format": "binary" }
               }
             }
           },
@@ -326,9 +252,7 @@
             "description": "401 unauthenticated, 404 avatar absent or unsupported, 429 throttled, or 503 unavailable",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -344,10 +268,7 @@
           {
             "in": "query",
             "name": "kind",
-            "schema": {
-              "type": "string",
-              "enum": ["movie", "tv"]
-            }
+            "schema": { "type": "string", "enum": ["movie", "tv"] }
           },
           {
             "in": "query",
@@ -360,20 +281,12 @@
           {
             "in": "query",
             "name": "q",
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            }
+            "schema": { "type": "string", "minLength": 1, "maxLength": 120 }
           },
           {
             "in": "query",
             "name": "page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 500
-            }
+            "schema": { "type": "integer", "minimum": 1, "maximum": 500 }
           }
         ],
         "responses": {
@@ -384,9 +297,7 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/CatalogPage"
-                    }
+                    "data": { "$ref": "#/components/schemas/CatalogPage" }
                   },
                   "required": ["data"],
                   "additionalProperties": false
@@ -399,18 +310,12 @@
             "headers": {
               "Retry-After": {
                 "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 86400
-                }
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
               }
             },
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -428,10 +333,7 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           }
         ],
         "responses": {
@@ -442,9 +344,7 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Title"
-                    }
+                    "data": { "$ref": "#/components/schemas/Title" }
                   },
                   "required": ["data"],
                   "additionalProperties": false
@@ -457,18 +357,12 @@
             "headers": {
               "Retry-After": {
                 "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 86400
-                }
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
               }
             },
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -479,22 +373,12 @@
       "get": {
         "operationId": "readLibrary",
         "summary": "Supply id alone for a single title, or a view and optional page. The collection view requires collectionId.",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "parameters": [
           {
             "in": "query",
             "name": "id",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           },
           {
             "in": "query",
@@ -515,19 +399,12 @@
           {
             "in": "query",
             "name": "page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999
-            }
+            "schema": { "type": "integer", "minimum": 1, "maximum": 999999 }
           },
           {
             "in": "query",
             "name": "collectionId",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           }
         ],
         "responses": {
@@ -540,12 +417,8 @@
                   "properties": {
                     "data": {
                       "oneOf": [
-                        {
-                          "$ref": "#/components/schemas/LibraryPage"
-                        },
-                        {
-                          "$ref": "#/components/schemas/LibraryDetail"
-                        }
+                        { "$ref": "#/components/schemas/LibraryPage" },
+                        { "$ref": "#/components/schemas/LibraryDetail" }
                       ]
                     }
                   },
@@ -559,9 +432,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -570,22 +441,13 @@
       "patch": {
         "operationId": "updateLibrary",
         "summary": "Change selected fields for one title",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EntryPatch"
-              }
+              "schema": { "$ref": "#/components/schemas/EntryPatch" }
             }
           }
         },
@@ -613,22 +475,11 @@
                           "maxLength": 5000,
                           "nullable": true
                         },
-                        "spoiler": {
-                          "type": "boolean"
-                        },
-                        "favourite": {
-                          "type": "boolean"
-                        },
-                        "watchlist": {
-                          "type": "boolean"
-                        },
-                        "average": {
-                          "type": "number",
-                          "nullable": true
-                        },
-                        "ratingCount": {
-                          "type": "integer"
-                        }
+                        "spoiler": { "type": "boolean" },
+                        "favourite": { "type": "boolean" },
+                        "watchlist": { "type": "boolean" },
+                        "average": { "type": "number", "nullable": true },
+                        "ratingCount": { "type": "integer" }
                       },
                       "required": [
                         "rating",
@@ -652,9 +503,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -665,14 +514,7 @@
       "post": {
         "operationId": "logViewing",
         "summary": "Log a viewing",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -681,18 +523,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "date": {
-                    "type": "string",
-                    "format": "date"
-                  },
-                  "note": {
-                    "type": "string",
-                    "maxLength": 1000
-                  }
+                  "id": { "type": "string", "format": "uuid" },
+                  "date": { "type": "string", "format": "date" },
+                  "note": { "type": "string", "maxLength": 1000 }
                 },
                 "required": ["id", "date"],
                 "additionalProperties": false
@@ -711,10 +544,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
+                        "id": { "type": "string", "format": "uuid" }
                       },
                       "required": ["id"],
                       "additionalProperties": false
@@ -730,9 +560,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -741,14 +569,7 @@
       "delete": {
         "operationId": "removeViewing",
         "summary": "Remove one viewing by diary ID",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -756,12 +577,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid"
-                  }
-                },
+                "properties": { "id": { "type": "string", "format": "uuid" } },
                 "required": ["id"],
                 "additionalProperties": false
               }
@@ -779,10 +595,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
+                        "id": { "type": "string", "format": "uuid" }
                       },
                       "required": ["id"],
                       "additionalProperties": false
@@ -798,9 +611,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -811,14 +622,7 @@
       "post": {
         "operationId": "createCollection",
         "summary": "Manage a private collection",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -827,11 +631,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 80
-                  }
+                  "name": { "type": "string", "minLength": 1, "maxLength": 80 }
                 },
                 "required": ["name"],
                 "additionalProperties": false
@@ -850,10 +650,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
+                        "id": { "type": "string", "format": "uuid" }
                       },
                       "required": ["id"],
                       "additionalProperties": false
@@ -869,9 +666,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -880,14 +675,7 @@
       "patch": {
         "operationId": "renameCollection",
         "summary": "Manage a private collection",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -896,15 +684,8 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 80
-                  }
+                  "id": { "type": "string", "format": "uuid" },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 80 }
                 },
                 "required": ["id", "name"],
                 "additionalProperties": false
@@ -923,10 +704,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
+                        "id": { "type": "string", "format": "uuid" }
                       },
                       "required": ["id"],
                       "additionalProperties": false
@@ -942,9 +720,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -953,14 +729,7 @@
       "put": {
         "operationId": "setMembership",
         "summary": "Manage a private collection",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -969,17 +738,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "titleId": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "included": {
-                    "type": "boolean"
-                  }
+                  "id": { "type": "string", "format": "uuid" },
+                  "titleId": { "type": "string", "format": "uuid" },
+                  "included": { "type": "boolean" }
                 },
                 "required": ["id", "titleId", "included"],
                 "additionalProperties": false
@@ -998,10 +759,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
+                        "id": { "type": "string", "format": "uuid" }
                       },
                       "required": ["id"],
                       "additionalProperties": false
@@ -1017,9 +775,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -1028,14 +784,7 @@
       "delete": {
         "operationId": "deleteCollection",
         "summary": "Manage a private collection",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1043,12 +792,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid"
-                  }
-                },
+                "properties": { "id": { "type": "string", "format": "uuid" } },
                 "required": ["id"],
                 "additionalProperties": false
               }
@@ -1066,10 +810,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
+                        "id": { "type": "string", "format": "uuid" }
                       },
                       "required": ["id"],
                       "additionalProperties": false
@@ -1085,9 +826,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -1098,14 +837,7 @@
       "get": {
         "operationId": "getTaste",
         "summary": "Read signed genre and director scores for the current member",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "parameters": [],
         "responses": {
           "200": {
@@ -1115,9 +847,7 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Taste"
-                    }
+                    "data": { "$ref": "#/components/schemas/Taste" }
                   },
                   "required": ["data"],
                   "additionalProperties": false
@@ -1129,9 +859,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -1149,30 +877,20 @@
             "name": "kind",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "enum": ["artist", "release-group"]
-            }
+            "schema": { "type": "string", "enum": ["artist", "release-group"] }
           },
           {
             "name": "id",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           },
           {
             "name": "q",
             "in": "query",
             "required": false,
             "description": "Trimmed before minLength validation. Control characters are rejected.",
-            "schema": {
-              "type": "string",
-              "minLength": 2,
-              "maxLength": 100
-            }
+            "schema": { "type": "string", "minLength": 2, "maxLength": 100 }
           },
           {
             "name": "limit",
@@ -1200,9 +918,7 @@
                         {
                           "type": "object",
                           "properties": {
-                            "item": {
-                              "$ref": "#/components/schemas/MusicItem"
-                            }
+                            "item": { "$ref": "#/components/schemas/MusicItem" }
                           },
                           "required": ["item"],
                           "additionalProperties": false
@@ -1234,18 +950,12 @@
             "headers": {
               "Retry-After": {
                 "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 86400
-                }
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
               }
             },
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -1256,14 +966,7 @@
       "get": {
         "operationId": "getFeed",
         "summary": "Opt-in directory and newest ten visible posts. Explicit community posts appear only to eligible joined readers, including in general, following and member views. General, following and community timelines exclude your own posts. Use member with your own UUID for Profile posts. Supply before and last together using the returned UTC millisecond timestamp, or olderReply alone with the last visible reply ID for a single thread.",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "responses": {
           "200": {
             "description": "Success",
@@ -1280,12 +983,8 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
-                        "joined": {
-                          "type": "boolean"
-                        },
-                        "staff": {
-                          "type": "boolean"
-                        },
+                        "joined": { "type": "boolean" },
+                        "staff": { "type": "boolean" },
                         "people": {
                           "type": "array",
                           "items": {
@@ -1296,15 +995,9 @@
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                               },
-                              "handle": {
-                                "type": "string"
-                              },
-                              "following": {
-                                "type": "boolean"
-                              },
-                              "mutual": {
-                                "type": "boolean"
-                              }
+                              "handle": { "type": "string" },
+                              "following": { "type": "boolean" },
+                              "mutual": { "type": "boolean" }
                             },
                             "required": ["id", "handle", "following", "mutual"],
                             "additionalProperties": false
@@ -1318,9 +1011,7 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           }
                         },
-                        "moreReports": {
-                          "type": "boolean"
-                        },
+                        "moreReports": { "type": "boolean" },
                         "reports": {
                           "type": "array",
                           "items": {
@@ -1331,12 +1022,8 @@
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                               },
-                              "reason": {
-                                "type": "string"
-                              },
-                              "excerpt": {
-                                "type": "string"
-                              }
+                              "reason": { "type": "string" },
+                              "excerpt": { "type": "string" }
                             },
                             "required": ["id", "reason", "excerpt"],
                             "additionalProperties": false
@@ -1357,12 +1044,8 @@
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                               },
-                              "handle": {
-                                "type": "string"
-                              },
-                              "body": {
-                                "type": "string"
-                              },
+                              "handle": { "type": "string" },
+                              "body": { "type": "string" },
                               "created": {
                                 "type": "string",
                                 "format": "date-time"
@@ -1377,16 +1060,9 @@
                                 "description": "Explicit destination (feed or registered community slug). Null marks legacy tag-derived routing.",
                                 "nullable": true
                               },
-                              "hearts": {
-                                "type": "integer"
-                              },
-                              "liked": {
-                                "type": "boolean"
-                              },
-                              "title": {
-                                "nullable": true,
-                                "type": "string"
-                              },
+                              "hearts": { "type": "integer" },
+                              "liked": { "type": "boolean" },
+                              "title": { "nullable": true, "type": "string" },
                               "title_id": {
                                 "nullable": true,
                                 "type": "string",
@@ -1404,9 +1080,7 @@
                                 "type": "string",
                                 "enum": ["album", "artist"]
                               },
-                              "moreReplies": {
-                                "type": "boolean"
-                              },
+                              "moreReplies": { "type": "boolean" },
                               "comments": {
                                 "type": "array",
                                 "items": {
@@ -1422,12 +1096,8 @@
                                       "format": "uuid",
                                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                     },
-                                    "handle": {
-                                      "type": "string"
-                                    },
-                                    "body": {
-                                      "type": "string"
-                                    }
+                                    "handle": { "type": "string" },
+                                    "body": { "type": "string" }
                                   },
                                   "required": [
                                     "id",
@@ -1438,8 +1108,12 @@
                                   "additionalProperties": false
                                 }
                               },
-                              "commentCount": {
-                                "type": "integer"
+                              "commentCount": { "type": "integer" },
+                              "itunes_id": {
+                                "nullable": true,
+                                "type": "string",
+                                "pattern": "^[1-9][0-9]{0,15}$",
+                                "description": "Exact iTunes store ID (positive safe integer); mutually exclusive with title and MusicBrainz references."
                               }
                             },
                             "required": [
@@ -1462,9 +1136,7 @@
                             "additionalProperties": false
                           }
                         },
-                        "more": {
-                          "type": "boolean"
-                        },
+                        "more": { "type": "boolean" },
                         "communityJoined": {
                           "type": "boolean",
                           "description": "Only returned for community views after Feed opt-in. If false, the timeline is empty."
@@ -1494,9 +1166,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -1505,10 +1175,7 @@
           {
             "in": "query",
             "name": "q",
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-z0-9_]{1,24}$"
-            }
+            "schema": { "type": "string", "pattern": "^[a-z0-9_]{1,24}$" }
           },
           {
             "in": "query",
@@ -1522,10 +1189,7 @@
           {
             "in": "query",
             "name": "following",
-            "schema": {
-              "type": "string",
-              "enum": ["yes"]
-            }
+            "schema": { "type": "string", "enum": ["yes"] }
           },
           {
             "in": "query",
@@ -1579,14 +1243,7 @@
       "post": {
         "operationId": "changeFeed",
         "summary": "Act as the authenticated member",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "responses": {
           "200": {
             "description": "Success",
@@ -1597,11 +1254,7 @@
                   "properties": {
                     "data": {
                       "type": "object",
-                      "properties": {
-                        "ok": {
-                          "type": "boolean"
-                        }
-                      },
+                      "properties": { "ok": { "type": "boolean" } },
                       "required": ["ok"],
                       "additionalProperties": false
                     }
@@ -1616,9 +1269,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -1632,10 +1283,7 @@
                   {
                     "type": "object",
                     "properties": {
-                      "action": {
-                        "type": "string",
-                        "enum": ["join", "leave"]
-                      }
+                      "action": { "type": "string", "enum": ["join", "leave"] }
                     },
                     "required": ["action"],
                     "additionalProperties": false
@@ -1668,10 +1316,7 @@
                   {
                     "type": "object",
                     "properties": {
-                      "action": {
-                        "type": "string",
-                        "enum": ["post"]
-                      },
+                      "action": { "type": "string", "enum": ["post"] },
                       "body": {
                         "type": "string",
                         "description": "Trimmed; NUL bytes are rejected.",
@@ -1689,20 +1334,40 @@
                         "default": "feed"
                       },
                       "attachment": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": ["title", "album", "artist"]
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["title", "album", "artist"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              }
+                            },
+                            "required": ["kind", "id"],
+                            "additionalProperties": false
                           },
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["itunes-album", "itunes-artist"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[1-9][0-9]{0,15}$",
+                                "description": "Positive safe integer decimal, maximum 9007199254740991."
+                              }
+                            },
+                            "required": ["kind", "id"],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": ["kind", "id"],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "required": ["action", "body", "audience"],
@@ -1711,10 +1376,7 @@
                   {
                     "type": "object",
                     "properties": {
-                      "action": {
-                        "type": "string",
-                        "enum": ["audience"]
-                      },
+                      "action": { "type": "string", "enum": ["audience"] },
                       "id": {
                         "type": "string",
                         "format": "uuid",
@@ -1731,10 +1393,7 @@
                   {
                     "type": "object",
                     "properties": {
-                      "action": {
-                        "type": "string",
-                        "enum": ["comment"]
-                      },
+                      "action": { "type": "string", "enum": ["comment"] },
                       "id": {
                         "type": "string",
                         "format": "uuid",
@@ -1775,10 +1434,7 @@
                   {
                     "type": "object",
                     "properties": {
-                      "action": {
-                        "type": "string",
-                        "enum": ["review"]
-                      },
+                      "action": { "type": "string", "enum": ["review"] },
                       "id": {
                         "type": "string",
                         "format": "uuid",
@@ -1803,14 +1459,7 @@
       "get": {
         "operationId": "getDiscovery",
         "summary": "Read your community choices and up to 20 opted-in matches, ordered by shared genre count then handle. Only the intersection is shown.",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "responses": {
           "200": {
             "description": "Success",
@@ -1822,9 +1471,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "participating": {
-                          "type": "boolean"
-                        },
+                        "participating": { "type": "boolean" },
                         "communities": {
                           "type": "array",
                           "items": {
@@ -1873,9 +1520,7 @@
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                               },
-                              "handle": {
-                                "type": "string"
-                              },
+                              "handle": { "type": "string" },
                               "shared": {
                                 "minItems": 1,
                                 "maxItems": 5,
@@ -1930,9 +1575,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -1941,14 +1584,7 @@
       "post": {
         "operationId": "updateDiscovery",
         "summary": "After joining Feed, join or leave a topic, or replace matching preferences with up to five distinct genres. An empty selection disables matching.",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "responses": {
           "200": {
             "description": "Success",
@@ -1959,11 +1595,7 @@
                   "properties": {
                     "data": {
                       "type": "object",
-                      "properties": {
-                        "ok": {
-                          "type": "boolean"
-                        }
-                      },
+                      "properties": { "ok": { "type": "boolean" } },
                       "required": ["ok"],
                       "additionalProperties": false
                     }
@@ -1978,9 +1610,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -1994,10 +1624,7 @@
                   {
                     "type": "object",
                     "properties": {
-                      "action": {
-                        "type": "string",
-                        "enum": ["join", "leave"]
-                      },
+                      "action": { "type": "string", "enum": ["join", "leave"] },
                       "community": {
                         "type": "string",
                         "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
@@ -2010,10 +1637,7 @@
                   {
                     "type": "object",
                     "properties": {
-                      "action": {
-                        "type": "string",
-                        "enum": ["match"]
-                      },
+                      "action": { "type": "string", "enum": ["match"] },
                       "genres": {
                         "maxItems": 5,
                         "type": "array",
@@ -2064,10 +1688,7 @@
             "name": "kind",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "enum": ["artist", "album"]
-            }
+            "schema": { "type": "string", "enum": ["artist", "album"] }
           },
           {
             "name": "id",
@@ -2084,11 +1705,7 @@
             "in": "query",
             "required": false,
             "description": "Trimmed before minLength validation. Control characters are rejected.",
-            "schema": {
-              "type": "string",
-              "minLength": 2,
-              "maxLength": 100
-            }
+            "schema": { "type": "string", "minLength": 2, "maxLength": 100 }
           },
           {
             "name": "limit",
@@ -2140,9 +1757,7 @@
                                   {
                                     "$ref": "#/components/schemas/ITunesArtist"
                                   },
-                                  {
-                                    "$ref": "#/components/schemas/ITunesAlbum"
-                                  }
+                                  { "$ref": "#/components/schemas/ITunesAlbum" }
                                 ]
                               },
                               "maxItems": 20
@@ -2165,18 +1780,12 @@
             "headers": {
               "Retry-After": {
                 "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 86400
-                }
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
               }
             },
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -2191,29 +1800,17 @@
             "in": "query",
             "name": "provider",
             "required": true,
-            "schema": {
-              "type": "string",
-              "enum": ["itunes", "musicbrainz"]
-            }
+            "schema": { "type": "string", "enum": ["itunes", "musicbrainz"] }
           },
           {
             "in": "query",
             "name": "id",
             "required": true,
             "description": "Apple collection ID or MusicBrainz release group UUID, matching provider",
-            "schema": {
-              "type": "string"
-            }
+            "schema": { "type": "string" }
           }
         ],
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "responses": {
           "200": {
             "description": "Private member rating and favourite with Nerdo aggregate",
@@ -2223,35 +1820,19 @@
                   "type": "object",
                   "required": ["data"],
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/AlbumRating"
-                    }
+                    "data": { "$ref": "#/components/schemas/AlbumRating" }
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid source, rating or favourite"
-          },
-          "401": {
-            "description": "Sign in"
-          },
-          "403": {
-            "description": "Complete onboarding"
-          },
-          "404": {
-            "description": "Album missing"
-          },
-          "409": {
-            "description": "Album scope changed or link conflict"
-          },
-          "429": {
-            "description": "Provider rate limit"
-          },
-          "503": {
-            "description": "Album verification unavailable"
-          }
+          "400": { "description": "Invalid source, rating or favourite" },
+          "401": { "description": "Sign in" },
+          "403": { "description": "Complete onboarding" },
+          "404": { "description": "Album missing" },
+          "409": { "description": "Album scope changed or link conflict" },
+          "429": { "description": "Provider rate limit" },
+          "503": { "description": "Album verification unavailable" }
         }
       },
       "patch": {
@@ -2265,17 +1846,11 @@
                 "additionalProperties": false,
                 "required": ["source", "target"],
                 "anyOf": [
-                  {
-                    "required": ["rating"]
-                  },
-                  {
-                    "required": ["favourite"]
-                  }
+                  { "required": ["rating"] },
+                  { "required": ["favourite"] }
                 ],
                 "properties": {
-                  "source": {
-                    "$ref": "#/components/schemas/AlbumSource"
-                  },
+                  "source": { "$ref": "#/components/schemas/AlbumSource" },
                   "rating": {
                     "type": "number",
                     "minimum": 0.5,
@@ -2283,25 +1858,14 @@
                     "multipleOf": 0.5,
                     "nullable": true
                   },
-                  "favourite": {
-                    "type": "boolean"
-                  },
-                  "target": {
-                    "$ref": "#/components/schemas/AlbumSource"
-                  }
+                  "favourite": { "type": "boolean" },
+                  "target": { "$ref": "#/components/schemas/AlbumSource" }
                 }
               }
             }
           }
         },
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "responses": {
           "200": {
             "description": "Private member rating and favourite with Nerdo aggregate",
@@ -2311,35 +1875,19 @@
                   "type": "object",
                   "required": ["data"],
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/AlbumRating"
-                    }
+                    "data": { "$ref": "#/components/schemas/AlbumRating" }
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid source, rating or favourite"
-          },
-          "401": {
-            "description": "Sign in"
-          },
-          "403": {
-            "description": "Complete onboarding"
-          },
-          "404": {
-            "description": "Album missing"
-          },
-          "409": {
-            "description": "Album scope changed or link conflict"
-          },
-          "429": {
-            "description": "Provider rate limit"
-          },
-          "503": {
-            "description": "Album verification unavailable"
-          }
+          "400": { "description": "Invalid source, rating or favourite" },
+          "401": { "description": "Sign in" },
+          "403": { "description": "Complete onboarding" },
+          "404": { "description": "Album missing" },
+          "409": { "description": "Album scope changed or link conflict" },
+          "429": { "description": "Provider rate limit" },
+          "503": { "description": "Album verification unavailable" }
         },
         "description": "Send the original source and echo the exact target from GET. The server independently resolves the identity. Send rating, favourite or both. A null rating clears only your own rating; favourite is independent."
       }
@@ -2347,16 +1895,8 @@
     "/related-posts": {
       "get": {
         "operationId": "getRelatedPosts",
-        "summary": "Up to 10 newest viewer-visible posts tagged with the exact canonical title, album or artist UUID; guest/onboarding returns an empty list. Community and post audience permissions apply.",
-        "security": [
-          {},
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "summary": "Read visible posts attached to an exact screen title, MusicBrainz record or iTunes edition/artist",
+        "security": [{}, { "browser": [] }, { "mobile": [] }],
         "parameters": [
           {
             "in": "query",
@@ -2364,7 +1904,13 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": ["title", "album", "artist"]
+              "enum": [
+                "title",
+                "album",
+                "artist",
+                "itunes-album",
+                "itunes-artist"
+              ]
             }
           },
           {
@@ -2372,8 +1918,11 @@
             "name": "id",
             "required": true,
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "oneOf": [
+                { "type": "string", "format": "uuid" },
+                { "type": "string", "pattern": "^[1-9][0-9]{0,15}$" }
+              ],
+              "description": "UUID for title, album and artist; positive safe integer decimal for iTunes identities."
             }
           }
         ],
@@ -2394,20 +1943,10 @@
                           "items": {
                             "type": "object",
                             "properties": {
-                              "id": {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              "author": {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              "handle": {
-                                "type": "string"
-                              },
-                              "body": {
-                                "type": "string"
-                              },
+                              "id": { "type": "string", "format": "uuid" },
+                              "author": { "type": "string", "format": "uuid" },
+                              "handle": { "type": "string" },
+                              "body": { "type": "string" },
                               "created": {
                                 "type": "string",
                                 "format": "date-time"
@@ -2443,9 +1982,7 @@
             "description": "Validation, authorization or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -2456,14 +1993,7 @@
       "get": {
         "operationId": "searchPeople",
         "summary": "Search participating member handles visible to the viewer under the existing directory and block policies. Excludes the viewer; returns up to 20 rows. Non-participating viewers receive an empty list.",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "responses": {
           "200": {
             "description": "Success",
@@ -2475,9 +2005,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "participating": {
-                          "type": "boolean"
-                        },
+                        "participating": { "type": "boolean" },
                         "people": {
                           "maxItems": 20,
                           "type": "array",
@@ -2489,15 +2017,9 @@
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                               },
-                              "handle": {
-                                "type": "string"
-                              },
-                              "following": {
-                                "type": "boolean"
-                              },
-                              "mutual": {
-                                "type": "boolean"
-                              }
+                              "handle": { "type": "string" },
+                              "following": { "type": "boolean" },
+                              "mutual": { "type": "boolean" }
                             },
                             "required": ["id", "handle", "following", "mutual"],
                             "additionalProperties": false
@@ -2518,9 +2040,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -2531,10 +2051,7 @@
             "name": "q",
             "required": true,
             "description": "Non-empty handle fragment; optional @ prefix; case insensitive. Blank queries are not allowed.",
-            "schema": {
-              "type": "string",
-              "pattern": "^@?[A-Za-z0-9_]{1,24}$"
-            }
+            "schema": { "type": "string", "pattern": "^@?[A-Za-z0-9_]{1,24}$" }
           }
         ]
       }
@@ -2543,23 +2060,13 @@
       "get": {
         "operationId": "getCommunities",
         "summary": "Search registered community metadata and list only the authenticated viewer's joined slugs.",
-        "security": [
-          {
-            "browser": []
-          },
-          {
-            "mobile": []
-          }
-        ],
+        "security": [{ "browser": [] }, { "mobile": [] }],
         "parameters": [
           {
             "name": "q",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 120
-            }
+            "schema": { "type": "string", "maxLength": 120 }
           }
         ],
         "responses": {
@@ -2573,9 +2080,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "participating": {
-                          "type": "boolean"
-                        },
+                        "participating": { "type": "boolean" },
                         "joined": {
                           "type": "array",
                           "items": {
@@ -2590,26 +2095,17 @@
                           "items": {
                             "type": "object",
                             "properties": {
-                              "id": {
-                                "type": "string",
-                                "format": "uuid"
-                              },
+                              "id": { "type": "string", "format": "uuid" },
                               "slug": {
                                 "type": "string",
                                 "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
                                 "description": "Registered community slug; feed is reserved."
                               },
-                              "title": {
-                                "type": "string"
-                              },
-                              "description": {
-                                "type": "string"
-                              },
+                              "title": { "type": "string" },
+                              "description": { "type": "string" },
                               "rules": {
                                 "type": "array",
-                                "items": {
-                                  "type": "string"
-                                }
+                                "items": { "type": "string" }
                               },
                               "mediaKind": {
                                 "type": "string",
@@ -2653,9 +2149,7 @@
             "description": "Validation, authorization, resource, quota or service error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
+                "schema": { "$ref": "#/components/schemas/Error" }
               }
             }
           }
@@ -2698,13 +2192,8 @@
                               "read"
                             ],
                             "properties": {
-                              "id": {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              "handle": {
-                                "type": "string"
-                              },
+                              "id": { "type": "string", "format": "uuid" },
+                              "handle": { "type": "string" },
                               "kind": {
                                 "type": "string",
                                 "enum": ["follow", "heart", "comment"]
@@ -2713,9 +2202,7 @@
                                 "type": "string",
                                 "format": "date-time"
                               },
-                              "read": {
-                                "type": "boolean"
-                              }
+                              "read": { "type": "boolean" }
                             }
                           }
                         }
@@ -2726,18 +2213,10 @@
               }
             }
           },
-          "400": {
-            "description": "Unexpected query"
-          },
-          "401": {
-            "description": "Sign in required"
-          },
-          "403": {
-            "description": "Onboarding required"
-          },
-          "503": {
-            "description": "Notifications unavailable"
-          }
+          "400": { "description": "Unexpected query" },
+          "401": { "description": "Sign in required" },
+          "403": { "description": "Onboarding required" },
+          "503": { "description": "Notifications unavailable" }
         }
       },
       "post": {
@@ -2756,10 +2235,7 @@
                     "type": "array",
                     "minItems": 1,
                     "maxItems": 25,
-                    "items": {
-                      "type": "string",
-                      "format": "uuid"
-                    }
+                    "items": { "type": "string", "format": "uuid" }
                   }
                 }
               }
@@ -2779,10 +2255,7 @@
                       "type": "object",
                       "required": ["ok"],
                       "properties": {
-                        "ok": {
-                          "type": "boolean",
-                          "enum": [true]
-                        }
+                        "ok": { "type": "boolean", "enum": [true] }
                       }
                     }
                   }
@@ -2790,24 +2263,12 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid request"
-          },
-          "401": {
-            "description": "Sign in required"
-          },
-          "403": {
-            "description": "Forbidden or onboarding required"
-          },
-          "413": {
-            "description": "Payload too large"
-          },
-          "415": {
-            "description": "Unsupported media type"
-          },
-          "503": {
-            "description": "Notifications unavailable"
-          }
+          "400": { "description": "Invalid request" },
+          "401": { "description": "Sign in required" },
+          "403": { "description": "Forbidden or onboarding required" },
+          "413": { "description": "Payload too large" },
+          "415": { "description": "Unsupported media type" },
+          "503": { "description": "Notifications unavailable" }
         }
       }
     },
@@ -2827,29 +2288,17 @@
                     "data": {
                       "type": "object",
                       "required": ["shared"],
-                      "properties": {
-                        "shared": {
-                          "type": "boolean"
-                        }
-                      }
+                      "properties": { "shared": { "type": "boolean" } }
                     }
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid query or request"
-          },
-          "401": {
-            "description": "Sign in required"
-          },
-          "403": {
-            "description": "Forbidden or onboarding required"
-          },
-          "503": {
-            "description": "Unavailable"
-          }
+          "400": { "description": "Invalid query or request" },
+          "401": { "description": "Sign in required" },
+          "403": { "description": "Forbidden or onboarding required" },
+          "503": { "description": "Unavailable" }
         }
       },
       "post": {
@@ -2863,11 +2312,7 @@
                 "type": "object",
                 "required": ["shared"],
                 "additionalProperties": false,
-                "properties": {
-                  "shared": {
-                    "type": "boolean"
-                  }
-                }
+                "properties": { "shared": { "type": "boolean" } }
               }
             }
           }
@@ -2884,35 +2329,19 @@
                     "data": {
                       "type": "object",
                       "required": ["shared"],
-                      "properties": {
-                        "shared": {
-                          "type": "boolean"
-                        }
-                      }
+                      "properties": { "shared": { "type": "boolean" } }
                     }
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid query or request"
-          },
-          "401": {
-            "description": "Sign in required"
-          },
-          "403": {
-            "description": "Forbidden or onboarding required"
-          },
-          "413": {
-            "description": "Payload too large"
-          },
-          "415": {
-            "description": "Unsupported media type"
-          },
-          "503": {
-            "description": "Unavailable"
-          }
+          "400": { "description": "Invalid query or request" },
+          "401": { "description": "Sign in required" },
+          "403": { "description": "Forbidden or onboarding required" },
+          "413": { "description": "Payload too large" },
+          "415": { "description": "Unsupported media type" },
+          "503": { "description": "Unavailable" }
         }
       }
     }
@@ -2925,33 +2354,21 @@
         "name": "sb-<project-ref>-auth-token",
         "description": "Project-specific Supabase cookie, possibly chunked. Use a cookie jar."
       },
-      "mobile": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT"
-      }
+      "mobile": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
     },
     "schemas": {
       "Session": {
         "type": "object",
         "additionalProperties": false,
         "required": ["authenticated"],
-        "properties": {
-          "authenticated": {
-            "type": "boolean"
-          }
-        }
+        "properties": { "authenticated": { "type": "boolean" } }
       },
       "Credentials": {
         "type": "object",
         "additionalProperties": false,
         "required": ["email", "password"],
         "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "maxLength": 254
-          },
+          "email": { "type": "string", "format": "email", "maxLength": 254 },
           "password": {
             "type": "string",
             "minLength": 1,
@@ -2965,11 +2382,7 @@
         "additionalProperties": false,
         "required": ["email", "password"],
         "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "maxLength": 254
-          },
+          "email": { "type": "string", "format": "email", "maxLength": 254 },
           "password": {
             "type": "string",
             "minLength": 8,
@@ -2984,19 +2397,9 @@
         "additionalProperties": false,
         "required": ["username", "display_name", "bio"],
         "properties": {
-          "username": {
-            "type": "string",
-            "pattern": "^[a-z0-9_]{3,24}$"
-          },
-          "display_name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "bio": {
-            "type": "string",
-            "maxLength": 240
-          }
+          "username": { "type": "string", "pattern": "^[a-z0-9_]{3,24}$" },
+          "display_name": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "bio": { "type": "string", "maxLength": 240 }
         }
       },
       "Profile": {
@@ -3004,23 +2407,10 @@
         "additionalProperties": false,
         "required": ["id", "username", "display_name", "bio"],
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "username": {
-            "type": "string",
-            "pattern": "^[a-z0-9_]{3,24}$"
-          },
-          "display_name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "bio": {
-            "type": "string",
-            "maxLength": 240
-          }
+          "id": { "type": "string", "format": "uuid" },
+          "username": { "type": "string", "pattern": "^[a-z0-9_]{3,24}$" },
+          "display_name": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "bio": { "type": "string", "maxLength": 240 }
         }
       },
       "Viewer": {
@@ -3028,36 +2418,21 @@
         "additionalProperties": false,
         "required": ["id", "email", "profile"],
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string",
-            "nullable": true
-          },
+          "id": { "type": "string", "format": "uuid" },
+          "email": { "type": "string", "nullable": true },
           "profile": {
             "type": "object",
             "additionalProperties": false,
             "required": ["id", "username", "display_name", "bio"],
             "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "username": {
-                "type": "string",
-                "pattern": "^[a-z0-9_]{3,24}$"
-              },
+              "id": { "type": "string", "format": "uuid" },
+              "username": { "type": "string", "pattern": "^[a-z0-9_]{3,24}$" },
               "display_name": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 60
               },
-              "bio": {
-                "type": "string",
-                "maxLength": 240
-              }
+              "bio": { "type": "string", "maxLength": 240 }
             },
             "nullable": true
           }
@@ -3073,12 +2448,8 @@
             "additionalProperties": false,
             "required": ["code", "message"],
             "properties": {
-              "code": {
-                "type": "string"
-              },
-              "message": {
-                "type": "string"
-              }
+              "code": { "type": "string" },
+              "message": { "type": "string" }
             }
           }
         }
@@ -3095,76 +2466,25 @@
             "type": "object",
             "description": "Detail only, when the overview is blank. The kind matches this title. The external ID is a canonical positive safe integer in decimal notation.",
             "properties": {
-              "provider": {
-                "type": "string",
-                "enum": ["tmdb"]
-              },
-              "kind": {
-                "type": "string",
-                "enum": ["movie", "tv"]
-              },
-              "id": {
-                "type": "string",
-                "pattern": "^[1-9][0-9]{0,15}$"
-              }
+              "provider": { "type": "string", "enum": ["tmdb"] },
+              "kind": { "type": "string", "enum": ["movie", "tv"] },
+              "id": { "type": "string", "pattern": "^[1-9][0-9]{0,15}$" }
             },
             "required": ["provider", "kind", "id"],
             "additionalProperties": false
           },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string",
-            "enum": ["movie", "tv"]
-          },
-          "title": {
-            "type": "string"
-          },
-          "overview": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "poster": {
-            "type": "string",
-            "format": "uri",
-            "nullable": true
-          },
-          "backdrop": {
-            "type": "string",
-            "format": "uri",
-            "nullable": true
-          },
-          "genres": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "directors": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "cast": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "average": {
-            "type": "number",
-            "nullable": true
-          },
-          "ratingCount": {
-            "type": "integer"
-          }
+          "id": { "type": "string", "format": "uuid" },
+          "kind": { "type": "string", "enum": ["movie", "tv"] },
+          "title": { "type": "string" },
+          "overview": { "type": "string" },
+          "date": { "type": "string", "format": "date", "nullable": true },
+          "poster": { "type": "string", "format": "uri", "nullable": true },
+          "backdrop": { "type": "string", "format": "uri", "nullable": true },
+          "genres": { "type": "array", "items": { "type": "string" } },
+          "directors": { "type": "array", "items": { "type": "string" } },
+          "cast": { "type": "array", "items": { "type": "string" } },
+          "average": { "type": "number", "nullable": true },
+          "ratingCount": { "type": "integer" }
         },
         "required": [
           "id",
@@ -3187,16 +2507,10 @@
         "properties": {
           "items": {
             "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Title"
-            }
+            "items": { "$ref": "#/components/schemas/Title" }
           },
-          "page": {
-            "type": "integer"
-          },
-          "pages": {
-            "type": "integer"
-          }
+          "page": { "type": "integer" },
+          "pages": { "type": "integer" }
         },
         "required": ["items", "page", "pages"],
         "additionalProperties": false
@@ -3222,20 +2536,12 @@
                   "maxLength": 5000,
                   "nullable": true
                 },
-                "spoiler": {
-                  "type": "boolean"
-                },
-                "favourite": {
-                  "type": "boolean"
-                },
-                "watchlist": {
-                  "type": "boolean"
-                },
+                "spoiler": { "type": "boolean" },
+                "favourite": { "type": "boolean" },
+                "watchlist": { "type": "boolean" },
                 "title": {
                   "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/Title"
-                    },
+                    { "$ref": "#/components/schemas/Title" },
                     {
                       "type": "object",
                       "properties": {
@@ -3248,10 +2554,7 @@
                           "type": "object",
                           "description": "Detail only, when the overview is blank. The kind matches this title. The external ID is a canonical positive safe integer in decimal notation.",
                           "properties": {
-                            "provider": {
-                              "type": "string",
-                              "enum": ["tmdb"]
-                            },
+                            "provider": { "type": "string", "enum": ["tmdb"] },
                             "kind": {
                               "type": "string",
                               "enum": ["movie", "tv"]
@@ -3264,20 +2567,10 @@
                           "required": ["provider", "kind", "id"],
                           "additionalProperties": false
                         },
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "kind": {
-                          "type": "string",
-                          "enum": ["album"]
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "overview": {
-                          "type": "string"
-                        },
+                        "id": { "type": "string", "format": "uuid" },
+                        "kind": { "type": "string", "enum": ["album"] },
+                        "title": { "type": "string" },
+                        "overview": { "type": "string" },
                         "date": {
                           "type": "string",
                           "format": "date",
@@ -3295,29 +2588,18 @@
                         },
                         "genres": {
                           "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
+                          "items": { "type": "string" }
                         },
                         "directors": {
                           "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
+                          "items": { "type": "string" }
                         },
                         "cast": {
                           "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
+                          "items": { "type": "string" }
                         },
-                        "average": {
-                          "type": "number",
-                          "nullable": true
-                        },
-                        "ratingCount": {
-                          "type": "integer"
-                        }
+                        "average": { "type": "number", "nullable": true },
+                        "ratingCount": { "type": "integer" }
                       },
                       "required": [
                         "id",
@@ -3347,10 +2629,7 @@
                   "format": "date",
                   "nullable": true
                 },
-                "note": {
-                  "type": "string",
-                  "nullable": true
-                }
+                "note": { "type": "string", "nullable": true }
               },
               "required": [
                 "rating",
@@ -3371,29 +2650,16 @@
             "items": {
               "type": "object",
               "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "name": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 80
-                },
-                "included": {
-                  "type": "boolean"
-                }
+                "id": { "type": "string", "format": "uuid" },
+                "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+                "included": { "type": "boolean" }
               },
               "required": ["id", "name", "included"],
               "additionalProperties": false
             }
           },
-          "page": {
-            "type": "integer"
-          },
-          "pages": {
-            "type": "integer"
-          }
+          "page": { "type": "integer" },
+          "pages": { "type": "integer" }
         },
         "required": ["items", "collections", "page", "pages"],
         "additionalProperties": false
@@ -3417,15 +2683,9 @@
                 "maxLength": 5000,
                 "nullable": true
               },
-              "spoiler": {
-                "type": "boolean"
-              },
-              "favourite": {
-                "type": "boolean"
-              },
-              "watchlist": {
-                "type": "boolean"
-              }
+              "spoiler": { "type": "boolean" },
+              "favourite": { "type": "boolean" },
+              "watchlist": { "type": "boolean" }
             },
             "required": [
               "rating",
@@ -3441,18 +2701,9 @@
             "items": {
               "type": "object",
               "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "name": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 80
-                },
-                "included": {
-                  "type": "boolean"
-                }
+                "id": { "type": "string", "format": "uuid" },
+                "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+                "included": { "type": "boolean" }
               },
               "required": ["id", "name", "included"],
               "additionalProperties": false
@@ -3465,33 +2716,21 @@
       "Taste": {
         "type": "object",
         "properties": {
-          "version": {
-            "type": "integer"
-          },
-          "ratings": {
-            "type": "integer"
-          },
-          "favourites": {
-            "type": "integer"
-          },
-          "viewings": {
-            "type": "integer"
-          },
+          "version": { "type": "integer" },
+          "ratings": { "type": "integer" },
+          "favourites": { "type": "integer" },
+          "viewings": { "type": "integer" },
           "genres": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "name": {
-                  "type": "string"
-                },
+                "name": { "type": "string" },
                 "id": {
                   "type": "string",
                   "description": "Provider-scoped identity when available. Legacy labels omit this field."
                 },
-                "score": {
-                  "type": "number"
-                }
+                "score": { "type": "number" }
               },
               "required": ["name", "score"],
               "additionalProperties": false
@@ -3502,16 +2741,12 @@
             "items": {
               "type": "object",
               "properties": {
-                "name": {
-                  "type": "string"
-                },
+                "name": { "type": "string" },
                 "id": {
                   "type": "string",
                   "description": "Provider-scoped identity when available. Legacy labels omit this field."
                 },
-                "score": {
-                  "type": "number"
-                }
+                "score": { "type": "number" }
               },
               "required": ["name", "score"],
               "additionalProperties": false
@@ -3531,10 +2766,7 @@
       "EntryPatch": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
+          "id": { "type": "string", "format": "uuid" },
           "rating": {
             "type": "number",
             "minimum": 0.5,
@@ -3548,15 +2780,9 @@
             "maxLength": 5000,
             "nullable": true
           },
-          "spoiler": {
-            "type": "boolean"
-          },
-          "favourite": {
-            "type": "boolean"
-          },
-          "watchlist": {
-            "type": "boolean"
-          }
+          "spoiler": { "type": "boolean" },
+          "favourite": { "type": "boolean" },
+          "watchlist": { "type": "boolean" }
         },
         "required": ["id"],
         "additionalProperties": false,
@@ -3581,64 +2807,27 @@
               "additionalProperties": false,
               "required": ["id", "title", "type", "firstReleaseDate"],
               "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
+                "id": { "type": "string", "format": "uuid" },
                 "title": {
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 2000
                 },
-                "type": {
-                  "type": "string",
-                  "enum": ["Album", "EP", "Single"]
-                },
-                "firstReleaseDate": {
-                  "type": "string",
-                  "nullable": true
-                }
+                "type": { "type": "string", "enum": ["Album", "EP", "Single"] },
+                "firstReleaseDate": { "type": "string", "nullable": true }
               }
             }
           },
-          "provider": {
-            "type": "string",
-            "enum": ["musicbrainz"]
-          },
-          "kind": {
-            "type": "string",
-            "enum": ["artist", "release-group"]
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string",
-            "nullable": true
-          },
-          "country": {
-            "type": "string",
-            "nullable": true
-          },
-          "artistCredit": {
-            "type": "string",
-            "nullable": true
-          },
-          "firstReleaseDate": {
-            "type": "string",
-            "nullable": true
-          },
-          "disambiguation": {
-            "type": "string",
-            "nullable": true
-          },
-          "edition": {
-            "$ref": "#/components/schemas/MusicEdition"
-          },
+          "provider": { "type": "string", "enum": ["musicbrainz"] },
+          "kind": { "type": "string", "enum": ["artist", "release-group"] },
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "type": { "type": "string", "nullable": true },
+          "country": { "type": "string", "nullable": true },
+          "artistCredit": { "type": "string", "nullable": true },
+          "firstReleaseDate": { "type": "string", "nullable": true },
+          "disambiguation": { "type": "string", "nullable": true },
+          "edition": { "$ref": "#/components/schemas/MusicEdition" },
           "area": {
             "type": "string",
             "nullable": true,
@@ -3672,54 +2861,28 @@
         "description": "One representative release, present only on release-group details when a valid edition is known. Empty media with tracklistUnavailable indicates a temporary provider failure.",
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "nullable": true
-          },
-          "country": {
-            "type": "string",
-            "nullable": true
-          },
-          "date": {
-            "type": "string",
-            "nullable": true
-          },
-          "tracklistUnavailable": {
-            "type": "boolean"
-          },
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "status": { "type": "string", "nullable": true },
+          "country": { "type": "string", "nullable": true },
+          "date": { "type": "string", "nullable": true },
+          "tracklistUnavailable": { "type": "boolean" },
           "media": {
             "type": "array",
             "maxItems": 100,
             "items": {
               "type": "object",
               "properties": {
-                "position": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "format": {
-                  "type": "string",
-                  "nullable": true
-                },
+                "position": { "type": "integer", "minimum": 1 },
+                "format": { "type": "string", "nullable": true },
                 "tracks": {
                   "type": "array",
                   "maxItems": 500,
                   "items": {
                     "type": "object",
                     "properties": {
-                      "number": {
-                        "type": "string"
-                      },
-                      "title": {
-                        "type": "string"
-                      },
+                      "number": { "type": "string" },
+                      "title": { "type": "string" },
                       "durationMs": {
                         "type": "integer",
                         "minimum": 1,
@@ -3750,20 +2913,13 @@
       "ITunesArtist": {
         "type": "object",
         "properties": {
-          "provider": {
-            "type": "string",
-            "enum": ["itunes"]
-          },
+          "provider": { "type": "string", "enum": ["itunes"] },
           "id": {
             "type": "string",
             "pattern": "^[1-9][0-9]{0,15}$",
             "description": "Positive decimal iTunes ID, at most 9007199254740991. Never a Nerdo UUID or MBID."
           },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          },
+          "name": { "type": "string", "minLength": 1, "maxLength": 2000 },
           "genre": {
             "type": "string",
             "minLength": 1,
@@ -3776,30 +2932,20 @@
             "nullable": true,
             "description": "Validated Apple Music link for this US entry."
           },
-          "kind": {
-            "type": "string",
-            "enum": ["artist"]
-          }
+          "kind": { "type": "string", "enum": ["artist"] }
         },
         "required": ["provider", "id", "name", "genre", "storeUrl", "kind"]
       },
       "ITunesAlbum": {
         "type": "object",
         "properties": {
-          "provider": {
-            "type": "string",
-            "enum": ["itunes"]
-          },
+          "provider": { "type": "string", "enum": ["itunes"] },
           "id": {
             "type": "string",
             "pattern": "^[1-9][0-9]{0,15}$",
             "description": "Positive decimal iTunes ID, at most 9007199254740991. Never a Nerdo UUID or MBID."
           },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          },
+          "name": { "type": "string", "minLength": 1, "maxLength": 2000 },
           "genre": {
             "type": "string",
             "minLength": 1,
@@ -3812,10 +2958,7 @@
             "nullable": true,
             "description": "Validated Apple Music link for this US entry."
           },
-          "kind": {
-            "type": "string",
-            "enum": ["album"]
-          },
+          "kind": { "type": "string", "enum": ["album"] },
           "artistId": {
             "type": "string",
             "pattern": "^[1-9][0-9]{0,15}$",
@@ -3833,11 +2976,7 @@
             "format": "date",
             "nullable": true
           },
-          "trackCount": {
-            "type": "integer",
-            "minimum": 1,
-            "nullable": true
-          },
+          "trackCount": { "type": "integer", "minimum": 1, "nullable": true },
           "advisory": {
             "type": "string",
             "enum": ["explicit", "cleaned", "notExplicit", null],
@@ -3866,32 +3005,16 @@
             "pattern": "^[1-9][0-9]{0,15}$",
             "description": "Positive decimal iTunes ID, at most 9007199254740991. Never a Nerdo UUID or MBID."
           },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          },
+          "name": { "type": "string", "minLength": 1, "maxLength": 2000 },
           "artistCredit": {
             "type": "string",
             "minLength": 1,
             "maxLength": 2000,
             "nullable": true
           },
-          "disc": {
-            "type": "integer",
-            "minimum": 1,
-            "nullable": true
-          },
-          "number": {
-            "type": "integer",
-            "minimum": 1,
-            "nullable": true
-          },
-          "durationMs": {
-            "type": "integer",
-            "minimum": 1,
-            "nullable": true
-          }
+          "disc": { "type": "integer", "minimum": 1, "nullable": true },
+          "number": { "type": "integer", "minimum": 1, "nullable": true },
+          "durationMs": { "type": "integer", "minimum": 1, "nullable": true }
         },
         "required": [
           "id",
@@ -3905,17 +3028,13 @@
       },
       "ITunesArtistDetail": {
         "allOf": [
-          {
-            "$ref": "#/components/schemas/ITunesArtist"
-          },
+          { "$ref": "#/components/schemas/ITunesArtist" },
           {
             "type": "object",
             "properties": {
               "releases": {
                 "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/ITunesAlbum"
-                },
+                "items": { "$ref": "#/components/schemas/ITunesAlbum" },
                 "maxItems": 25
               }
             },
@@ -3925,17 +3044,13 @@
       },
       "ITunesAlbumDetail": {
         "allOf": [
-          {
-            "$ref": "#/components/schemas/ITunesAlbum"
-          },
+          { "$ref": "#/components/schemas/ITunesAlbum" },
           {
             "type": "object",
             "properties": {
               "songs": {
                 "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/ITunesSong"
-                },
+                "items": { "$ref": "#/components/schemas/ITunesSong" },
                 "maxItems": 200
               }
             },
@@ -3950,14 +3065,8 @@
             "additionalProperties": false,
             "required": ["provider", "id"],
             "properties": {
-              "provider": {
-                "type": "string",
-                "enum": ["itunes"]
-              },
-              "id": {
-                "type": "string",
-                "pattern": "^[1-9][0-9]{0,15}$"
-              }
+              "provider": { "type": "string", "enum": ["itunes"] },
+              "id": { "type": "string", "pattern": "^[1-9][0-9]{0,15}$" }
             }
           },
           {
@@ -3965,14 +3074,8 @@
             "additionalProperties": false,
             "required": ["provider", "id"],
             "properties": {
-              "provider": {
-                "type": "string",
-                "enum": ["musicbrainz"]
-              },
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              }
+              "provider": { "type": "string", "enum": ["musicbrainz"] },
+              "id": { "type": "string", "format": "uuid" }
             }
           }
         ]
@@ -3988,20 +3091,10 @@
             "multipleOf": 0.5,
             "nullable": true
           },
-          "favourite": {
-            "type": "boolean"
-          },
-          "average": {
-            "type": "number",
-            "nullable": true
-          },
-          "ratingCount": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "target": {
-            "$ref": "#/components/schemas/AlbumSource"
-          }
+          "favourite": { "type": "boolean" },
+          "average": { "type": "number", "nullable": true },
+          "ratingCount": { "type": "integer", "minimum": 0 },
+          "target": { "$ref": "#/components/schemas/AlbumSource" }
         }
       }
     }

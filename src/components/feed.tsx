@@ -26,7 +26,12 @@ import {
 } from "lucide-react";
 import { Collapsible } from "radix-ui";
 import { FeedSections } from "./feed-sections";
-import { FeedTagPicker, catalog, type FeedTag } from "./feed-tag-picker";
+import {
+  FeedTagPicker,
+  catalog,
+  tagKindLabel,
+  type FeedTag,
+} from "./feed-tag-picker";
 import {
   Monogram,
   Options,
@@ -168,7 +173,7 @@ export function PostDestinationPicker({
 }
 
 function Reference({ post: p }: { post: Post }) {
-  const id = p.title_id ?? p.music_id;
+  const id = p.title_id ?? p.itunes_id ?? p.music_id;
   if (!id) return null;
   const { Icon, tint } = topics[p.music_kind ?? "movie"];
   const fallback =
@@ -179,7 +184,14 @@ function Reference({ post: p }: { post: Post }) {
         : "Title";
   return (
     <Link
-      href={catalog(p.music_kind ?? "title", id)}
+      href={catalog(
+        p.itunes_id
+          ? p.music_kind === "artist"
+            ? "itunes-artist"
+            : "itunes-album"
+          : (p.music_kind ?? "title"),
+        id,
+      )}
       prefetch={false}
       className="group col-span-full inline-flex min-h-11 w-fit max-w-full items-center gap-2 font-display text-lg leading-tight font-bold tracking-tight sm:col-start-2 xl:col-span-1 xl:col-start-3 xl:max-w-80"
     >
@@ -603,7 +615,9 @@ export function MemberFeed({
                 >
                   {draft ||
                     (selected
-                      ? "Write about this " + selected.attachment.kind + "…"
+                      ? "Write about this " +
+                        tagKindLabel(selected.attachment.kind) +
+                        "…"
                       : "What stayed with you?")}
                 </button>
                 <PenLine size={17} aria-hidden className="shrink-0" />

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { attachment, audience } from "./feed-contract";
 
 // Exact canonical identifiers only: a Nerdo screen UUID, or the MusicBrainz
-// artist/release-group UUID already accepted when writing a tagged post.
+// artist/release-group UUID, or an exact iTunes artist/edition identifier.
 export const relatedPostsQuery = attachment;
 
 export const relatedPostsData = z.object({

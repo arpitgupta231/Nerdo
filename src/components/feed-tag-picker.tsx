@@ -8,13 +8,15 @@ import { attachment } from "@/modules/feed-contract";
 import type { Title } from "@/modules/culture-types";
 import type { MediaKind } from "@/modules/discovery-contract";
 import type { MusicItem } from "@/modules/music-contract";
+import type { ITunesItem } from "@/modules/itunes-contract";
+import { albumFacts } from "./culture/music-results";
 import { Remote } from "./culture/remote";
 import { Poster } from "./culture/title";
 import { quietInk, paperField } from "./ui/editorial";
 import { cn } from "@/lib/utils";
 
-type Item = Title | MusicItem;
-type Kind = Item["kind"];
+type Item = Title | MusicItem | ITunesItem;
+type Kind = Title["kind"] | MusicItem["kind"];
 export type FeedTag = {
   attachment: z.infer<typeof attachment>;
   item?: Item;
@@ -27,12 +29,31 @@ const filters = {
 };
 
 export function catalog(kind: FeedTag["attachment"]["kind"], id: string) {
-  return kind === "title"
-    ? "/catalog/" + id
-    : "/catalog/music/" + kind + "/" + id;
+  if (kind === "title") return "/catalog/" + id;
+  if (kind === "itunes-album" || kind === "itunes-artist")
+    return "/catalog/music/itunes/" + kind.slice(7) + "/" + id;
+  return "/catalog/music/" + kind + "/" + id;
+}
+
+export function tagKindLabel(kind: FeedTag["attachment"]["kind"]) {
+  return kind === "itunes-album"
+    ? "album"
+    : kind === "itunes-artist"
+      ? "artist"
+      : kind;
 }
 
 export function tagFor(item: Item, kind: Kind): FeedTag | undefined {
+  if ("provider" in item && item.provider === "itunes") {
+    if (item.kind !== (kind === "release-group" ? "album" : kind)) return;
+    const result = attachment.safeParse({
+      kind: item.kind === "album" ? "itunes-album" : "itunes-artist",
+      id: item.id,
+    });
+    if (result.success) return { attachment: result.data, item };
+    return;
+  }
+  // Legacy tagged drafts still render their exact MusicBrainz references.
   if (item.kind !== kind) return;
   const result = attachment.safeParse({
     kind:
@@ -70,13 +91,17 @@ function Summary({ item }: { item: Item }) {
                 item.kind === "movie" ? "Movie" : "TV show",
                 item.date?.slice(0, 4),
               ]
-            : [
-                item.kind === "artist" ? "Artist" : item.type || "Album",
-                item.artistCredit,
-                item.firstReleaseDate?.slice(0, 4),
-                item.country,
-                item.disambiguation,
-              ]
+            : item.provider === "itunes"
+              ? item.kind === "artist"
+                ? ["Artist", item.genre]
+                : ["Album", item.artistCredit, albumFacts(item)]
+              : [
+                  item.kind === "artist" ? "Artist" : item.type || "Album",
+                  item.artistCredit,
+                  item.firstReleaseDate?.slice(0, 4),
+                  item.country,
+                  item.disambiguation,
+                ]
           )
             .filter(Boolean)
             .join(" · ")}
@@ -90,7 +115,13 @@ export function tagSearchPath(kind: Kind, query: string) {
   const q = query.trim();
   if (kind === "artist" || kind === "release-group") {
     if (q.length < 2 || q.length > 100) return;
-    return "music/catalog?" + new URLSearchParams({ kind, q });
+    return (
+      "music/itunes?" +
+      new URLSearchParams({
+        kind: kind === "release-group" ? "album" : kind,
+        q,
+      })
+    );
   }
   if (!q || q.length > 120) return;
   return (
@@ -269,7 +300,7 @@ function TagSearch({
       </div>
       {music && query.trim() && !path && (
         <p role="status" className="text-xs">
-          Enter 2 to 100 characters to search MusicBrainz.
+          Enter 2 to 100 characters to search.
         </p>
       )}
       {expanded && (
@@ -308,7 +339,7 @@ function TagSearch({
                         role="status"
                       >
                         {tags.length} {tags.length === 1 ? "result" : "results"}{" "}
-                        &middot; {music ? "MusicBrainz" : "TMDB"}
+                        &middot; {music ? "iTunes" : "TMDB"}
                       </p>
                       {tags.map((tag, i) => (
                         <div
@@ -370,7 +401,7 @@ export function FeedTagPicker({
             {selected.item ? (
               <Summary item={selected.item} />
             ) : (
-              <>Linked {selected.attachment.kind} ↗</>
+              <>Linked {tagKindLabel(selected.attachment.kind)} ↗</>
             )}
           </Link>
           <button

@@ -75,7 +75,7 @@ export function timeline(me: string, q: Query) {
     const rows = await db.$queryRaw<
       Omit<Feed["posts"][number], "moreReplies">[]
     >`
- select p.id,p.body,p.author,p.audience,p.destination,p.title_id,t.title,p.music_id,p.music_kind,m.handle,
+ select p.id,p.body,p.author,p.audience,p.destination,p.title_id,t.title,p.music_id,p.itunes_id,p.music_kind,m.handle,
  to_char(p.created at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') created,
  (select count(*)::int from expression.hearts where post=p.id) hearts,
  exists(select from expression.hearts where post=p.id and author=auth.uid()) liked,
@@ -124,8 +124,18 @@ export function writeFeed(me: string, c: Command) {
         case "post": {
           const a = c.attachment;
           const title = a?.kind === "title" ? a.id : null;
-          const music = a && a.kind !== "title" ? a : null;
-          return run`insert into expression.posts(body,audience,destination,title_id,music_id,music_kind) select ${c.body},${c.audience},${c.destination ?? "feed"},${title}::uuid,${music?.id ?? null}::uuid,${music?.kind ?? null} where ${title}::uuid is null or exists(select from public.catalog_titles where id=${title}::uuid and kind in ('movie','tv'))`;
+          const music =
+            a && (a.kind === "album" || a.kind === "artist") ? a : null;
+          const store =
+            a && (a.kind === "itunes-album" || a.kind === "itunes-artist")
+              ? a
+              : null;
+          const musicKind = store
+            ? store.kind === "itunes-album"
+              ? "album"
+              : "artist"
+            : (music?.kind ?? null);
+          return run`insert into expression.posts(body,audience,destination,title_id,music_id,itunes_id,music_kind) select ${c.body},${c.audience},${c.destination ?? "feed"},${title}::uuid,${music?.id ?? null}::uuid,${store?.id ?? null},${musicKind} where ${title}::uuid is null or exists(select from public.catalog_titles where id=${title}::uuid and kind in ('movie','tv'))`;
         }
         case "audience":
           return run`update expression.posts set audience=${c.audience} where id=${id}::uuid`;

@@ -88,34 +88,48 @@ export async function readITunesCatalog(
       items: await provider.search(value.kind, value.q, value.limit ?? 10),
     };
   } catch (error) {
-    if (!(error instanceof EditionError)) throw error;
-    switch (error.reason) {
-      case "missing":
-        throw new ApiError(
-          404,
-          "not_found",
-          "Entry not found in the US iTunes catalogue.",
-        );
-      case "invalid":
-        throw new ApiError(
-          502,
-          "provider_error",
-          "iTunes returned an unexpected response.",
-        );
-      case "limited":
-        throw new ApiError(
-          429,
-          "rate_limited",
-          "iTunes requests are paused. Please wait before trying again.",
-          error.retryAfter ?? 4,
-        );
-      case "unavailable":
-        throw new ApiError(
-          503,
-          "provider_unavailable",
-          "iTunes is temporarily unavailable.",
-          error.retryAfter,
-        );
-    }
+    mapITunesError(error);
+  }
+}
+
+export async function verifyITunesTag(kind: "artist" | "album", id: string) {
+  try {
+    const item = await itunes.verify(kind, id);
+    if (item.provider !== "itunes" || item.kind !== kind || item.id !== id)
+      throw new EditionError("invalid");
+  } catch (error) {
+    mapITunesError(error);
+  }
+}
+
+function mapITunesError(error: unknown): never {
+  if (!(error instanceof EditionError)) throw error;
+  switch (error.reason) {
+    case "missing":
+      throw new ApiError(
+        404,
+        "not_found",
+        "Entry not found in the US iTunes catalogue.",
+      );
+    case "invalid":
+      throw new ApiError(
+        502,
+        "provider_error",
+        "iTunes returned an unexpected response.",
+      );
+    case "limited":
+      throw new ApiError(
+        429,
+        "rate_limited",
+        "iTunes requests are paused. Please wait before trying again.",
+        error.retryAfter ?? 4,
+      );
+    case "unavailable":
+      throw new ApiError(
+        503,
+        "provider_unavailable",
+        "iTunes is temporarily unavailable.",
+        error.retryAfter,
+      );
   }
 }

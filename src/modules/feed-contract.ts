@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { itunesId } from "./itunes-contract";
 import { community, mediaKind } from "./discovery-contract";
 const id = z.uuid();
 const text = (max: number) =>
@@ -10,10 +11,14 @@ const text = (max: number) =>
     .refine((value) => !value.includes("\0"));
 export const audience = z.enum(["private", "mutuals", "members"]);
 export const destination = z.union([z.literal("feed"), community]);
-export const attachment = z.strictObject({
-  kind: z.enum(["title", "album", "artist"]),
-  id,
-});
+// Keep native iTunes decimal identifiers separate from legacy MusicBrainz UUIDs.
+export const attachment = z.union([
+  z.strictObject({ kind: z.enum(["title", "album", "artist"]), id }),
+  z.strictObject({
+    kind: z.enum(["itunes-album", "itunes-artist"]),
+    id: itunesId,
+  }),
+]);
 export const feedQuery = z
   .strictObject({
     q: z
@@ -118,6 +123,7 @@ export const feedData = z.object({
       title: z.string().nullable(),
       title_id: id.nullable(),
       music_id: id.nullable(),
+      itunes_id: itunesId.nullable().optional(),
       music_kind: z.enum(["album", "artist"]).nullable(),
       moreReplies: z.boolean(),
       comments: z.array(entry),

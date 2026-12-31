@@ -115,3 +115,18 @@ it("remounts related posts when the viewer changes", () => {
   expect(first.key).toBe("first-viewer");
   expect(second.key).toBe("second-viewer");
 });
+
+it.each(["itunes-album", "itunes-artist"] as const)(
+  "reads exact native %s tags",
+  async (kind) => {
+    expect((await get("kind=" + kind + "&id=42")).status).toBe(200);
+    expect(relatedPosts).toHaveBeenCalledWith(viewer, { kind, id: "42" });
+  },
+);
+it.each(["01", "9007199254740992", id])(
+  "rejects invalid iTunes identities %s",
+  async (key) => {
+    expect((await get("kind=itunes-album&id=" + key)).status).toBe(400);
+    expect(relatedPosts).not.toHaveBeenCalled();
+  },
+);

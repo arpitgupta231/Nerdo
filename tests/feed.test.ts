@@ -2,6 +2,7 @@ import { expect, it, vi, beforeEach } from "vitest";
 import { GET, POST } from "@/app/api/v1/feed/route";
 import { requireMember } from "@/modules/viewer";
 import { writeFeed, timeline, participates } from "@/modules/feed-repository";
+import { verifyITunesTag } from "@/modules/itunes-catalog";
 import { lookupMusic } from "@/modules/music-catalog";
 import { feedQuery } from "@/modules/feed-contract";
 import { ApiError, unauthorized } from "@/lib/api/http";
@@ -11,6 +12,7 @@ vi.mock("@/modules/feed-repository", () => ({
   timeline: vi.fn(),
   participates: vi.fn(),
 }));
+vi.mock("@/modules/itunes-catalog", () => ({ verifyITunesTag: vi.fn() }));
 vi.mock("@/modules/music-catalog", () => ({ lookupMusic: vi.fn() }));
 const id = "10000000-0000-4000-8000-000000000001";
 const url = "http://localhost/api/v1/feed";
@@ -197,3 +199,20 @@ it("keeps the Feed default compatible with older clients and permits explicit Fe
   expect((await post({ ...c, destination: "feed" })).status).toBe(200);
   expect(writeFeed).toHaveBeenLastCalledWith(id, { ...c, destination: "feed" });
 });
+
+it.each(["album", "artist"] as const)(
+  "verifies only the exact iTunes %s attachment before saving",
+  async (kind) => {
+    vi.mocked(participates).mockResolvedValueOnce(true);
+    const c = {
+      action: "post",
+      audience: "members",
+      body: "Thoughts",
+      attachment: { kind: "itunes-" + kind, id: "42" },
+    };
+    expect((await post(c)).status).toBe(200);
+    expect(verifyITunesTag).toHaveBeenCalledWith(kind, "42");
+    expect(lookupMusic).not.toHaveBeenCalled();
+    expect(writeFeed).toHaveBeenCalledWith(id, c);
+  },
+);

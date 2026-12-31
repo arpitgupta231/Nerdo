@@ -64,8 +64,8 @@ function ITunesContent({
   search?: MusicSearch;
 }) {
   const metadata = useCatalogMetadata(item);
-  // Reuse the same verified identity as the existing Tag a post action.
-  // Store IDs and ambiguous or absent matches never become post tags.
+  // Keep legacy MusicBrainz discussions visible only when the exact store
+  // identity independently maps to a verified MusicBrainz record.
   const match =
     metadata?.music?.kind === item.kind ? metadata.music : undefined;
   return (
@@ -91,7 +91,21 @@ function ITunesContent({
       ) : (
         <Tracklist item={item} />
       )}
-      {match && <RelatedPosts kind={match.kind} id={match.mbid} />}
+      <RelatedPosts
+        kind={item.kind === "artist" ? "itunes-artist" : "itunes-album"}
+        id={item.id}
+      />
+      {match && (
+        <RelatedPosts
+          kind={match.kind}
+          id={match.mbid}
+          label={
+            item.kind === "artist"
+              ? "MusicBrainz artist posts"
+              : "Release group posts"
+          }
+        />
+      )}
     </section>
   );
 }
@@ -170,44 +184,24 @@ function ITunesHeader({
         </div>
       </div>
       <WikidataDescription result={metadata} />
-      <MusicActions item={item} music={metadata?.music} />
+      <MusicActions item={item} />
     </header>
   );
 }
 
-export function MusicActions({
-  item,
-  music,
-}: {
-  item: ITunesDetail;
-  music?: CatalogMetadata["music"];
-}) {
-  const match = music?.kind === item.kind ? music : undefined;
+export function MusicActions({ item }: { item: ITunesDetail }) {
   return (
     <>
       {item.kind === "album" && (
         <AlbumRatingPanel source={{ provider: "itunes", id: item.id }} />
       )}
-      {match ? (
-        <Link
-          prefetch={false}
-          className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
-          href={"/feed?kind=" + match.kind + "&id=" + match.mbid}
-        >
-          Tag a post
-        </Link>
-      ) : (
-        <details className="mt-1">
-          <summary className="w-fit cursor-pointer py-3 text-sm font-bold">
-            Tag a post
-          </summary>
-          <p className="text-sm text-muted-foreground" role="status">
-            {item.kind === "artist"
-              ? "This artist can’t be tagged yet."
-              : "This album can’t be tagged yet."}
-          </p>
-        </details>
-      )}
+      <Link
+        prefetch={false}
+        className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+        href={"/feed?kind=itunes-" + item.kind + "&id=" + item.id}
+      >
+        Tag a post
+      </Link>
     </>
   );
 }
