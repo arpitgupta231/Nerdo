@@ -137,7 +137,7 @@ export function FavouriteShelves({
           <Link
             href={library}
             prefetch={false}
-            className="font-semibold underline underline-offset-4"
+            className="font-semibold underline underline-offset-4 max-sm:flex max-sm:min-h-11 max-sm:w-fit max-sm:items-center"
           >
             Manage in Library
           </Link>

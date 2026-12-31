@@ -254,7 +254,7 @@ export function Communities({ data }: { data: CommunityDirectory }) {
           <Link
             href="/taste?view=matching"
             prefetch={false}
-            className="font-bold underline"
+            className="font-bold underline underline-offset-4 max-sm:flex max-sm:min-h-11 max-sm:w-fit max-sm:items-center"
           >
             Manage taste matching in Taste.
           </Link>

@@ -20,6 +20,8 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({}),
 }));
 
+const longCredit =
+  "North Station Trio feat. " + "The Lantern Orchestra, ".repeat(6) + "Mira";
 const artist: ITunesArtist = {
   provider: "itunes",
   id: "42",
@@ -97,7 +99,7 @@ vi.mock("@/components/culture/remote", () => ({
                 {
                   id: "2",
                   name: "Outro",
-                  artistCredit: null,
+                  artistCredit: longCredit,
                   disc: params.get("id") === "98" ? 1 : 2,
                   number: 1,
                   durationMs: null,
@@ -212,6 +214,15 @@ it("links iTunes releases and credits while retaining the original search", asyn
     expect(html).not.toMatch(/tabindex="-1"/);
   }
 });
+it("keeps full track credits separate from titles and timings before measuring overflow", async () => {
+  const html = await itunesPage("album", album.id);
+  const intro = html.match(/<li\b[^>]*>[^]*?Intro[^]*?<\/li>/)?.[0];
+  expect(intro?.replace(/<[^>]+>/g, "")).toContain("IntroGuest1:05");
+  expect(html).toContain(">" + longCredit + "</span>");
+  expect(html.match(/overflow-hidden whitespace-nowrap/g)).toHaveLength(2);
+  expect(html).not.toContain("mask-image");
+});
+
 it("separates unknown tracks even when the only known disc is 1", async () => {
   const html = await itunesPage("album", "98");
   expect(html).toContain("Disc 1");

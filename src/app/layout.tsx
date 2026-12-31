@@ -36,17 +36,17 @@ export default function RootLayout({
             <header className="@container/masthead flex flex-wrap items-center justify-between gap-x-1 border-b border-foreground/20 pt-3 sm:gap-x-3 md:py-4">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 font-display text-3xl min-[375px]:text-4xl font-bold tracking-[-0.08em]"
+                className="inline-flex items-center gap-1.5 font-display text-3xl @min-[21rem]/masthead:text-4xl font-bold tracking-[-0.08em]"
               >
                 <Image
-                  className="size-9 min-[375px]:size-11"
+                  className="size-9 @min-[21rem]/masthead:size-11"
                   src={icon}
                   width={44}
                   height={44}
                   alt=""
                   unoptimized
                 />
-                nerdo
+                <span className="@max-[17rem]/masthead:sr-only">nerdo</span>
               </Link>
               <RouteProgress />
               <Navigation />

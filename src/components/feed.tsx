@@ -507,7 +507,7 @@ export function MemberFeed({
                   <select
                     id="feed-filter"
                     value={filter}
-                    className="min-h-11 min-w-0 flex-1 cursor-pointer bg-transparent text-sm font-bold"
+                    className="min-h-11 min-w-0 flex-1 cursor-pointer bg-transparent text-base sm:text-sm font-bold"
                     onChange={(e) => {
                       const v = e.target.value;
                       router.push(
@@ -680,7 +680,7 @@ export function MemberFeed({
                       <h2 className="min-w-0 font-sans text-sm font-bold tracking-tight">
                         <Link
                           href={member(p.handle)}
-                          className="inline-flex min-h-6 items-center sm:min-h-9 hover:underline"
+                          className="inline-flex min-h-11 items-center max-sm:-my-2 sm:min-h-9 hover:underline"
                         >
                           @{p.handle}
                         </Link>

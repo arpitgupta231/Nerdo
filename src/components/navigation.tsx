@@ -210,7 +210,7 @@ export function HeaderLinks({
   }
   return (
     <>
-      <div className="flex items-center gap-1 min-[375px]:gap-3 @min-[40rem]/masthead:order-last @min-[40rem]/masthead:gap-2 @min-[55rem]/masthead:gap-4">
+      <div className="flex items-center gap-1 @min-[21rem]/masthead:gap-3 @min-[40rem]/masthead:order-last @min-[40rem]/masthead:gap-2 @min-[55rem]/masthead:gap-4">
         <ThemeMenu />
         {state === "member" && avatar && (
           <NotificationBell key={avatar.owner} />
@@ -219,7 +219,7 @@ export function HeaderLinks({
       </div>
       <nav
         aria-label="Explore"
-        className="mt-2 grid w-full grid-cols-4 text-[.8125rem] min-[375px]:text-sm sm:text-base @min-[40rem]/masthead:mt-0 @min-[40rem]/masthead:flex @min-[40rem]/masthead:w-auto @min-[40rem]/masthead:gap-5 @min-[40rem]/masthead:text-sm @min-[55rem]/masthead:gap-8 @min-[55rem]/masthead:text-base"
+        className="mt-2 grid w-full grid-cols-4 text-[.8125rem] @min-[21rem]/masthead:text-sm sm:text-base @min-[40rem]/masthead:mt-0 @min-[40rem]/masthead:flex @min-[40rem]/masthead:w-auto @min-[40rem]/masthead:gap-5 @min-[40rem]/masthead:text-sm @min-[55rem]/masthead:gap-8 @min-[55rem]/masthead:text-base"
       >
         {link("/catalog", "Discover")}
         {link("/feed", "Feed")}

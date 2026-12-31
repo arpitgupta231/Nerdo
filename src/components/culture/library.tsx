@@ -377,7 +377,7 @@ function Shelf({
                 )}
                 <h2 className="text-2xl">
                   <Link
-                    className="hover:underline"
+                    className="hover:underline max-sm:-my-1.5 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
                     prefetch={false}
                     href={"/catalog/" + title.id}
                   >

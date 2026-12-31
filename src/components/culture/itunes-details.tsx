@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Popover } from "radix-ui";
 import { AlbumRatingPanel } from "./album-rating";
 import { ArrowUpRight, Mic2, PenLine } from "lucide-react";
 import type { ITunesDetail, ITunesKind } from "@/modules/itunes-contract";
@@ -223,6 +225,71 @@ export function MusicActions({ item }: { item: ITunesDetail }) {
   );
 }
 
+function TrackCredit({ credit }: { credit: string }) {
+  const line = useRef<HTMLSpanElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const [clipped, setClipped] = useState(false);
+
+  useLayoutEffect(() => {
+    const container = line.current;
+    const content = text.current;
+    if (!container || !content) return;
+    // Font loading can change the text width without resizing the track row.
+    const measure = () =>
+      setClipped(
+        content.getBoundingClientRect().width >
+          container.getBoundingClientRect().width,
+      );
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [credit]);
+
+  return (
+    <span className="relative block font-normal text-muted-foreground">
+      <span
+        ref={line}
+        aria-hidden={clipped || undefined}
+        className="block overflow-hidden whitespace-nowrap"
+        style={
+          clipped
+            ? {
+                maskImage:
+                  "linear-gradient(to right, black calc(100% - 2rem), transparent)",
+              }
+            : undefined
+        }
+      >
+        <span ref={text} className="block w-max">
+          {credit}
+        </span>
+      </span>
+      {clipped && (
+        <Popover.Root>
+          <Popover.Trigger
+            type="button"
+            aria-label={"Show full credit for " + credit}
+            className="absolute inset-x-0 top-1/2 h-11 -translate-y-1/2 cursor-pointer rounded-sm"
+          />
+          <Popover.Portal>
+            <Popover.Content
+              align="start"
+              sideOffset={2}
+              collisionPadding={12}
+              aria-label="Track performers"
+              className="z-50 max-h-[var(--radix-popover-content-available-height)] w-max max-w-[min(24rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-xl border border-foreground/20 bg-surface p-4 text-sm leading-relaxed wrap-anywhere shadow-lg"
+            >
+              {credit}
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
+      )}
+    </span>
+  );
+}
+
 function Tracklist({
   item,
 }: {
@@ -259,13 +326,11 @@ function Tracklist({
                 <span className="text-muted-foreground">
                   {song.number ?? "—"}
                 </span>
-                <span className="font-semibold wrap-anywhere">
+                <span className="min-w-0 font-semibold wrap-anywhere">
                   {song.name}
                   {song.artistCredit &&
                     song.artistCredit !== item.artistCredit && (
-                      <span className="block font-normal text-muted-foreground">
-                        {song.artistCredit}
-                      </span>
+                      <TrackCredit credit={song.artistCredit} />
                     )}
                 </span>
                 {song.durationMs !== null && (
