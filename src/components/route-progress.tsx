@@ -19,10 +19,10 @@ export function RouteProgress() {
     const measure = () => {
       const nav = header.querySelector("nav")?.getBoundingClientRect();
       const logo = header.querySelector("a")?.getBoundingClientRect();
-      // Align the bar's lower edge with the start of the second row.
+      // Give the bar clear breathing room below the logo row on wrapped headers.
       const bottom =
         nav && logo && nav.top >= logo.bottom
-          ? nav.top - parseFloat(getComputedStyle(progress).height)
+          ? nav.top
           : header.getBoundingClientRect().bottom;
       edge = bottom + window.scrollY;
       position();
