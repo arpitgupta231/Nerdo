@@ -34,27 +34,27 @@ vi.mock("@/components/culture/remote", () => ({
   }) => {
     if (path === "discover/charts/albums")
       return children({
-        storefront: "US",
+        storefront: "IN",
         albums: [
           {
             rank: 1,
             id: "53",
             name: "Example album",
             artist: "Example artist",
-            url: "https://music.apple.com/us/album/example/53",
+            url: "https://music.apple.com/in/album/example/53",
           },
         ],
       });
     if (path === "discover/charts/tracks")
       return children({
-        storefront: "US",
+        storefront: "IN",
         tracks: [
           {
             rank: 1,
             id: "61",
             name: "Chart song",
             artist: "Chart musician",
-            url: "https://music.apple.com/us/album/chart/53?i=61",
+            url: "https://music.apple.com/in/album/chart/53?i=61",
           },
         ],
       });
@@ -149,14 +149,14 @@ it("renders provider-independent Discover shelves with accurate chart rank and n
     "Example artist",
     "Chart musician",
     "Chart song",
-    "Apple Music · US",
+    "Apple Music · India",
   ])
     expect(html).toContain(label);
   expect(html).toContain('href="/catalog/music/itunes/album/53"');
-  expect(html).toContain('href="https://music.apple.com/us/album/example/53"');
+  expect(html).toContain('href="https://music.apple.com/in/album/example/53"');
   expect(html).toContain('aria-label="View Example album on Apple Music"');
   expect(html).toContain(
-    'href="https://music.apple.com/us/album/chart/53?i=61"',
+    'href="https://music.apple.com/in/album/chart/53?i=61"',
   );
   expect(html).toContain('aria-label="View Chart song on Apple Music"');
   expect(html).not.toContain("Trending artists");

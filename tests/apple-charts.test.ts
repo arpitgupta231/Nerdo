@@ -14,17 +14,17 @@ const row = {
   id: "53",
   name: "Example album",
   artistName: "Example artist",
-  url: "https://music.apple.com/us/album/example/53",
+  url: "https://music.apple.com/in/album/example/53",
   artworkUrl100: "https://example.invalid/art",
 };
 const feed = (...results: unknown[]) =>
-  Response.json({ feed: { country: "us", results } });
+  Response.json({ feed: { country: "in", results } });
 it("preserves provider order and rejects artwork and arbitrary links", async () => {
   const fetch = vi.fn(async () =>
     feed(row, {
       ...row,
       id: "42",
-      url: "https://music.apple.com/us/album/example/42",
+      url: "https://music.apple.com/in/album/example/42",
     }),
   );
   const charts = createAppleCharts(fetch);
@@ -34,7 +34,7 @@ it("preserves provider order and rejects artwork and arbitrary links", async () 
     expect.objectContaining({ redirect: "error", cache: "no-store" }),
   );
   expect(result).toEqual({
-    storefront: "US",
+    storefront: "IN",
     albums: [
       {
         rank: 1,
@@ -48,7 +48,7 @@ it("preserves provider order and rejects artwork and arbitrary links", async () 
         id: "42",
         name: row.name,
         artist: row.artistName,
-        url: "https://music.apple.com/us/album/example/42",
+        url: "https://music.apple.com/in/album/example/42",
       },
     ],
   });
@@ -61,8 +61,10 @@ it("preserves provider order and rejects artwork and arbitrary links", async () 
   ).toBe(false);
 });
 it.each([
-  "https://evil.invalid/us/album/example/53",
-  "https://music.apple.com/us/album/example/54",
+  "https://evil.invalid/in/album/example/53",
+  "https://music.apple.com/in/album/example/54",
+  "https://music.apple.com/us/album/example/53",
+  "https://music.apple.com/in/album/example/53?source=unexpected",
 ])("fails closed for invalid chart links", async (url) => {
   const fetch = vi.fn(async () => feed({ ...row, url }));
   const charts = createAppleCharts(fetch);
@@ -87,7 +89,7 @@ const song = {
   id: "61",
   name: "Example song",
   artistName: "Example musician",
-  url: "https://music.apple.com/us/album/example/53?i=61",
+  url: "https://music.apple.com/in/album/example/53?i=61",
   artworkUrl100: "https://example.invalid/art",
   previewUrl: "https://example.invalid/audio",
 };
@@ -104,20 +106,20 @@ it("preserves official Apple song chart order and exact track links", async () =
     feed(song, {
       ...song,
       id: "62",
-      url: "https://music.apple.com/us/album/example/53?i=62",
+      url: "https://music.apple.com/in/album/example/53?i=62",
     }),
   );
   const charts = createAppleTrackCharts(load);
   const result = await charts();
   expect(result).toEqual({
-    storefront: "US",
+    storefront: "IN",
     tracks: [
       normalizedSong,
       {
         ...normalizedSong,
         rank: 2,
         id: "62",
-        url: "https://music.apple.com/us/album/example/53?i=62",
+        url: "https://music.apple.com/in/album/example/53?i=62",
       },
     ],
   });
@@ -142,12 +144,13 @@ it("preserves official Apple song chart order and exact track links", async () =
 
 it.each([
   "not a link",
-  "https://evil.invalid/us/album/example/53?i=61",
-  "https://music.apple.com/us/album/example/53",
-  "https://music.apple.com/us/album/example/53?i=62",
-  "https://music.apple.com/us/album/example/53?i=61&extra=1",
+  "https://evil.invalid/in/album/example/53?i=61",
+  "https://music.apple.com/in/album/example/53",
+  "https://music.apple.com/in/album/example/53?i=62",
+  "https://music.apple.com/in/album/example/53?i=61&extra=1",
   "https://music.apple.com/gb/album/example/53?i=61",
-  "https://music.apple.com/us/album/example/9007199254740992?i=61",
+  "https://music.apple.com/us/album/example/53?i=61",
+  "https://music.apple.com/in/album/example/9007199254740992?i=61",
 ])("rejects unsafe or mismatched song links: %s", async (url) => {
   const fetcher = vi.fn(async () => feed({ ...song, url }));
   const charts = createAppleTrackCharts(fetcher);
@@ -156,7 +159,7 @@ it.each([
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(
     appleTrackChart.safeParse({
-      storefront: "US",
+      storefront: "IN",
       tracks: [{ ...normalizedSong, url }],
     }).success,
   ).toBe(false);
@@ -188,9 +191,34 @@ it("exercises the fixed track HTTP route and reuses its bounded local cache", as
     const result = await tracksGET(new Request(path));
     expect(result.status).toBe(200);
     expect(await result.json()).toEqual({
-      data: { storefront: "US", tracks: [normalizedSong] },
+      data: { storefront: "IN", tracks: [normalizedSong] },
     });
     expect(result.headers.get("Cache-Control")).toBe("private, no-store");
   }
   expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+it("uses India feed endpoints and rejects chart data for another territory", async () => {
+  expect(albumChartURL).toBe(
+    "https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/albums.json",
+  );
+  expect(trackChartURL).toBe(
+    "https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/songs.json",
+  );
+  const albums = createAppleCharts(
+    vi.fn(async () =>
+      Response.json({ feed: { country: "us", results: [row] } }),
+    ),
+  );
+  const tracks = createAppleTrackCharts(
+    vi.fn(async () =>
+      Response.json({ feed: { country: "us", results: [song] } }),
+    ),
+  );
+  await expect(albums()).rejects.toMatchObject({ status: 503 });
+  await expect(tracks()).rejects.toMatchObject({ status: 503 });
+  expect(
+    appleTrackChart.safeParse({ storefront: "US", tracks: [normalizedSong] })
+      .success,
+  ).toBe(false);
 });

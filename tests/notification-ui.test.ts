@@ -30,7 +30,7 @@ const inbox: NotificationInbox = {
       id: "10000000-0000-4000-8000-000000000002",
       handle: "example",
       kind: "follow",
-      created: "2026-12-31T12:00:00Z",
+      created: "2026-12-31T18:30:00Z",
       read: false,
     },
   ],
@@ -101,6 +101,8 @@ it("keeps real notifications visible during refresh, including badge count and m
   const html = render({ inbox, loading: true, error: false });
   expect(html).toContain("1 unread");
   expect(html).toContain("@example");
+  expect(html).toContain("1 Jan 2027, 00:00");
+  expect(html).not.toContain("00:00 UTC");
   expect(html).toContain("Refreshing notifications…");
   expect(html).toContain("motion-safe:animate-spin");
   expect(html).toContain("Mark shown read");

@@ -10,6 +10,7 @@ import {
 import { Monogram, Rule } from "@/components/ui/editorial";
 import { quietInk } from "@/components/ui/editorial-styles";
 import { via } from "@/lib/return-route";
+import { formatSocialTime } from "@/lib/social-time";
 import { getViewer } from "@/modules/viewer";
 import { memberConnectionsFor, memberProfileFor } from "@/modules/people";
 import { memberHandle, memberProfilePath } from "@/modules/people-contract";
@@ -158,7 +159,7 @@ export default async function MemberProfilePage({
                   <li key={post.id} className="space-y-2 py-4">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <time dateTime={post.created}>
-                        {post.created.slice(0, 10)}
+                        {formatSocialTime(post.created)}
                       </time>
                       {post.destination && post.destination !== "feed" && (
                         <Link

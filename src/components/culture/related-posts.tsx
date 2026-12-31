@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 import { useViewerScope } from "@/components/navigation";
+import { formatSocialTime } from "@/lib/social-time";
 import {
   relatedPostsData,
   type RelatedPostsData,
@@ -47,7 +48,7 @@ export function RelatedPostsList({
                 @{post.handle}
               </Link>
               <time className="text-muted-foreground" dateTime={post.created}>
-                {post.created.slice(0, 10)}
+                {formatSocialTime(post.created)}
               </time>
               <span className="rounded-full border px-2 py-1 text-xs font-semibold">
                 {audiences[post.audience]}

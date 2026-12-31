@@ -7,20 +7,19 @@ import {
   type AppleTrackChart,
 } from "@/modules/apple-charts-contract";
 import { itunesId } from "@/modules/itunes-contract";
-import { storeLink } from "@/integrations/music/metadata";
 import { ApiError } from "@/lib/api/http";
 
 // Apple's public Marketing Tools RSS feeds. No Apple Music API token or
 // audio/artwork URLs. Never substitute a local popularity ranking.
 export const albumChartURL =
-  "https://rss.marketingtools.apple.com/api/v2/us/music/most-played/10/albums.json";
+  "https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/albums.json";
 export const trackChartURL =
-  "https://rss.marketingtools.apple.com/api/v2/us/music/most-played/10/songs.json";
+  "https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/songs.json";
 
 function chartPayload(kind: "albums" | "songs") {
   return z.object({
     feed: z.object({
-      country: z.literal("us"),
+      country: z.literal("in"),
       results: z
         .array(
           z.object({
@@ -115,13 +114,13 @@ export function createAppleCharts(
     (raw) => {
       const { feed } = chartPayload("albums").parse(raw);
       return appleChart.parse({
-        storefront: "US",
+        storefront: "IN",
         albums: feed.results.map((row, index) => ({
           rank: index + 1,
           id: row.id,
           name: row.name,
           artist: row.artistName,
-          url: storeLink(row.url, "album", row.id),
+          url: row.url,
         })),
       });
     },
@@ -138,7 +137,7 @@ export function createAppleTrackCharts(
     (raw) => {
       const { feed } = chartPayload("songs").parse(raw);
       return appleTrackChart.parse({
-        storefront: "US",
+        storefront: "IN",
         tracks: feed.results.map((row, index) => ({
           rank: index + 1,
           id: row.id,

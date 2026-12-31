@@ -159,7 +159,7 @@ export function AlbumChartRows({ data }: { data: AppleChart }) {
 }
 function AlbumShelf() {
   return (
-    <Shelf heading="Top albums" source="Apple Music · US">
+    <Shelf heading="Top albums" source="Apple Music · India">
       <Remote<AppleChart>
         path="discover/charts/albums"
         loading={<Skeleton label="top albums" />}
@@ -214,7 +214,7 @@ export function TrackChartRows({ data }: { data: AppleTrackChart }) {
 
 function TrackShelf() {
   return (
-    <Shelf heading="Top tracks" source="Apple Music · US">
+    <Shelf heading="Top tracks" source="Apple Music · India">
       <Remote<AppleTrackChart>
         path="discover/charts/tracks"
         loading={<Skeleton label="top tracks" />}

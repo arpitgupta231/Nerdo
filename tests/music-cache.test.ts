@@ -580,7 +580,7 @@ it("does not retry a provider after a cache-slot collision and failed fallback",
 
 it("reuses one fixed chart identity across instances for fifteen minutes", async () => {
   const policy: Policy<string> = {
-    request: { source: "apple-chart:US", kind: "album", id: "top-albums" },
+    request: { source: "apple-chart:IN", kind: "album", id: "top-albums" },
     schema: z.string(),
     busy: () => new Error("busy"),
   };
@@ -598,13 +598,13 @@ it("reuses one fixed chart identity across instances for fifteen minutes", async
 
 it("keeps the fixed track and album chart cache identities separate", async () => {
   const album: Policy<string> = {
-    request: { source: "apple-chart:US", kind: "album", id: "top-albums" },
+    request: { source: "apple-chart:IN", kind: "album", id: "top-albums" },
     schema: z.string(),
     busy: () => new Error("busy"),
   };
   const track: Policy<string> = {
     ...album,
-    request: { source: "apple-chart:US", kind: "track", id: "top-tracks" },
+    request: { source: "apple-chart:IN", kind: "track", id: "top-tracks" },
   };
   const albums = vi.fn(async () => "album chart");
   const tracks = vi.fn(async () => "track chart");
@@ -616,4 +616,9 @@ it("keeps the fixed track and album chart cache identities separate", async () =
   expect(tracks).toHaveBeenCalledTimes(1);
   expect(redis.finish.mock.calls).toHaveLength(2);
   expect(redis.finish.mock.calls.map((call) => call[3])).toEqual([900, 900]);
+  expect(
+    redis.finish.mock.calls.every((call) =>
+      call[0].includes(":apple-chart:IN:"),
+    ),
+  ).toBe(true);
 });

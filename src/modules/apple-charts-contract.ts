@@ -9,7 +9,7 @@ const label = z
   .regex(/^[^\p{Cc}\p{Bidi_Control}]+$/u);
 export const appleChart = z
   .strictObject({
-    storefront: z.literal("US"),
+    storefront: z.literal("IN"),
     albums: z
       .array(
         z.strictObject({
@@ -18,7 +18,7 @@ export const appleChart = z
           name: label,
           artist: label,
           url: z.string().refine((value) => {
-            if (!URL.canParse(value)) return false;
+            if (!URL.canParse(value) || value.length > 2048) return false;
             const url = new URL(value);
             return (
               url.origin === "https://music.apple.com" &&
@@ -26,7 +26,8 @@ export const appleChart = z
               !url.password &&
               !url.search &&
               !url.hash &&
-              /^\/us\/album\/[^/]+\/[1-9]\d{0,15}$/.test(url.pathname)
+              /^\/in\/album\/[^/]+\/[1-9]\d{0,15}$/.test(url.pathname) &&
+              itunesId.safeParse(url.pathname.split("/").at(-1)).success
             );
           }),
         }),
@@ -50,7 +51,7 @@ const songURL = z.string().refine((value) => {
     !url.username &&
     !url.password &&
     !url.hash &&
-    /^\/us\/album\/[^/]+\/[1-9]\d{0,15}$/.test(url.pathname) &&
+    /^\/in\/album\/[^/]+\/[1-9]\d{0,15}$/.test(url.pathname) &&
     /^\?i=[1-9]\d{0,15}$/.test(url.search) &&
     itunesId.safeParse(url.pathname.split("/").at(-1)).success &&
     itunesId.safeParse(url.searchParams.get("i")).success
@@ -59,7 +60,7 @@ const songURL = z.string().refine((value) => {
 
 export const appleTrackChart = z
   .strictObject({
-    storefront: z.literal("US"),
+    storefront: z.literal("IN"),
     tracks: z
       .array(
         z.strictObject({

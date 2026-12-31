@@ -5,6 +5,7 @@ import { Bell, RefreshCw, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { formatSocialTime } from "@/lib/social-time";
 import {
   createNotificationRefresh,
   type NotificationSnapshot,
@@ -254,7 +255,7 @@ export function NotificationPanel({
                         dateTime={n.created}
                         className="text-xs text-muted-foreground"
                       >
-                        {new Date(n.created).toLocaleDateString()}
+                        {formatSocialTime(n.created)}
                       </time>
                     </div>
                     {!n.read && (

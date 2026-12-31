@@ -2339,7 +2339,7 @@
       "get": {
         "operationId": "getAppleAlbumChart",
         "security": [],
-        "summary": "Apple Music US published top album chart, with rank and direct outbound links",
+        "summary": "Apple Music India published top album chart, with rank and direct outbound links",
         "description": "Fixed chart, no query parameters. Metadata only; artwork and previews excluded.",
         "responses": {
           "200": {
@@ -2352,7 +2352,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "storefront": { "type": "string", "enum": ["US"] },
+                        "storefront": { "type": "string", "enum": ["IN"] },
                         "albums": {
                           "type": "array",
                           "minItems": 1,
@@ -2409,7 +2409,7 @@
       "get": {
         "operationId": "getAppleTrackChart",
         "security": [],
-        "summary": "Apple Music US published most-played track chart, with rank and exact outbound song links",
+        "summary": "Apple Music India published most-played track chart, with rank and exact outbound song links",
         "description": "Fixed first page of up to ten songs, no query parameters. Links preserve the exact song ID in the i parameter. Metadata only; artwork and previews excluded.",
         "responses": {
           "200": {
@@ -2422,7 +2422,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "storefront": { "type": "string", "enum": ["US"] },
+                        "storefront": { "type": "string", "enum": ["IN"] },
                         "tracks": {
                           "type": "array",
                           "minItems": 1,

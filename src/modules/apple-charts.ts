@@ -23,10 +23,10 @@ export function readAlbumChart(params: URLSearchParams) {
       "invalid_request",
       "This chart has no query parameters.",
     );
-  return local("US", () =>
+  return local("IN", () =>
     cachedMusic<AppleChart>(
       {
-        request: { source: "apple-chart:US", kind: "album", id: "top-albums" },
+        request: { source: "apple-chart:IN", kind: "album", id: "top-albums" },
         schema: appleChart,
         busy: () =>
           new ApiError(
@@ -49,10 +49,10 @@ export function readTrackChart(params: URLSearchParams) {
       "invalid_request",
       "This chart has no query parameters.",
     );
-  return localTracks("US", () =>
+  return localTracks("IN", () =>
     cachedMusic<AppleTrackChart>(
       {
-        request: { source: "apple-chart:US", kind: "track", id: "top-tracks" },
+        request: { source: "apple-chart:IN", kind: "track", id: "top-tracks" },
         schema: appleTrackChart,
         busy: () =>
           new ApiError(

@@ -7,6 +7,7 @@ import {
 import type { Community } from "@/modules/discovery-contract";
 import { CommunityInfo } from "./communities";
 import { enableFeedParticipation } from "@/lib/feed-participation";
+import { formatSocialTime } from "@/lib/social-time";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
@@ -65,13 +66,6 @@ const actionStyle =
 function member(handle: string) {
   return "/u/" + encodeURIComponent(handle);
 }
-const date = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-});
 
 export function Audience({
   value,
@@ -675,8 +669,8 @@ export function MemberFeed({
                             {topicName(p.destination)} &middot;
                           </Link>
                         ) : null}
-                        <time dateTime={p.created} title={p.created}>
-                          {date.format(new Date(p.created))} UTC
+                        <time dateTime={p.created}>
+                          {formatSocialTime(p.created)}
                         </time>{" "}
                         ·{" "}
                         <span className="inline-flex items-center gap-1 font-semibold">
