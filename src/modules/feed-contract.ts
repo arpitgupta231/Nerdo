@@ -10,7 +10,7 @@ const text = (max: number) =>
     .max(max)
     .refine((value) => !value.includes("\0"));
 export const audience = z.enum(["private", "mutuals", "members"]);
-export const destination = z.union([z.literal("feed"), community]);
+const destination = z.union([z.literal("feed"), community]);
 // Keep native iTunes decimal identifiers separate from legacy MusicBrainz UUIDs.
 export const attachment = z.union([
   z.strictObject({ kind: z.enum(["title", "album", "artist"]), id }),

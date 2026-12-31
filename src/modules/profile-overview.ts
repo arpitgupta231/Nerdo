@@ -7,7 +7,7 @@ import {
   type ProfileFavouritesData,
 } from "./profile-favourites";
 
-export type MemberOverview = ProfileFavouritesData & {
+type MemberOverview = ProfileFavouritesData & {
   displayName: string;
   bio: string;
 };

@@ -130,7 +130,7 @@ function ScreenShelf({ kind }: { kind: "movie" | "tv" }) {
     </Shelf>
   );
 }
-export function AlbumChartRows({ data }: { data: AppleChart }) {
+function AlbumChartRows({ data }: { data: AppleChart }) {
   const chart = appleChart.safeParse(data).data;
   if (!chart) return <p role="status">Album chart unavailable.</p>;
   return (
@@ -199,7 +199,7 @@ function AlbumShelf() {
     </Shelf>
   );
 }
-export function TrackChartRows({ data }: { data: AppleTrackChart }) {
+function TrackChartRows({ data }: { data: AppleTrackChart }) {
   const chart = appleTrackChart.safeParse(data).data;
   if (!chart) return <p role="status">Track chart unavailable.</p>;
   return (

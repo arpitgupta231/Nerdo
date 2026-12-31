@@ -25,14 +25,6 @@ it.runIf(process.env.MUSICBRAINZ_LIVE === "1").each([
         ),
       );
       const body = await response.json();
-      console.log(
-        kind,
-        query,
-        response.status,
-        Date.now() - previous,
-        "ms",
-        body.error ?? body.data?.item ?? body.data?.items?.[0],
-      );
       if (response.status === 503 && attempt < 2) {
         previous = Date.now() + 5000 * (attempt + 1);
         return read(kind, query, attempt + 1);

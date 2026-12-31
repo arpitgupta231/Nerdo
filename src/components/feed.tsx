@@ -5,6 +5,7 @@ import {
   type CommunityRecord,
 } from "@/modules/community-contract";
 import type { Community } from "@/modules/discovery-contract";
+import { memberProfilePath } from "@/modules/people-contract";
 import { CommunityInfo } from "./communities";
 import { enableFeedParticipation } from "@/lib/feed-participation";
 import { formatSocialTime } from "@/lib/social-time";
@@ -62,9 +63,6 @@ type Props = {
 const labels = { private: "Only me", mutuals: "Mutuals", members: "Members" };
 const actionStyle =
   "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-bold tabular-nums text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground aria-disabled:cursor-wait";
-function member(handle: string) {
-  return "/u/" + encodeURIComponent(handle);
-}
 
 export function Audience({
   value,
@@ -106,7 +104,7 @@ export function Audience({
   );
 }
 
-export type PostDestination = "feed" | Community;
+type PostDestination = "feed" | Community;
 
 export function canPostTo(
   destination: PostDestination,
@@ -417,7 +415,7 @@ export function MemberFeed({
         <Link
           onClick={() => setPanel(null)}
           className="flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-bold hover:underline"
-          href={member(p.handle)}
+          href={memberProfilePath(p.handle)}
         >
           <Monogram handle={p.handle} small />
           <span className="min-w-0">
@@ -758,7 +756,7 @@ export function MemberFeed({
                     <div className="min-w-0">
                       <h2 className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 font-sans text-sm font-extrabold leading-snug tracking-normal">
                         <Link
-                          href={member(p.handle)}
+                          href={memberProfilePath(p.handle)}
                           title={"@" + p.handle}
                           className="block min-h-6 max-w-full truncate underline-offset-4 hover:underline"
                         >
@@ -909,7 +907,7 @@ export function MemberFeed({
                             <div className="min-w-0 flex-1">
                               <Link
                                 className="inline-flex min-h-11 items-center text-sm font-bold hover:underline"
-                                href={member(c.handle)}
+                                href={memberProfilePath(c.handle)}
                               >
                                 @{c.handle}
                               </Link>

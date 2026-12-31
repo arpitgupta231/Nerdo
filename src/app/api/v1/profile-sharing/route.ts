@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ApiError, body, endpoint } from "@/lib/api/http";
+import { body, endpoint, noQuery } from "@/lib/api/http";
 import { requireMember } from "@/modules/viewer";
 import {
   profileSharingFor,
@@ -7,10 +7,7 @@ import {
 } from "@/modules/profile-overview";
 
 const command = z.strictObject({ shared: z.boolean() });
-function noQuery(request: Request) {
-  if (new URL(request.url).search)
-    throw new ApiError(400, "invalid_request", "Unexpected query.");
-}
+
 export const GET = endpoint(async (request) => {
   noQuery(request);
   const viewer = await requireMember(request);

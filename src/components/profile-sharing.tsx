@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, LockKeyhole, UsersRound } from "lucide-react";
+import { memberProfilePath } from "@/modules/people-contract";
 import { accent, quietInk } from "./ui/editorial-styles";
 
 export function ProfileSharing({
@@ -40,8 +41,7 @@ export function ProfileSharing({
   async function copy() {
     try {
       await navigator.clipboard.writeText(
-        new URL("/u/" + encodeURIComponent(handle), window.location.origin)
-          .href,
+        new URL(memberProfilePath(handle), window.location.origin).href,
       );
       setNotice("Profile link copied.");
     } catch {

@@ -15,6 +15,11 @@ export function unauthorized() {
   return new ApiError(401, "unauthorized", "Sign in to continue.");
 }
 
+export function noQuery(request: Request) {
+  if (new URL(request.url).search)
+    throw new ApiError(400, "invalid_request", "Unexpected query.");
+}
+
 const invalid = () =>
   new ApiError(400, "invalid_request", "Check the request fields.");
 

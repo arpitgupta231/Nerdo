@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-export const communities = ["movie", "tv", "album", "artist"] as const;
 export const genres = [
   "Action",
   "Adventure",
@@ -23,7 +22,7 @@ export const genres = [
 ] as const;
 
 // The legacy four media kinds are still the only supported media filters.
-export const mediaKind = z.enum(communities);
+export const mediaKind = z.enum(["movie", "tv", "album", "artist"]);
 export const community = z
   .string()
   .regex(/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/)

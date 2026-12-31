@@ -1,8 +1,7 @@
 "use client";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { Avatar, Dialog, DropdownMenu, Separator } from "radix-ui";
 import { Ellipsis, X } from "lucide-react";
-import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export {

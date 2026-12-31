@@ -20,7 +20,7 @@ export interface MusicStore {
   ): Promise<boolean>;
 }
 
-export function upstashStore(redis: Redis): MusicStore {
+function upstashStore(redis: Redis): MusicStore {
   return {
     read: (key) => redis.get<string>(key),
     async acquire(key, owner, seconds) {
@@ -41,10 +41,7 @@ export function upstashStore(redis: Redis): MusicStore {
   };
 }
 
-export function configuredRedis(
-  url?: string,
-  token?: string,
-): Redis | undefined {
+function configuredRedis(url?: string, token?: string): Redis | undefined {
   if (
     !url ||
     !/^https:\/\/[a-z0-9-]+\.upstash\.io\/?$/i.test(url) ||

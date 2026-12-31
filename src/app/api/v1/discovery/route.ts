@@ -1,12 +1,11 @@
-import { ApiError, body, endpoint } from "@/lib/api/http";
+import { body, endpoint, noQuery } from "@/lib/api/http";
 import { discoveryCommand } from "@/modules/discovery-contract";
 import { discoveryFor, saveDiscovery } from "@/modules/discovery-repository";
 import { requireMember } from "@/modules/viewer";
 
 async function member(request: Request) {
   const viewer = await requireMember(request);
-  if (new URL(request.url).search)
-    throw new ApiError(400, "invalid_request", "Unexpected query.");
+  noQuery(request);
   return viewer.id;
 }
 

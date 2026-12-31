@@ -48,12 +48,7 @@ export function libraryQuery(request: Request) {
     throw new ApiError(400, "invalid_request", "Check the library filters.");
   return parsed.data;
 }
-export const ratingValue = z
-  .number()
-  .min(0.5)
-  .max(5)
-  .multipleOf(0.5)
-  .nullable();
+const ratingValue = z.number().min(0.5).max(5).multipleOf(0.5).nullable();
 export const entryPatch = z
   .strictObject({
     id,

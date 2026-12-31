@@ -14,6 +14,7 @@ import { Dialog } from "radix-ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { formatSocialTime } from "@/lib/social-time";
+import { memberProfilePath } from "@/modules/people-contract";
 import {
   createNotificationRefresh,
   type NotificationSnapshot,
@@ -275,7 +276,7 @@ export function NotificationPanel({
                       </span>
                       <div className="min-w-0 flex-1">
                         <Link
-                          href={"/u/" + encodeURIComponent(n.handle)}
+                          href={memberProfilePath(n.handle)}
                           onClick={close}
                           className="inline-flex min-h-11 items-center font-bold underline-offset-4 hover:underline wrap-anywhere"
                         >

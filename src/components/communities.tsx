@@ -20,6 +20,7 @@ import {
   type DiscoveryCommand,
   type Genre,
 } from "@/modules/discovery-contract";
+import { memberProfilePath } from "@/modules/people-contract";
 import { accent, Monogram, quiet, quietInk, paperField } from "./ui/editorial";
 
 function useDiscoveryCommand(afterSave?: () => void, participating = true) {
@@ -574,7 +575,7 @@ function Matches({ matches }: Pick<Discovery, "matches">) {
         <li key={id}>
           <Link
             prefetch={false}
-            href={"/u/" + encodeURIComponent(handle)}
+            href={memberProfilePath(handle)}
             className="group flex items-center gap-3 py-4"
           >
             <Monogram handle={handle} />

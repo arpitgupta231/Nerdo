@@ -108,7 +108,7 @@ function convert(
     directors: [...new Set(credits.map((c) => c.name))],
   };
 }
-export function listRequest({ kind, section, q, page }: CatalogQuery) {
+function listRequest({ kind, section, q, page }: CatalogQuery) {
   const query: Record<string, string> = {
     page: String(page),
     language: "en-US",

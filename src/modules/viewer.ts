@@ -3,8 +3,8 @@ import { ApiError } from "@/lib/api/http";
 import { configuration, identity } from "@/lib/supabase/client";
 import { findProfile, saveProfile, type Profile } from "./profile-repository";
 import type { ProfileInput } from "./validation";
-export type { Profile };
-export type Viewer = {
+
+type Viewer = {
   id: string;
   email: string | null;
   profile: Profile | null;

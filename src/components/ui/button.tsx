@@ -22,7 +22,7 @@ const buttonVariants = cva(
     defaultVariants: { variant: "default", size: "default" },
   },
 );
-function Button({
+export function Button({
   className,
   variant,
   size,
@@ -39,4 +39,3 @@ function Button({
     />
   );
 }
-export { Button, buttonVariants };

@@ -1,4 +1,4 @@
-import { endpoint, ApiError, body } from "@/lib/api/http";
+import { ApiError, body, endpoint, noQuery } from "@/lib/api/http";
 import { requireMember } from "@/modules/viewer";
 import { command, feedQuery } from "@/modules/feed-contract";
 import { readFeed, changeFeed } from "@/modules/feed";
@@ -16,8 +16,7 @@ export const GET = endpoint(async (request) => {
   return readFeed(viewer.id, parsed.data);
 });
 export const POST = endpoint(async (request) => {
-  if (new URL(request.url).search)
-    throw new ApiError(400, "invalid_request", "Unexpected query.");
+  noQuery(request);
   const viewer = await requireMember(request);
   return changeFeed(viewer.id, await body(request, command));
 });
