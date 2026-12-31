@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { via } from "@/lib/return-route";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
@@ -179,6 +180,7 @@ function Load<T>({
 }
 
 export function useLibraryAction({ customSuccessFocus = false } = {}) {
+  const router = useRouter();
   const [pending, setPending] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
   const messageRef = useRef<HTMLParagraphElement>(null);
@@ -214,6 +216,7 @@ export function useLibraryAction({ customSuccessFocus = false } = {}) {
       if (customSuccessFocus) trigger.current = null;
       done(data);
       setNotice(success);
+      router.refresh();
     } catch (error) {
       setFailure(true);
       setNotice(message(error));

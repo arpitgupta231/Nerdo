@@ -195,117 +195,20 @@ export function Personal({
           </Button>
         </div>
         <div className="[&_p]:text-xs [&_p:not(:empty)]:pb-2">{status}</div>
-        <details
-          name={"library-" + id}
-          className="group border-t border-foreground/20 open:pb-3"
-        >
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-bold [&::-webkit-details-marker]:hidden">
-            <PenLine aria-hidden size={17} />
-            Review{" "}
-            {entry.spoiler && (
-              <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold">
-                Spoilers
-              </span>
-            )}
-            <ChevronDown
-              size={16}
-              aria-hidden
-              className="ml-auto group-open:rotate-180"
-            />
-          </summary>
-          <form
-            key={String(entry.review) + entry.spoiler}
-            className="space-y-1.5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const fields = new FormData(event.currentTarget);
-              patch({
-                review: String(fields.get("review")).trim(),
-                spoiler: fields.has("spoiler"),
-              });
-            }}
-          >
-            <label className="block">
-              My review
-              <textarea
-                className={fieldClass}
-                rows={3}
-                required
-                aria-label="My review"
-                name="review"
-                defaultValue={entry.review ?? ""}
-                maxLength={5000}
-              />
-            </label>
-            <label className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                name="spoiler"
-                defaultChecked={entry.spoiler}
-              />
-              Contains spoilers
-            </label>
-            <Button size="sm">Save review</Button>
-            {entry.review && (
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                onClick={() => {
-                  if (confirm("Delete this review?"))
-                    patch({ review: null, spoiler: false });
-                }}
-              >
-                Delete
-              </Button>
-            )}
-          </form>
-        </details>
-        <details
-          name={"library-" + id}
-          className="group border-t border-foreground/20 open:pb-3"
-        >
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-bold [&::-webkit-details-marker]:hidden">
-            <CalendarDays aria-hidden size={17} />
-            Diary
-            <ChevronDown
-              size={16}
-              aria-hidden
-              className="ml-auto group-open:rotate-180"
-            />
-          </summary>
-          <form
-            className="space-y-1.5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = event.currentTarget;
-              const fields = new FormData(form);
-              void send(
-                "/diary",
-                "POST",
-                { id, date: fields.get("date"), note: fields.get("note") },
-                () => form.reset(),
-                "Added to diary",
-              );
-            }}
-          >
-            <label className="block">
-              Watched on
-              <Input
-                name="date"
-                type="date"
-                required
-                max={today()}
-                defaultValue={today()}
-              />
-            </label>
-            <label className="block">
-              Private note (optional)
-              <textarea name="note" className={fieldClass} maxLength={1000} />
-            </label>
-            <Button size="sm">Add to diary</Button>
-          </form>
-        </details>
+        <ActivityForms
+          group={"library-" + id}
+          entry={entry}
+          patch={patch}
+          add={(fields, reset) =>
+            void send(
+              "/diary",
+              "POST",
+              { id, ...fields },
+              reset,
+              "Added to diary",
+            )
+          }
+        />
         <details
           name={"library-" + id}
           className="group border-t border-foreground/20 open:pb-3"
@@ -384,5 +287,146 @@ export function Personal({
         </details>
       </fieldset>
     </div>
+  );
+}
+
+export function ActivityForms({
+  group,
+  entry,
+  patch,
+  add,
+  album = false,
+}: {
+  group: string;
+  entry: Pick<LibraryEntry, "review" | "spoiler">;
+  patch: (input: Pick<LibraryEntry, "review" | "spoiler">) => void;
+  add: (fields: { date: string; note: string }, reset: () => void) => void;
+  album?: boolean;
+}) {
+  return (
+    <>
+      <details
+        name={group}
+        className="group border-t border-foreground/20 open:pb-3"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-bold [&::-webkit-details-marker]:hidden">
+          <PenLine aria-hidden size={17} />
+          {entry.review ? "My review" : "Write a review"}{" "}
+          {entry.spoiler && (
+            <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold">
+              Spoilers
+            </span>
+          )}
+          <ChevronDown
+            size={16}
+            aria-hidden
+            className="ml-auto group-open:rotate-180"
+          />
+        </summary>
+        <form
+          key={String(entry.review) + entry.spoiler}
+          className="space-y-1.5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const fields = new FormData(event.currentTarget);
+            patch({
+              review: String(fields.get("review")).trim(),
+              spoiler: fields.has("spoiler"),
+            });
+          }}
+        >
+          <label className="block">
+            My review
+            <textarea
+              className={fieldClass + " text-base sm:text-sm"}
+              rows={3}
+              required
+              aria-label="My review"
+              name="review"
+              defaultValue={entry.review ?? ""}
+              maxLength={5000}
+            />
+          </label>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              name="spoiler"
+              defaultChecked={entry.spoiler}
+            />
+            Contains spoilers
+          </label>
+          <Button size="sm">Save review</Button>
+          {entry.review && (
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              onClick={() => {
+                if (confirm("Delete this review?"))
+                  patch({ review: null, spoiler: false });
+              }}
+            >
+              Delete
+            </Button>
+          )}
+        </form>
+      </details>
+      <details
+        name={group}
+        className="group border-t border-foreground/20 open:pb-3"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-bold [&::-webkit-details-marker]:hidden">
+          <CalendarDays aria-hidden size={17} />
+          Diary
+          <ChevronDown
+            size={16}
+            aria-hidden
+            className="ml-auto group-open:rotate-180"
+          />
+        </summary>
+        <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
+          Rating or reviewing creates your first entry automatically.{" "}
+          {album
+            ? "Log a separate listen below."
+            : "Log a separate viewing below."}
+        </p>
+        <form
+          className="space-y-1.5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const fields = new FormData(form);
+            add(
+              {
+                date: String(fields.get("date")),
+                note: String(fields.get("note")),
+              },
+              () => form.reset(),
+            );
+          }}
+        >
+          <label className="block">
+            {album ? "Listened on" : "Watched on"}
+            <Input
+              name="date"
+              type="date"
+              className="text-base sm:text-sm"
+              required
+              max={today()}
+              defaultValue={today()}
+            />
+          </label>
+          <label className="block">
+            Private note (optional)
+            <textarea
+              name="note"
+              className={fieldClass + " text-base sm:text-sm"}
+              maxLength={1000}
+            />
+          </label>
+          <Button size="sm">{album ? "Log a listen" : "Log a watch"}</Button>
+        </form>
+      </details>
+    </>
   );
 }

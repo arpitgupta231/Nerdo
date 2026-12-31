@@ -97,6 +97,7 @@ export async function verifyITunesTag(kind: "artist" | "album", id: string) {
     const item = await itunes.verify(kind, id);
     if (item.provider !== "itunes" || item.kind !== kind || item.id !== id)
       throw new EditionError("invalid");
+    return item;
   } catch (error) {
     mapITunesError(error);
   }

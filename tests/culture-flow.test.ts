@@ -10,7 +10,7 @@ vi.mock("@/components/culture/remote", async (importOriginal) => ({
     createElement(
       "div",
       { "data-results": true },
-      children({ items: [], collections: [], page: 1, pages: 0 }),
+      children({ items: [], collections: [], total: 0, page: 1, pages: 0 }),
     ),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));

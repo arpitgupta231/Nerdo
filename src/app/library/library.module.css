@@ -1,52 +1,13 @@
 .library {
   margin-bottom: auto;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 60rem;
   min-width: 0;
-}
-
-/* Keep the date distinct from both release year and viewing notes. */
-.library time {
-  display: block;
-  width: fit-content;
-  padding-left: 0.5rem;
-  border-left: 3px solid var(--primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.library li > a > div {
-  border: none;
-  border-radius: 0.25rem;
-  box-shadow: none;
-  background-color: var(--foreground);
-  color: var(--background);
-}
-
-.library li h2 {
-  font-size: clamp(1.5rem, 4vw, 2rem);
-}
-
-.library li button {
-  min-height: 2.75rem;
-  padding-inline: 0.125rem;
-  border: none;
-  color: var(--destructive);
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 0.25rem;
-}
-
-.library li button:hover {
-  text-decoration-thickness: 2px;
 }
 
 @media (width < 40rem) {
   .library h1 {
     font-size: clamp(2rem, 10vw, 3rem);
-  }
-  .library section > div:first-child {
-    gap: 1rem;
-  }
-  .library li {
-    grid-template-columns: clamp(4rem, 21vw, 5.5rem) minmax(0, 1fr);
-    gap: 1rem;
   }
 }

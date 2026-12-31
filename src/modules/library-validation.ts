@@ -14,9 +14,15 @@ const page = z
   .regex(/^[1-9]\d{0,5}$/)
   .transform(Number)
   .default(1);
+const listOptions = {
+  page,
+  media: z.enum(["movie", "tv", "album"]).optional(),
+  sort: z.enum(["recent", "oldest", "highest", "lowest", "title"]).optional(),
+};
 const listQuery = z.strictObject({
   view: z
     .enum([
+      "all",
       "diary",
       "favourites",
       "watchlist",
@@ -25,12 +31,12 @@ const listQuery = z.strictObject({
       "collections",
     ])
     .default("diary"),
-  page,
+  ...listOptions,
 });
 const collectionQuery = z.strictObject({
   view: z.literal("collection"),
   collectionId: id,
-  page,
+  ...listOptions,
 });
 export const byId = z.strictObject({ id });
 const query = z.union([byId, listQuery, collectionQuery]);

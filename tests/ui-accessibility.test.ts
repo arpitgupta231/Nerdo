@@ -5,6 +5,9 @@ import { Library } from "@/components/culture/library";
 import Spotify from "@/app/spotify/page";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+}));
 vi.mock("@/modules/spotify", () => ({ localClient: () => undefined }));
 vi.mock("@/components/culture/remote", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/culture/remote")>()),

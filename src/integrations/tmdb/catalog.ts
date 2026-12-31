@@ -88,6 +88,10 @@ function convert(
       : item.genre_ids?.includes(16));
   return {
     ...(anime && { classification: "anime" as const }),
+    ...(item.original_language &&
+      /^[a-z]{2,3}$/.test(item.original_language) && {
+        originalLanguage: item.original_language,
+      }),
     genreRefs: labels.map(({ id, name }) => ({ id: "tmdb:genre:" + id, name })),
     directorRefs: credits.flatMap(({ id, name }) =>
       id ? [{ id: "tmdb:person:" + id, name }] : [],

@@ -15,11 +15,13 @@ const owner = "3ce9f73e-5eb0-45dc-90d6-016a1aee2ffd";
 const id = "4d49bf82-b584-4ad0-aff9-f38aa9b2f1c6";
 const url = "https://example.test/api/v1/library";
 const mocks = vi.hoisted(() => ({
+  revalidatePath: vi.fn(),
   identity: vi.fn(),
   asViewer: vi.fn(),
   findUnique: vi.fn(),
   query: vi.fn(),
 }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/supabase/client", () => ({ identity: mocks.identity }));
 vi.mock("@/lib/database", () => ({ asViewer: mocks.asViewer }));
 
@@ -108,6 +110,9 @@ it("uses the verified viewer and sends only the requested updates", async () => 
     ratingCount: 1,
   });
   expect(mocks.asViewer).toHaveBeenCalledWith(owner, expect.any(Function));
+  expect(mocks.revalidatePath.mock.calls.flat()).toEqual(
+    expect.arrayContaining(["/profile", "/library", "/taste"]),
+  );
   const args = mocks.query.mock.calls[0];
   expect(args).toContain(review);
   const updates = (args.at(-1) as Prisma.Sql).text;

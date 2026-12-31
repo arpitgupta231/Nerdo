@@ -30,7 +30,8 @@ it("uses the owner's scope and returns exact film and album identities with safe
     expect(parts.join(" ")).toContain("e.favourite");
     expect(parts.join(" ")).toContain("t.kind='movie'");
     expect(parts.join(" ")).toContain("t.kind='album'");
-    expect(parts.join(" ").match(/limit 3/g)).toHaveLength(2);
+    expect(parts.join(" ")).toContain("t.kind='tv'");
+    expect(parts.join(" ").match(/limit 3/g)).toHaveLength(3);
     return [
       {
         id: film,
@@ -38,6 +39,7 @@ it("uses the owner's scope and returns exact film and album identities with safe
         title: "Film",
         poster: "https://image.tmdb.org/t/p/w342/fixture.jpg",
       },
+      { id: "tv", kind: "tv", title: "Television", poster: null },
       { id: album, kind: "album", title: "Album", poster: null },
       {
         id: edition,
@@ -56,6 +58,7 @@ it("uses the owner's scope and returns exact film and album identities with safe
       : { provider: "itunes", id: "1802175271" },
   );
   expect(await profileFavouritesFor(a)).toEqual({
+    shows: [{ id: "tv", title: "Television", cover: null }],
     films: [
       {
         id: film,
@@ -72,7 +75,11 @@ it("uses the owner's scope and returns exact film and album identities with safe
       { id: edition, title: "Exact edition", cover: null },
     ],
   });
-  expect(await profileFavouritesFor(b)).toEqual({ films: [], albums: [] });
+  expect(await profileFavouritesFor(b)).toEqual({
+    films: [],
+    shows: [],
+    albums: [],
+  });
   expect(mocks.asViewer).toHaveBeenNthCalledWith(1, a, expect.any(Function));
   expect(mocks.asViewer).toHaveBeenNthCalledWith(2, b, expect.any(Function));
   expect(mocks.albumDestination.mock.calls).toEqual([[album], [edition]]);

@@ -63,12 +63,26 @@ export function destination(value: unknown) {
         : path === "/catalog"
           ? ["kind", "section", "q", "page"]
           : path === "/library"
-            ? ["view", "collectionId", "page"]
+            ? ["view", "collectionId", "page", "media", "sort"]
             : path.startsWith("/catalog/")
               ? ["from"]
               : [];
   for (const key of query.keys())
     if (!allowed.includes(key) || query.getAll(key).length !== 1) return;
+  if (path === "/library") {
+    if (
+      query.has("media") &&
+      !["movie", "tv", "album"].includes(query.get("media")!)
+    )
+      return;
+    if (
+      query.has("sort") &&
+      !["recent", "oldest", "highest", "lowest", "title"].includes(
+        query.get("sort")!,
+      )
+    )
+      return;
+  }
   if (path === "/feed") {
     if (query.has("following") && query.get("following") !== "yes") return;
     if (

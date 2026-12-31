@@ -99,6 +99,7 @@ it("caps examples, handles ties deterministically, and keeps namesake credits se
   rows.push(
     titleSignal("d", "Fourth", {
       plays: 1,
+      rating: 4,
       directorRefs: [{ id: "two", name: "Lee" }],
     }),
   );
@@ -135,13 +136,145 @@ it("does not make missing credits or non-positive signals into preferences", () 
     directors: [],
   });
   const one = buildTastePortrait([titleSignal("a", "One title", { plays: 1 })]);
-  expect(one.genres[0]).toMatchObject({
-    supportingTitles: 1,
-    examples: [{ plays: 1, favourite: false, rating: null }],
-  });
+  expect(one.genres).toEqual([]);
+  expect(one.frequentGenres).toEqual([{ name: "Drama", plays: 1 }]);
   expect(buildTastePortrait([])).toMatchObject({
     titleCount: 0,
     genres: [],
     directors: [],
   });
+});
+
+it("keeps consumption separate from preferences across all three media", () => {
+  const rows = [
+    {
+      ...base,
+      title: {
+        id: "1",
+        name: "Encore",
+        kind: "album" as const,
+        date: "1997-02-01",
+      },
+      artists: ["Act", "Act"],
+      genres: ["Pop", "Pop"],
+      directors: [],
+      rating: 1,
+      plays: 70,
+      reviewed: true,
+    },
+    {
+      ...base,
+      title: { id: "2", name: "Seasons", kind: "tv" as const, date: "2019" },
+      language: "ja",
+      genres: ["Mystery"],
+      rating: 4.5,
+      plays: 2,
+    },
+    {
+      ...base,
+      title: {
+        id: "3",
+        name: "First",
+        kind: "movie" as const,
+        date: "2011-11-10",
+      },
+      language: "ja",
+      genres: ["Mystery"],
+      rating: 5,
+      plays: 1,
+      favourite: true,
+    },
+    {
+      ...base,
+      title: { id: "4", name: "Live", kind: "album" as const },
+      artists: ["Echo", "Echo"],
+      directors: [],
+      genres: ["Rock"],
+      rating: 4,
+      plays: 5,
+      reviewed: true,
+    },
+  ];
+  const p = buildTastePortrait(rows);
+  expect(p).toEqual(buildTastePortrait([...rows].reverse()));
+  expect(p).toMatchObject({
+    ratings: 4,
+    reviews: 2,
+    favourites: 1,
+    viewings: 78,
+    titleCount: 4,
+    average: 3.625,
+    repeated: 3,
+    media: {
+      album: { titles: 2, plays: 75, ratings: 2 },
+      movie: { titles: 1, plays: 1 },
+      tv: { titles: 1, plays: 2 },
+    },
+    languages: [{ name: "Japanese", supportingTitles: 2 }],
+    decades: [{ name: "2010s", supportingTitles: 2 }],
+    artists: [{ name: "Echo", supportingTitles: 1 }],
+    directors: [{ name: "Lee", supportingTitles: 2 }],
+  });
+  expect(p.frequentGenres[0]).toEqual({ name: "Pop", plays: 70 });
+  expect(p.genres.map((g) => g.name)).toEqual(["Mystery", "Rock"]);
+  expect(
+    p.histogram.filter((bin) => bin.count > 0).map((r) => r.stars),
+  ).toEqual([1, 4, 4.5, 5]);
+});
+
+it("uses review activity without treating private text or repetition as approval", () => {
+  const reviewed = {
+    ...base,
+    title: {
+      id: "1",
+      name: "Repeated",
+      kind: "album" as const,
+      date: "unknown",
+    },
+    artists: ["Test"],
+    language: "und",
+    reviewed: true,
+    plays: 55,
+  };
+  const portrait = buildTastePortrait([reviewed]);
+  expect(buildTastePortrait([{ ...reviewed, plays: 0 }])).toMatchObject({
+    titleCount: 1,
+    reviews: 1,
+    viewings: 0,
+    frequentGenres: [],
+    artists: [],
+    media: { album: { titles: 1, plays: 0 } },
+  });
+  expect(portrait).toMatchObject({
+    reviews: 1,
+    average: null,
+    languages: [],
+    decades: [],
+    artists: [],
+    genres: [],
+    viewings: 55,
+  });
+  const other = {
+    ...reviewed,
+    title: { id: "2", name: "Other" },
+    artists: ["A"],
+    reviewed: false,
+    rating: 4,
+  };
+  expect(
+    buildTastePortrait([{ ...reviewed, rating: 4 }, other]).artists[0].name,
+  ).toBe("Test");
+  expect(
+    buildTastePortrait([{ ...reviewed, rating: 3 }, other]).artists.map(
+      (a) => a.name,
+    ),
+  ).toEqual(["A"]);
+  expect(
+    buildTastePortrait([{ ...reviewed, plays: 0, favourite: true }, other])
+      .artists[0].name,
+  ).toBe("Test");
+  expect(
+    buildTastePortrait([{ ...reviewed, rating: 5, language: "invalid" }])
+      .languages,
+  ).toEqual([]);
 });

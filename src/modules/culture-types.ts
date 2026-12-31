@@ -7,6 +7,7 @@ export type TitleInput = {
   poster: string | null;
   backdrop: string | null;
   date: string | null;
+  originalLanguage?: string;
   genreRefs?: CreditRef[];
   directorRefs?: CreditRef[];
   genres: string[];
@@ -15,7 +16,7 @@ export type TitleInput = {
 };
 export type Title = Omit<
   TitleInput,
-  "externalId" | "genreRefs" | "directorRefs"
+  "externalId" | "originalLanguage" | "genreRefs" | "directorRefs"
 > & {
   id: string;
   average: number | null;

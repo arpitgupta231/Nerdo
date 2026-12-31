@@ -1,6 +1,6 @@
 # Private taste profile
 
-GET /api/v1/taste requires a verified user with a completed profile. No query parameters are accepted. The data envelope contains version (1), ratings count, favourites count, total viewings, genres and directors. Each dimension is a descending list of name and signed score pairs. The private web page shows up to four positive connections per dimension, explained by titles rather than raw scores.
+GET /api/v1/taste requires a verified user with a completed profile. No query parameters are accepted. The data envelope contains version (1), ratings count, favourites count, total viewings, genres and directors. Each dimension is a descending list of name and signed score pairs. The API counts logged movies, TV shows and albums together in viewings. The web portrait uses the same activity with separate preference and frequency measures.
 
 For each distinct title, a rating contributes twice the star value minus 5.5, a favourite adds four and the first three diary entries each add half a point. Unrated titles have zero rating contribution. All viewings count in the summary. Watchlist status, review text, provider votes and other users have no effect.
 
@@ -10,7 +10,13 @@ Recompute on read from the owner's current library and stored metadata. The [mat
 
 ## Private web portrait
 
-The same owner-scoped query returns the titles behind each genre and director; no extra provider calls or other members’ data are used. The web portrait shows up to two titles with the largest positive contributions and, where present, one contrasting title with the strongest negative contribution. Ties use title name then internal ID. Each example lists the actual rating, favourite or diary activity, not an inferred reason for watching. Multiple diary entries for one title never count as multiple supporting titles. Positive support from a single title is presented as a starting point, and missing credits or non-positive totals do not become preferences. The signed v1 API and scoring weights are unchanged; per-title explanations are not added to the API response.
+The server rebuilds the portrait on read. One owner-scoped query aggregates the diary before joining current library entries by title ID. It includes titles with a rating, review, favourite or log. Watchlist and collection membership alone do not count. The query reads only the presence of a review. Review text, notes and earlier revisions never enter the model. Removing a rating or review updates the portrait without erasing independent logs.
+
+The activity section counts distinct titles and every recorded viewing or listen, including intentional repeats. Ratings use one current score per title, including half stars. A genre’s frequency is the number of diary entries tagged with it divided by all diary entries. Each genre counts at most once per entry. Percentages may overlap because a title can have multiple genres. Missing credits can leave some entries unclassified. Only physical diary entries count, including before any approved backfill.
+
+The web preference ranking uses explicit feedback so repeated consumption alone never creates a recommendation. For a rating, subtract three stars and multiply that difference by its absolute value. A five gives four points and a one gives minus four. A current review increases the magnitude of this rating contribution by 25% in either direction. A favourite adds two points. An unrated review counts toward activity only. This ranking is separate from the published v1 formula, which remains in use for matching suggestions.
+
+Each title divides its weight independently among its distinct genres, directors, artists, release decades and original languages. Unknown credits are skipped. Artist labels are deduplicated by exact name within a title and may combine namesakes until provider IDs are available. Older catalogue records may lack language or artist metadata. The portrait shows up to four positive results per category. Each expands to reveal up to two supporting titles and one counterexample with their actual activity. Ties use title name then Nerdo ID. Distinct title counts never increase with repeat logs.
 
 ## Proposed backfill (requires separate approval)
 

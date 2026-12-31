@@ -76,9 +76,10 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
             note: "Rewatch",
           });
           expect(
-            (await library.list(tx, { view: "diary", page: 1 })).items[0]
-              .diaryId,
-          ).toBe(log.id);
+            (await library.list(tx, { view: "diary", page: 1 })).items.map(
+              (row) => row.diaryId,
+            ),
+          ).toContain(log.id);
           await library.removeLog(tx, log);
           await library.removeCollection(tx, collection);
           expect(
@@ -273,7 +274,7 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
           expect(
             rows.filter((row) => row.kind === "album").map((row) => row.id),
           ).toEqual(albums.slice(1).reverse());
-          expect(rows.map((row) => row.id)).not.toContain(tv);
+          expect(rows.map((row) => row.id)).toContain(tv);
           expect(rows.map((row) => row.id)).not.toContain(ratedOnly);
           expect(
             (await library.list(tx, { view: "favourites", page: 1 })).items,
@@ -385,6 +386,103 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       await Promise.allSettled([holding, ...pending]);
       for (const uid of [owner, other])
         await db.$executeRaw`delete from auth.users where id=${uid}::uuid`;
+      await db.$disconnect();
+    }
+  },
+);
+
+it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
+  "paginates mixed library shelves after media filtering and keeps repeat listens in the diary",
+  async () => {
+    const db = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url.href }),
+    });
+    const owner = crypto.randomUUID(),
+      album = crypto.randomUUID(),
+      movie = crypto.randomUUID(),
+      tv = crypto.randomUUID();
+    const rollback = new Error("rollback library fixture");
+    try {
+      await expect(
+        db.$transaction(async (tx) => {
+          await tx.$executeRaw`insert into auth.users(id) values (${owner}::uuid)`;
+          await tx.$executeRaw`insert into public.profiles(id,username,display_name) values (${owner}::uuid,${"qa_" + owner.slice(0, 8)},'Fixture')`;
+          await tx.$executeRaw`insert into public.catalog_titles(id,kind,title) values (${album}::uuid,'album','Alpha'),(${movie}::uuid,'movie','Zulu'),(${tv}::uuid,'tv','Beta')`;
+          await tx.$executeRaw`with titles as (
+     insert into public.catalog_titles(id,kind,title)
+     select gen_random_uuid(),'album','Record '||n from generate_series(1,20) n returning id
+   ) insert into public.library_entries(user_id,title_id,favourite) select ${owner}::uuid,id,true from titles`;
+          await tx.$executeRaw`set local role authenticated`;
+          await tx.$queryRaw`select set_config('request.jwt.claim.sub',${owner},true)`;
+          await library.addLog(tx, {
+            id: album,
+            date: "2021-01-01",
+            note: "First",
+          });
+          await library.updateEntry(tx, {
+            id: album,
+            rating: 5,
+            review: "Loved it",
+          });
+          await library.addLog(tx, {
+            id: album,
+            date: "2021-01-02",
+            note: "Again",
+          });
+          await library.updateEntry(tx, { id: movie, rating: 1 });
+          await library.updateEntry(tx, { id: tv, watchlist: true });
+          const page = await library.list(tx, {
+            view: "all",
+            media: "album",
+            sort: "title",
+            page: 1,
+          });
+          expect(page).toMatchObject({ total: 21, pages: 2 });
+          expect(page.items[0].title.id).toEqual(album);
+          const next = await library.list(tx, {
+            view: "all",
+            media: "album",
+            sort: "title",
+            page: 2,
+          });
+          expect(
+            new Set([...page.items, ...next.items].map((item) => item.title.id))
+              .size,
+          ).toEqual(21);
+          const logs = await library.list(tx, {
+            view: "diary",
+            media: "album",
+            sort: "oldest",
+            page: 1,
+          });
+          expect(logs.items.map((i) => i.note)).toEqual(["First", "Again"]);
+          for (const log of logs.items) {
+            expect(log).toMatchObject({ rating: 5, review: "Loved it" });
+            expect(log.loggedAt).toMatch(/Z$/);
+          }
+          const sorted = await library.list(tx, {
+            view: "all",
+            sort: "lowest",
+            page: 1,
+          });
+          expect(sorted.items.slice(0, 3).map((item) => item.rating)).toEqual([
+            1,
+            5,
+            null,
+          ]);
+          expect(
+            (
+              await library.list(tx, {
+                view: "watchlist",
+                media: "tv",
+                page: 1,
+              })
+            ).items[0].title.id,
+          ).toEqual(tv);
+          throw rollback;
+        }),
+      ).rejects.toBe(rollback);
+    } finally {
       await db.$disconnect();
     }
   },

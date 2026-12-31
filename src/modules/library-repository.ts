@@ -56,37 +56,81 @@ export async function list(
   const { view, page } = query;
   const all = await collections(db);
   if (view === "collections")
-    return { items: [], collections: all, page: 1, pages: 1 };
+    return {
+      items: [],
+      collections: all,
+      total: all.length,
+      page: 1,
+      pages: 1,
+    };
   if (view === "collection" && !all.some((c) => c.id === query.collectionId))
     throw missing();
   const history = view === "diary";
   const extra = history
-    ? Prisma.sql`d.id as "diaryId",d.watched_on::text as date,d.note`
-    : Prisma.sql`null::uuid as "diaryId",null::text as date,null::text as note`;
+    ? Prisma.sql`d.id as "diaryId",d.watched_on::text as date,d.note,
+      to_char(d.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "loggedAt"`
+    : Prisma.sql`null::uuid as "diaryId",null::text as date,null::text as note,null::text as "loggedAt"`;
+  // Collapse repeated watches and collection memberships only on All titles.
+  // Aggregate before joining catalogue data so repeats never duplicate covers.
   const source = history
     ? Prisma.sql`
  from public.diary d join public.catalog_titles t on t.id=d.title_id
  left join public.library_entries e on e.title_id=t.id and e.user_id=d.user_id
- where d.user_id=auth.uid() order by d.watched_on desc,d.created_at desc,d.id desc`
-    : view === "collection"
+ where d.user_id=auth.uid()`
+    : view === "all"
       ? Prisma.sql`
+ from (
+   select title_id,max(activity) as recent from (
+     select title_id,updated_at as activity from public.library_entries
+       where user_id=auth.uid() and (rating is not null or review is not null or favourite or watchlist)
+     union all select title_id,created_at from public.diary where user_id=auth.uid()
+     union all select title_id,created_at from public.collection_items where user_id=auth.uid()
+   ) activity_rows group by title_id
+ ) a join public.catalog_titles t on t.id=a.title_id
+ left join public.library_entries e on e.title_id=t.id and e.user_id=auth.uid()
+ where true`
+      : view === "collection"
+        ? Prisma.sql`
  from public.collection_items i join public.catalog_titles t on t.id=i.title_id
  left join public.library_entries e on e.title_id=t.id and e.user_id=i.user_id
- where i.user_id=auth.uid() and i.collection_id=${query.collectionId}::uuid
- order by i.created_at desc,i.title_id desc`
-      : Prisma.sql`
+ where i.user_id=auth.uid() and i.collection_id=${query.collectionId}::uuid`
+        : Prisma.sql`
  from public.library_entries e join public.catalog_titles t on t.id=e.title_id
- where e.user_id=auth.uid() and ${filters[view]}
- order by e.updated_at desc,e.title_id desc`;
+ where e.user_id=auth.uid() and ${filters[view]}`;
+  const media = query.media
+    ? Prisma.sql`and t.kind=${query.media}`
+    : Prisma.empty;
+  const direction =
+    query.sort === "oldest" ? Prisma.sql`asc` : Prisma.sql`desc`;
+  const activity =
+    view === "collection"
+      ? Prisma.sql`i.created_at`
+      : view === "all"
+        ? Prisma.sql`a.recent`
+        : Prisma.sql`e.updated_at`;
+  const chronological = history
+    ? Prisma.sql`d.watched_on ${direction}, d.created_at ${direction}, d.id ${direction}`
+    : Prisma.sql`${activity} ${direction}, t.id ${direction}`;
+  const primary =
+    query.sort === "highest"
+      ? Prisma.sql`e.rating desc nulls last,`
+      : query.sort === "lowest"
+        ? Prisma.sql`e.rating asc nulls last,`
+        : query.sort === "title"
+          ? Prisma.sql`lower(t.title),`
+          : Prisma.empty;
   const rows = await db.$queryRaw<(LibraryRow & { total: number })[]>`
  select ${state},${extra},count(*) over()::int as total,
  jsonb_build_object('id',t.id,'kind',t.kind,'title',t.title,'overview',t.overview,
  'poster',t.poster,'backdrop',t.backdrop,'date',t.date,'genres',t.genres,
- 'directors',t.directors,'cast',t."cast",'average',t.average,'ratingCount',t.rating_count) as title
- ${source} limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}`;
+ 'directors',t.directors,'cast',t."cast",'average',t.average,'ratingCount',t.rating_count)
+ || case when t.kind='album' then jsonb_build_object('artists',coalesce(to_jsonb(t)->'artists','[]'::jsonb)) else '{}'::jsonb end as title
+ ${source} ${media} order by ${primary} ${chronological} limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}`;
   if (!rows.length && page > 1) throw missing();
-  const pages = Math.max(1, Math.ceil((rows[0]?.total ?? 0) / PAGE_SIZE));
+  const total = rows[0]?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   return {
+    total,
     items: rows.map(
       ({
         title,
@@ -96,6 +140,7 @@ export async function list(
         favourite,
         watchlist,
         diaryId,
+        loggedAt,
         date,
         note,
       }) => ({
@@ -106,6 +151,7 @@ export async function list(
         favourite,
         watchlist,
         diaryId,
+        loggedAt,
         date,
         note,
       }),
@@ -139,11 +185,23 @@ export async function updateEntry(
  from public.catalog_titles t where t.id=${input.id}::uuid
  on conflict (user_id,title_id) do update set ${Prisma.join(changes)}
  returning rating,review,spoiler,favourite,watchlist`);
-  // The aggregate is maintained by an AFTER trigger, so read it after the upsert.
+  // The upsert holds the (owner, title) lock until commit. The next statement
+  // sees any prior writer's log, even when two first ratings race. Reuse manual
+  // logs too. Diary reads join the current review/rating without copying either.
+  const log =
+    input.rating != null || input.review != null
+      ? Prisma.sql`with ensure_log as (
+       insert into public.diary(user_id,title_id,watched_on)
+       select auth.uid(),${input.id}::uuid,(now() at time zone 'UTC')::date
+       where not exists (select from public.diary
+         where user_id=auth.uid() and title_id=${input.id}::uuid)
+     )`
+      : Prisma.empty;
+  // Read the AFTER-trigger aggregate in the same round trip.
   const aggregate = await one(db.$queryRaw<
     Pick<UpdatedEntry, "average" | "ratingCount">[]
   >`
-    select average,rating_count as "ratingCount" from public.catalog_titles where id=${input.id}::uuid
+    ${log} select average,rating_count as "ratingCount" from public.catalog_titles where id=${input.id}::uuid
   `);
   return { ...updated, ...aggregate };
 }
@@ -200,9 +258,18 @@ export async function setMembership(
 
 export function albumRating(db: DB, id: string) {
   return one(db.$queryRaw<
-    Pick<UpdatedEntry, "rating" | "favourite" | "average" | "ratingCount">[]
+    Pick<
+      UpdatedEntry,
+      | "rating"
+      | "favourite"
+      | "average"
+      | "ratingCount"
+      | "review"
+      | "spoiler"
+      | "watchlist"
+    >[]
   >`
- select e.rating,coalesce(e.favourite,false) as favourite,t.average,t.rating_count as "ratingCount" from public.catalog_titles t
+ select e.rating,e.review,coalesce(e.watchlist,false) as watchlist,coalesce(e.spoiler,false) as spoiler,coalesce(e.favourite,false) as favourite,t.average,t.rating_count as "ratingCount" from public.catalog_titles t
  left join public.library_entries e on e.title_id=t.id and e.user_id=auth.uid()
  where t.id=${id}::uuid and t.kind='album'`);
 }

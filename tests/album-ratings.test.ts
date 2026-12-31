@@ -1,10 +1,12 @@
 import { beforeEach, it, expect, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { GET, PATCH } from "@/app/api/v1/library/album/route";
+import { GET, PATCH, POST } from "@/app/api/v1/library/album/route";
 import { AlbumStars } from "@/components/culture/album-rating";
 import { ApiError } from "@/lib/api/http";
 
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 const mocks = vi.hoisted(() => ({
   identity: vi.fn(),
   profile: vi.fn(),
@@ -15,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   albumEvidence: vi.fn(),
   updateEntry: vi.fn(),
   albumRating: vi.fn(),
+  addLog: vi.fn(),
 }));
 vi.mock("@/lib/supabase/client", () => ({ identity: mocks.identity }));
 vi.mock("@/lib/database", () => ({
@@ -26,6 +29,7 @@ vi.mock("@/lib/database", () => ({
 vi.mock("@/modules/library-repository", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/library-repository")>()),
   albumRating: mocks.albumRating,
+  addLog: mocks.addLog,
   updateEntry: mocks.updateEntry,
 }));
 vi.mock("@/modules/music-catalog", () => ({ lookupMusic: mocks.lookupMusic }));
@@ -36,6 +40,13 @@ vi.mock("@/providers/catalog-wikidata", () => ({
   albumEvidence: mocks.albumEvidence,
 }));
 const source = { provider: "itunes", id: "1802175271" } as const;
+const details = {
+  title: "New Wave",
+  date: "2024-09-03",
+  artists: ["Luna"],
+  genres: ["Rock"],
+};
+const defaults = { watchlist: false, review: null, spoiler: false };
 const group = {
   provider: "musicbrainz",
   id: "db94bd3e-0198-4d07-a606-7b618610d4a8",
@@ -57,23 +68,32 @@ beforeEach(() => {
   mocks.identity.mockResolvedValue({ user: { id: "member" } });
   mocks.profile.mockResolvedValue({ id: "member" });
   mocks.albumEvidence.mockResolvedValue({ scope: "edition" });
-  mocks.verifyITunesTag.mockResolvedValue(undefined);
+  mocks.verifyITunesTag.mockResolvedValue({
+    ...source,
+    kind: "album",
+    name: details.title,
+    artistCredit: details.artists[0],
+    genre: details.genres[0],
+    releaseDate: details.date,
+  });
   mocks.importAlbum.mockImplementation(async (target) => ({ id, target }));
   mocks.updateEntry.mockResolvedValue({
     rating: 4.5,
     average: 4,
     ratingCount: 2,
     favourite: false,
+    ...defaults,
     review: "private",
   });
 });
 
-it("creates only a server-confirmed edition and limits output to the member rating and aggregates", async () => {
+it("creates only a server-confirmed edition and returns only the current member’s activity and aggregates", async () => {
   const initial = await get();
   expect((await initial.json()).data).toEqual({
     target: source,
     rating: null,
     favourite: false,
+    ...defaults,
     average: null,
     ratingCount: 0,
   });
@@ -83,13 +103,12 @@ it("creates only a server-confirmed edition and limits output to the member rati
     target: source,
     rating: 4.5,
     favourite: false,
+    ...defaults,
+    review: "private",
     average: 4,
     ratingCount: 2,
   });
-  expect(mocks.importAlbum).toHaveBeenCalledWith(
-    source,
-    "Album edition 1802175271",
-  );
+  expect(mocks.importAlbum).toHaveBeenCalledWith(source, details);
   expect(mocks.updateEntry).toHaveBeenCalledWith(
     expect.objectContaining({ id: "member" }),
     { id, rating: 4.5 },
@@ -149,6 +168,7 @@ it("reuses all ten accessible half steps with edit, clear and average", () => {
         target: source,
         rating: 4.5,
         favourite: true,
+        ...defaults,
         average: 4,
         ratingCount: 2,
       },
@@ -160,6 +180,10 @@ it("reuses all ten accessible half steps with edit, clear and average", () => {
   expect(html).toContain("2 ratings");
   expect(html).toContain("Rate this edition");
   expect(html).toContain("Favourite");
+  expect(html).toContain("Listen later");
+  expect(html).toContain("Write a review");
+  expect(html).toContain("Log a listen");
+  expect(html).toContain("Listened on");
   expect(html).toContain('aria-pressed="true"');
 });
 
@@ -181,7 +205,9 @@ it("keeps the 30-track and 35-track Playboi Carti editions separate across membe
     titles.has(target.id) ? { id: titles.get(target.id), target } : undefined,
   );
   mocks.verifyITunesTag.mockImplementation(async (_kind, key) => {
-    if (!fixtures.some((x) => x.id === key)) throw new Error("unknown");
+    const item = fixtures.find((x) => x.id === key);
+    if (!item) throw new Error("unknown");
+    return item;
   });
   mocks.importAlbum.mockImplementation(async (target) => {
     const key = crypto.randomUUID();
@@ -286,6 +312,7 @@ it("can favourite a verified album independently of its rating and rejects an em
   mocks.updateEntry.mockResolvedValue({
     rating: null,
     favourite: true,
+    ...defaults,
     average: null,
     ratingCount: 0,
   });
@@ -299,13 +326,11 @@ it("can favourite a verified album independently of its rating and rejects an em
     target: source,
     rating: null,
     favourite: true,
+    ...defaults,
     average: null,
     ratingCount: 0,
   });
-  expect(mocks.importAlbum).toHaveBeenCalledWith(
-    source,
-    "Album edition 1802175271",
-  );
+  expect(mocks.importAlbum).toHaveBeenCalledWith(source, details);
   expect(mocks.updateEntry).toHaveBeenCalledWith(
     expect.objectContaining({ id: "member" }),
     { id, favourite: true },
@@ -314,4 +339,114 @@ it("can favourite a verified album independently of its rating and rejects an em
   expect(
     (await patch({ source, target: source, favourite: false })).status,
   ).toBe(409);
+});
+
+function listen(payload: object) {
+  return POST(
+    new Request(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  );
+}
+it("saves and clears private album reviews through the resolved member entry", async () => {
+  const identity = { source, target: source };
+  expect(
+    (await patch({ ...identity, review: "  private ", spoiler: true })).status,
+  ).toBe(200);
+  expect(mocks.importAlbum).toHaveBeenCalledWith(source, details);
+  expect(mocks.updateEntry).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "member" }),
+    { id, review: "private", spoiler: true },
+  );
+  mocks.findAlbum.mockResolvedValue({ id, target: source });
+  expect((await patch({ ...identity, review: null })).status).toBe(200);
+  expect(mocks.updateEntry).toHaveBeenLastCalledWith(expect.anything(), {
+    id,
+    review: null,
+  });
+  expect(mocks.addLog).not.toHaveBeenCalled();
+});
+it("rejects orphan spoiler flags, empty reviews, forged metadata and invalid listens", async () => {
+  for (const input of [
+    { spoiler: true },
+    { review: null, spoiler: true },
+    { review: " " },
+    { review: "x".repeat(5001) },
+    { rating: 3, title: "forged" },
+  ]) {
+    expect((await patch({ source, target: source, ...input })).status).toBe(
+      400,
+    );
+  }
+  for (const input of [
+    { date: "2025-02-29" },
+    { date: "2025-01-01", note: "x".repeat(1001) },
+    { date: "2025-01-01", userId: id },
+  ]) {
+    expect((await listen({ source, target: source, ...input })).status).toBe(
+      400,
+    );
+  }
+  expect(mocks.findAlbum).not.toHaveBeenCalled();
+});
+it("records separate listens on the same day, preserves aliases and rejects stale targets", async () => {
+  const date = "2025-01-01";
+  mocks.addLog.mockResolvedValue({ id });
+  expect((await listen({ source, target: source, date })).status).toBe(200);
+  expect(mocks.addLog).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "member" }),
+    { id, date, note: "" },
+  );
+  mocks.findAlbum.mockResolvedValue({ id, target: group });
+  expect(
+    (await listen({ source, target: group, date, note: " Second spin " }))
+      .status,
+  ).toBe(200);
+  expect(mocks.addLog).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: "member" }),
+    { id, date, note: "Second spin" },
+  );
+  expect((await listen({ source, target: source, date })).status).toBe(409);
+  expect(mocks.addLog).toHaveBeenCalledTimes(2);
+  expect(mocks.updateEntry).not.toHaveBeenCalled();
+});
+it("does not block saved placeholder editions during a provider outage", async () => {
+  mocks.findAlbum.mockResolvedValue({
+    id,
+    target: source,
+    needsMetadata: true,
+  });
+  mocks.verifyITunesTag.mockRejectedValueOnce(
+    new ApiError(503, "provider_unavailable", "Unavailable"),
+  );
+  expect(
+    (await patch({ source, target: source, watchlist: true })).status,
+  ).toBe(200);
+  expect(mocks.updateEntry).toHaveBeenCalledWith(expect.anything(), {
+    id,
+    watchlist: true,
+  });
+  expect(mocks.importAlbum).not.toHaveBeenCalled();
+  expect((await patch({ source, target: source, rating: 5 })).status).toBe(200);
+  expect(mocks.importAlbum).toHaveBeenCalledWith(source, details);
+});
+
+it("prevents relinking during metadata enrichment and never creates unknown legacy editions", async () => {
+  const date = "2025-01-01";
+  expect((await listen({ source: group, target: group, date })).status).toBe(
+    410,
+  );
+  mocks.findAlbum.mockResolvedValue({
+    id,
+    target: source,
+    needsMetadata: true,
+  });
+  mocks.importAlbum.mockResolvedValue({
+    id: crypto.randomUUID(),
+    target: source,
+  });
+  expect((await listen({ source, target: source, date })).status).toBe(409);
+  expect(mocks.addLog).not.toHaveBeenCalled();
 });

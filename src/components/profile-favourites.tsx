@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clapperboard, Disc3, Plus } from "lucide-react";
+import { Clapperboard, Disc3, Plus, Tv } from "lucide-react";
 import { quietInk } from "@/components/ui/editorial";
 import { ProfileFavouriteCover } from "./profile-favourite-cover";
 import {
@@ -11,22 +11,25 @@ import {
 const library = "/library?view=favourites";
 
 function FavouriteShelf({
-  album = false,
+  kind = "movie",
   items,
   readOnly = false,
 }: {
-  album?: boolean;
+  kind?: "movie" | "tv" | "album";
   items: ProfileFavourite[];
   readOnly?: boolean;
 }) {
-  const title = album ? "Favourite Albums" : "Favourite Films";
-  const heading = album ? "favourite-albums" : "favourite-films";
-  const discover = album
-    ? "/catalog?kind=release-group"
-    : "/catalog?kind=movie";
-  const singular = album ? "album" : "film";
+  const album = kind === "album";
+  const title = album
+    ? "Favourite Albums"
+    : kind === "tv"
+      ? "Favourite TV Shows"
+      : "Favourite Films";
+  const heading = "favourite-" + kind;
+  const discover = "/catalog?kind=" + (album ? "release-group" : kind);
+  const singular = album ? "album" : kind === "tv" ? "TV show" : "film";
   const visible = items.slice(0, 3);
-  const Icon = album ? Disc3 : Clapperboard;
+  const Icon = album ? Disc3 : kind === "tv" ? Tv : Clapperboard;
 
   return (
     <section className="min-w-0" aria-labelledby={heading}>
@@ -36,7 +39,7 @@ function FavouriteShelf({
         </h2>
         {!readOnly && visible.length > 0 && (
           <Link
-            href={library}
+            href={library + "&media=" + kind}
             prefetch={false}
             className={quietInk + " text-sm"}
           >
@@ -124,15 +127,22 @@ function FavouriteShelf({
 
 export function FavouriteShelves({
   films,
+  shows,
   albums,
   readOnly = false,
 }: ProfileFavouritesData & { readOnly?: boolean }) {
   return (
-    <div className="grid gap-6 border-b border-foreground/20 py-6 md:grid-cols-2 md:gap-x-8">
+    <div
+      className={
+        "grid gap-6 border-b border-foreground/20 py-6 md:grid-cols-2 md:gap-x-8 " +
+        (shows && !readOnly ? "lg:grid-cols-3" : "")
+      }
+    >
       <FavouriteShelf items={films} readOnly={readOnly} />
-      <FavouriteShelf album items={albums} readOnly={readOnly} />
+      {!readOnly && shows && <FavouriteShelf kind="tv" items={shows} />}
+      <FavouriteShelf kind="album" items={albums} readOnly={readOnly} />
       {!readOnly && (
-        <p className="text-sm leading-relaxed text-muted-foreground md:col-span-2">
+        <p className="text-sm leading-relaxed text-muted-foreground md:col-span-full">
           Each shelf shows your three most recently updated favourites.{" "}
           <Link
             href={library}
@@ -151,10 +161,10 @@ export function ProfileFavouritesLoading() {
   return (
     <div
       role="status"
-      className="grid gap-6 border-b border-foreground/20 py-6 md:grid-cols-2 md:gap-x-8"
+      className="grid gap-6 border-b border-foreground/20 py-6 md:grid-cols-2 md:gap-x-8 lg:grid-cols-3"
     >
       <span className="sr-only">Loading your favourites…</span>
-      {["films", "albums"].map((kind) => (
+      {["films", "shows", "albums"].map((kind) => (
         <div
           key={kind}
           aria-hidden
@@ -167,7 +177,7 @@ export function ProfileFavouritesLoading() {
                 key={i}
                 className={
                   "rounded-lg bg-foreground/10 " +
-                  (kind === "films" ? "aspect-[2/3]" : "aspect-square")
+                  (kind !== "albums" ? "aspect-[2/3]" : "aspect-square")
                 }
               />
             ))}
@@ -187,7 +197,7 @@ export async function ProfileFavourites({ viewerId }: { viewerId: string }) {
   } catch {
     return (
       <section className="border-b border-foreground/20 py-6">
-        <h2 className="text-xl">Favourite Films &amp; Favourite Albums</h2>
+        <h2 className="text-xl">Your favourites</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           Your favourites couldn’t load right now.
         </p>

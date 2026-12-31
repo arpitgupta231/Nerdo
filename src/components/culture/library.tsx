@@ -1,154 +1,290 @@
 "use client";
-import { useRef } from "react";
-import { ChevronDown, LibraryBig, Search } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  ArrowDownWideNarrow,
+  ChevronDown,
+  LibraryBig,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
 import type { LibraryPage, Collection } from "@/modules/library-types";
 import { Remote, useLibraryAction } from "./remote";
-import { Meta, Pager, Poster } from "./title";
+import { Pager } from "./title";
+import { LibraryItem } from "./library-item";
 
 const emptyShelves: Record<string, [string, string]> = {
+  all: [
+    "Make this library yours",
+    "Save, rate or review a movie, TV show or album to see it here.",
+  ],
   diary: [
-    "Start your viewing diary",
-    "Open a movie or show and log a viewing. You can add a date and a private note.",
+    "Start your diary",
+    "A rating or review adds your first entry. Log a rewatch or another listen whenever you like.",
   ],
-  watchlist: [
-    "What’s next?",
-    "Add a movie or show to your watchlist to save it for later.",
-  ],
+  watchlist: ["What’s next?", "Save a movie, TV show or album for later."],
   favourites: [
     "Keep your favourites close",
-    "Mark a movie or show as a favourite to see it here.",
+    "Mark a movie, TV show or album as a favourite to see it here.",
   ],
   ratings: [
     "Give your first rating",
-    "Choose a movie, show or album and rate it in half-star steps.",
+    "Rate a movie, TV show or album in half-star steps.",
   ],
   reviews: [
     "Write your first review",
-    "Open a movie or show to write a private review. You can flag spoilers, too.",
+    "Open a movie, TV show or album to write a private review. You can flag spoilers, too.",
   ],
   collection: [
-    "This collection is empty",
-    "Open a movie or show and select this collection to add it.",
+    "No titles here yet",
+    "Open a title to add it to this collection.",
   ],
 };
+const mediaTabs = [
+  ["", "All"],
+  ["movie", "Movies"],
+  ["tv", "TV shows"],
+  ["album", "Albums"],
+] as const;
+const sorts = [
+  ["recent", "Most recent"],
+  ["oldest", "Oldest first"],
+  ["highest", "Highest rated"],
+  ["lowest", "Lowest rated"],
+  ["title", "Title A–Z"],
+] as const;
+const views = [
+  "all",
+  "diary",
+  "ratings",
+  "reviews",
+  "watchlist",
+  "favourites",
+  "collections",
+];
+type LibraryProps = {
+  view: string;
+  collectionId: string;
+  page: number;
+  media?: string;
+  sort?: string;
+};
 
-function ShelfLoading() {
+function ShelfLoading({ album }: { album: boolean }) {
   return (
-    <div role="status" className="grid gap-6 lg:grid-cols-2">
+    <div role="status" className="divide-y divide-foreground/15">
       <span className="sr-only">Loading your library…</span>
-      {[0, 1].map((i) => (
+      {[0, 1, 2].map((i) => (
         <div
           key={i}
           aria-hidden
-          className="flex gap-4 motion-safe:animate-pulse"
+          className="flex items-start gap-4 py-4 motion-safe:animate-pulse"
         >
-          <div className="aspect-[2/3] w-20 rounded-lg bg-foreground/10" />
+          <div
+            className={
+              "w-20 rounded-lg bg-foreground/10 " +
+              (album ? "aspect-square" : "aspect-[2/3]")
+            }
+          />
           <div className="flex-1 space-y-3 pt-2">
-            <div className="h-4 w-24 rounded bg-foreground/10" />
-            <div className="h-7 w-3/4 rounded bg-foreground/10" />
+            <div className="h-3 w-24 rounded bg-foreground/10" />
+            <div className="h-6 w-3/4 rounded bg-foreground/10" />
+            <div className="h-3 w-2/5 rounded bg-foreground/10" />
           </div>
         </div>
       ))}
     </div>
   );
 }
-const views = [
-  "diary",
-  "watchlist",
-  "favourites",
-  "ratings",
-  "reviews",
-  "collections",
-];
-type LibraryProps = { view: string; collectionId: string; page: number };
-export function Library({ view, collectionId, page }: LibraryProps) {
-  return (
-    <LibraryView
-      key={view + ":" + collectionId}
-      view={view}
-      collectionId={collectionId}
-      page={page}
-    />
-  );
-}
 
-function LibraryView({ view, collectionId, page }: LibraryProps) {
-  const action = useLibraryAction();
-
+export function Library(props: LibraryProps) {
+  const { view, collectionId, page } = props;
   const tab =
-    view === "collection"
-      ? "collections"
-      : views.includes(view)
-        ? view
-        : "diary";
+    view === "collection" ? "collections" : views.includes(view) ? view : "all";
   const current = view === "collection" ? view : tab;
-  const query = (n: number) =>
-    new URLSearchParams({
-      view: current,
-      page: String(n),
-      ...(current === "collection" ? { collectionId } : {}),
+  const media = mediaTabs.find(([key]) => key === props.media)?.[0] ?? "";
+  const sort = sorts.find(([key]) => key === props.sort)?.[0] ?? "recent";
+  const discover = media
+    ? "/catalog?kind=" + (media === "album" ? "release-group" : media)
+    : "/catalog";
+  function query({
+    v = current,
+    id = collectionId,
+    kind = media,
+    order = sort,
+    n = 1,
+  }: {
+    v?: string;
+    id?: string;
+    kind?: string;
+    order?: string;
+    n?: number;
+  } = {}) {
+    return new URLSearchParams({
+      view: v,
+      ...(v === "collection" ? { collectionId: id } : {}),
+      ...(kind ? { media: kind } : {}),
+      ...(order !== "recent" ? { sort: order } : {}),
+      ...(n > 1 ? { page: String(n) } : {}),
     }).toString();
-  const href = (n: number) => "/library?" + query(n);
+  }
+  const path = "library?" + query({ n: page });
+  const href = (n: number) => "/library?" + query({ n });
   return (
     <section>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-5xl sm:text-7xl">
           My library<span className="text-primary">.</span>
         </h1>
         <Button asChild size="sm" className="max-sm:px-3">
-          <Link href="/catalog">
+          <Link href={discover}>
             <Search aria-hidden className="max-[375px]:hidden" /> Find a title
           </Link>
         </Button>
       </div>
       <nav
-        aria-label="My library"
-        className="my-6 grid grid-cols-3 gap-1 rounded-xl bg-foreground/5 p-1 min-[720px]:grid-cols-6"
+        aria-label="Media type"
+        className="mt-4 grid grid-cols-4 border-b border-foreground/20 sm:mt-6"
       >
-        {views.map((v) => (
+        {mediaTabs.map(([kind, label]) => (
+          <Link
+            key={kind}
+            href={"/library?" + query({ kind })}
+            aria-current={kind === media ? "true" : undefined}
+            scroll={false}
+            prefetch={false}
+            className="inline-flex min-h-12 items-center justify-center border-b-[3px] border-transparent pt-[3px] text-center text-sm font-bold text-muted-foreground hover:text-foreground aria-[current]:border-primary aria-[current]:text-foreground sm:text-base"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <nav
+        aria-label="My library"
+        className="mt-3 grid grid-cols-12 gap-1 rounded-xl bg-foreground/5 p-1 min-[760px]:grid-cols-7"
+      >
+        {views.map((v, index) => (
           <Link
             key={v}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg text-center text-xs font-bold text-muted-foreground capitalize hover:bg-foreground/5 hover:text-foreground aria-[current]:bg-foreground aria-[current]:text-background min-[375px]:text-sm wrap-anywhere"
-            href={"/library?view=" + v}
+            className={
+              "inline-flex min-h-11 items-center justify-center rounded-lg text-center text-xs font-bold text-muted-foreground hover:bg-foreground/5 hover:text-foreground aria-[current]:bg-foreground aria-[current]:text-background min-[375px]:text-sm wrap-anywhere min-[760px]:col-span-1 " +
+              (index < 4 ? "col-span-3" : "col-span-4")
+            }
+            href={"/library?" + query({ v })}
             aria-current={tab === v ? "page" : undefined}
+            scroll={false}
+            prefetch={false}
           >
-            {v}
+            {v === "all"
+              ? "All titles"
+              : v === "watchlist" && media === "album"
+                ? "Listen later"
+                : v[0].toUpperCase() + v.slice(1)}
           </Link>
         ))}
       </nav>
       {current === "collections" ? (
-        <CollectionPanel path={"library?" + query(page)} />
+        <div className="mt-6">
+          <CollectionPanel
+            path={path}
+            collectionHref={(id) =>
+              "/library?" + query({ v: "collection", id })
+            }
+          />
+        </div>
       ) : (
-        <>
-          {action.status}
-          <Remote<LibraryPage>
-            loading={<ShelfLoading />}
-            path={"library?" + query(page)}
-          >
-            {(data, refresh) => (
-              <Shelf
-                data={data}
-                href={href}
-                view={current}
-                collectionId={collectionId}
-                send={action.send}
-                pending={action.pending}
-                refresh={refresh}
-              />
-            )}
-          </Remote>
-        </>
+        <ShelfPanel
+          path={path}
+          href={href}
+          view={current}
+          tab={tab}
+          media={media}
+          sort={sort}
+          sortHref={(order) => "/library?" + query({ order })}
+          discover={discover}
+          collectionId={collectionId}
+          returnHref={
+            "/library?" +
+            query({ v: current === "collection" ? "collections" : current })
+          }
+        />
       )}
     </section>
   );
 }
 
-function CollectionPanel({ path }: { path: string }) {
+function ShelfPanel({
+  path,
+  href,
+  view,
+  tab,
+  media,
+  sort,
+  sortHref,
+  discover,
+  collectionId,
+  returnHref,
+}: {
+  path: string;
+  href: (n: number) => string;
+  view: string;
+  tab: string;
+  media: string;
+  sort: string;
+  sortHref: (order: string) => string;
+  discover: string;
+  collectionId: string;
+  returnHref: string;
+}) {
+  const [notice, setNotice] = useState("");
+  return (
+    <>
+      <p
+        role="status"
+        className="mt-2 min-h-[1.25rem] text-sm font-semibold text-muted-foreground empty:mt-0 empty:min-h-0"
+      >
+        {notice}
+      </p>
+      <Remote<LibraryPage>
+        loading={<ShelfLoading album={media === "album"} />}
+        path={path}
+        missing={
+          <Link
+            className="inline-flex min-h-11 items-center font-bold underline"
+            href={returnHref}
+          >
+            Return to {tab === "all" ? "all titles" : tab}
+          </Link>
+        }
+      >
+        {(data, refresh) => (
+          <Shelf
+            data={data}
+            href={href}
+            view={view}
+            media={media}
+            sort={sort}
+            sortHref={sortHref}
+            discover={discover}
+            collectionId={collectionId}
+            refresh={refresh}
+            announce={setNotice}
+          />
+        )}
+      </Remote>
+    </>
+  );
+}
+
+function CollectionPanel({
+  path,
+  collectionHref,
+}: {
+  path: string;
+  collectionHref: (id: string) => string;
+}) {
   // Remote remounts its children on refresh. Keep announcements and the focus target outside it.
   const { send, pending, status } = useLibraryAction({
     customSuccessFocus: true,
@@ -161,6 +297,7 @@ function CollectionPanel({ path }: { path: string }) {
         {({ collections }, refresh) => (
           <Collections
             collections={collections}
+            collectionHref={collectionHref}
             send={send}
             pending={pending}
             refresh={(id) => {
@@ -187,6 +324,7 @@ function CollectionPanel({ path }: { path: string }) {
 }
 
 function Collections({
+  collectionHref,
   collections,
   refresh,
   send,
@@ -194,6 +332,7 @@ function Collections({
   restoreFocus,
 }: {
   collections: Collection[];
+  collectionHref: (id: string) => string;
   refresh: (id?: string) => void;
   send: ReturnType<typeof useLibraryAction>["send"];
   pending: boolean;
@@ -236,10 +375,7 @@ function Collections({
         {collections.map(({ id, name }) => (
           <article className="border-t border-foreground/25 py-5" key={id}>
             <h2 className="text-3xl wrap-anywhere">
-              <Link
-                className="hover:underline"
-                href={"/library?view=collection&collectionId=" + id}
-              >
+              <Link className="hover:underline" href={collectionHref(id)}>
                 {name} ↗
               </Link>
             </h2>
@@ -307,40 +443,76 @@ function Collections({
 }
 
 function Shelf({
-  data: { items, collections, page, pages },
+  data: { items, collections, page, pages, total },
   view,
   collectionId,
   href,
   refresh,
-  send,
-  pending,
+  announce,
+  sort,
+  sortHref,
+  media,
+  discover,
 }: {
   data: LibraryPage;
   view: string;
   collectionId: string;
   href: (n: number) => string;
   refresh: () => void;
-  send: ReturnType<typeof useLibraryAction>["send"];
-  pending: boolean;
+  announce: (message: string) => void;
+  sort: string;
+  sortHref: (order: string) => string;
+  media: string;
+  discover: string;
 }) {
   const router = useRouter();
-  const [heading, hint] = emptyShelves[view] ?? emptyShelves.diary;
-  function removed() {
-    if (items.length === 1 && page > 1) router.replace(href(page - 1));
-    else refresh();
-  }
+  const [heading, hint] = emptyShelves[view] ?? emptyShelves.all;
+  const unit =
+    view === "diary"
+      ? total === 1
+        ? "entry"
+        : "entries"
+      : total === 1
+        ? "title"
+        : "titles";
+  const collection = collections.find((c) => c.id === collectionId);
   return (
     <>
       {view === "collection" && (
-        <h2 className="mb-6 text-4xl wrap-anywhere max-sm:mb-8">
-          {collections.find((c) => c.id === collectionId)?.name}
-        </h2>
+        <h2 className="mt-5 text-3xl wrap-anywhere">{collection?.name}</h2>
       )}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 border-b border-foreground/20 py-1">
+        <p
+          role="status"
+          className="text-sm font-semibold text-muted-foreground tabular-nums"
+        >
+          {total} {unit}
+        </p>
+        <label className="flex min-w-0 items-center gap-2 font-bold">
+          <ArrowDownWideNarrow size={16} aria-hidden />
+          <span className="sr-only">Sort by</span>
+          <select
+            className="min-h-11 min-w-0 cursor-pointer bg-transparent text-sm"
+            value={sort}
+            onChange={(event) =>
+              router.push(sortHref(event.currentTarget.value), {
+                scroll: false,
+              })
+            }
+          >
+            {sorts.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       {items.length === 0 && (
-        <div className="mx-auto max-w-sm py-5 sm:py-8 text-center">
+        <div className="mx-auto max-w-sm py-8 text-center">
           <LibraryBig
             aria-hidden
-            className="mx-auto mb-4 size-10 text-foreground"
+            className="mx-auto mb-4 size-10"
             strokeWidth={1.5}
           />
           <h2 className="text-2xl text-balance sm:text-3xl">{heading}</h2>
@@ -348,109 +520,29 @@ function Shelf({
             {hint}
           </p>
           <Link
-            href="/catalog"
+            href={discover}
             className="inline-flex min-h-11 items-center font-bold underline decoration-primary decoration-2 underline-offset-4"
           >
-            Browse Discover
+            Browse{" "}
+            {mediaTabs.find(([key]) => key === media && key)?.[1] ?? "Discover"}
           </Link>
         </div>
       )}
-      <ul className="grid gap-x-10 gap-y-5 max-sm:gap-y-7 lg:grid-cols-2">
-        {items.map(
-          ({ title, review, spoiler, rating, note, date, diaryId }) => (
-            <li
-              key={diaryId ?? title.id}
-              className="grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-3 border-b border-foreground/20 pb-6 sm:grid-cols-[7rem_1fr] sm:gap-5 sm:pb-6"
-            >
-              <Link
-                aria-label={"Open " + title.title}
-                prefetch={false}
-                href={"/catalog/" + title.id}
-              >
-                <Poster title={title} />
-              </Link>
-              <div className="min-w-0 space-y-2 wrap-anywhere max-sm:space-y-3">
-                {date && (
-                  <time dateTime={date} className="text-sm font-bold">
-                    {date}
-                  </time>
-                )}
-                <h2 className="text-2xl">
-                  <Link
-                    className="hover:underline max-sm:-my-1.5 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
-                    prefetch={false}
-                    href={"/catalog/" + title.id}
-                  >
-                    {title.title}
-                  </Link>
-                </h2>
-                <Meta title={title} labelAverage />
-                {rating !== null && (
-                  <p className="font-bold">My rating · {rating} / 5</p>
-                )}
-                {note && <p className="whitespace-pre-wrap">{note}</p>}
-                {review &&
-                  view === "reviews" &&
-                  (spoiler ? (
-                    <details className="group">
-                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 font-bold hover:bg-foreground/5 [&::-webkit-details-marker]:hidden">
-                        Reveal spoiler review
-                        <ChevronDown
-                          aria-hidden
-                          size={16}
-                          className="shrink-0 transition-transform group-open:rotate-180"
-                        />
-                      </summary>
-                      <p className="whitespace-pre-wrap">{review}</p>
-                    </details>
-                  ) : (
-                    <p className="whitespace-pre-wrap">{review}</p>
-                  ))}
-                {diaryId && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => {
-                      if (confirm("Delete this diary entry?"))
-                        void send(
-                          "/diary",
-                          "DELETE",
-                          { id: diaryId },
-                          removed,
-                          "Diary entry deleted.",
-                        );
-                    }}
-                  >
-                    Delete log
-                  </Button>
-                )}
-                {view === "collection" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() =>
-                      void send(
-                        "/collections",
-                        "PUT",
-                        {
-                          id: collectionId,
-                          titleId: title.id,
-                          included: false,
-                        },
-                        removed,
-                        "Title removed from collection.",
-                      )
-                    }
-                  >
-                    Remove
-                  </Button>
-                )}
-              </div>
-            </li>
-          ),
-        )}
+      <ul className="divide-y divide-foreground/20">
+        {items.map((row) => (
+          <LibraryItem
+            key={row.diaryId ?? row.title.id}
+            row={row}
+            view={view}
+            collectionId={collectionId}
+            saved={(removed, message) => {
+              if (message) announce(message);
+              if (removed && items.length === 1 && page > 1)
+                router.replace(href(page - 1));
+              else refresh();
+            }}
+          />
+        ))}
       </ul>
       <Pager page={page} pages={pages} href={href} />
     </>

@@ -213,12 +213,18 @@ export async function catalogRows(
 }
 
 // Fixed importer statements only. Private ratings always run through asViewer.
-type AlbumIdentity = { id: string; target: AlbumSource };
+type AlbumIdentity = {
+  id: string;
+  target: AlbumSource;
+  needsMetadata: boolean;
+};
 async function albumRow(tx: Prisma.TransactionClient, source: AlbumSource) {
   const [row] = await tx.$queryRaw<AlbumIdentity[]>`
- select i.title_id as id,jsonb_build_object('provider',coalesce(g.provider,i.provider),
+ select i.title_id as id,
+ (t.title=('Album edition ' || i.external_id) or coalesce(to_jsonb(t)->'artists' = '[]'::jsonb,false)) as "needsMetadata",
+ jsonb_build_object('provider',coalesce(g.provider,i.provider),
  'id',coalesce(g.external_id,i.external_id)) as target
- from public.catalog_identifiers i left join public.catalog_identifiers g
+ from public.catalog_identifiers i join public.catalog_titles t on t.id=i.title_id left join public.catalog_identifiers g
  on g.title_id=i.title_id and g.provider='musicbrainz' and g.kind='album'
  where i.kind='album' and i.provider=${source.provider} and i.external_id=${source.id}`;
   return row;
@@ -238,7 +244,12 @@ export async function findAlbum(source: AlbumSource) {
 
 export async function importAlbum(
   source: AlbumSource,
-  title: string,
+  metadata: {
+    title: string;
+    date: string | null;
+    artists: string[];
+    genres: string[];
+  },
   collection?: string,
 ) {
   try {
@@ -247,15 +258,19 @@ export async function importAlbum(
         {
           kind: "album",
           externalId: source.id,
-          title,
+          ...metadata,
           overview: "",
-          genres: [],
           directors: [],
           cast: [],
         },
       ]);
       let row = await albumRow(tx, source);
-      if (!row) {
+      if (
+        !row ||
+        (row.needsMetadata &&
+          row.target.provider === source.provider &&
+          row.target.id === source.id)
+      ) {
         await tx.$executeRaw`select private.import_titles(${source.provider},${batch}::jsonb)`;
         row = await albumRow(tx, source);
       }

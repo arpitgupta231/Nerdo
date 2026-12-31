@@ -1,3 +1,4 @@
+import { Activity, ListeningAndViewing } from "./taste-stats";
 import Link from "next/link";
 import { accent } from "@/components/ui/editorial-styles";
 import { ArrowUpRight, ChevronDown, LockKeyhole } from "lucide-react";
@@ -18,12 +19,19 @@ function actions(title: Example) {
           ? "logged twice"
           : `logged ${title.plays} times`,
     );
+  if (title.reviewed) parts.push("reviewed");
   return parts.join(" · ");
 }
 
 function TitleEvidence({ title }: { title: Example }) {
   const context = [
-    title.kind === "tv" ? "TV" : title.kind === "movie" ? "Movie" : null,
+    title.kind === "album"
+      ? "Album"
+      : title.kind === "tv"
+        ? "TV"
+        : title.kind === "movie"
+          ? "Movie"
+          : null,
     title.date?.match(/^\d{4}/)?.[0],
   ]
     .filter(Boolean)
@@ -32,6 +40,7 @@ function TitleEvidence({ title }: { title: Example }) {
     <>
       <Link
         className="inline-flex min-h-11 max-w-full items-center font-bold underline decoration-1 underline-offset-4 hover:decoration-2"
+        prefetch={false}
         href={"/catalog/" + title.id}
       >
         {title.name}
@@ -45,52 +54,43 @@ function TitleEvidence({ title }: { title: Example }) {
 function Connections({
   heading,
   items,
-  empty,
 }: {
   heading: string;
   items: TasteInsight[];
-  empty: string;
 }) {
-  const mostTitles = Math.max(1, ...items.map((item) => item.supportingTitles));
   return (
     <section className="min-w-0">
       <h2 className="border-b-2 pb-4 text-3xl sm:pb-3 sm:text-4xl">
         {heading}
       </h2>
-      {items.length ? (
-        <ul className="divide-y divide-foreground/20">
-          {items.map((item) => (
-            <li
-              className="min-w-0 space-y-1 py-5 last:pb-0 wrap-anywhere max-sm:space-y-2 max-sm:pt-6"
-              key={item.id ?? "legacy:" + item.name}
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <h3 className="font-display text-2xl font-bold tracking-tight">
+      <ul className="divide-y divide-foreground/20">
+        {items.map((item) => (
+          <li
+            className="min-w-0 py-1 wrap-anywhere"
+            key={item.id ?? "legacy:" + item.name}
+          >
+            <details className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-x-2 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 font-display text-xl font-bold tracking-tight group-hover:underline">
                   {item.name}
-                </h3>
-                <p className="text-sm font-bold text-muted-foreground tabular-nums">
+                </span>
+                <span className="ml-auto shrink-0 text-sm font-bold text-muted-foreground tabular-nums">
                   {item.supportingTitles === 1
                     ? "1 title"
                     : item.supportingTitles + " titles"}
-                </p>
-              </div>
-              <div
-                aria-hidden
-                className="my-3 h-1 overflow-hidden rounded-full bg-foreground/10"
-              >
-                <div
-                  className="h-full rounded-full bg-primary"
-                  style={{
-                    width: (100 * item.supportingTitles) / mostTitles + "%",
-                  }}
+                </span>
+                <ChevronDown
+                  aria-hidden
+                  size={16}
+                  className="shrink-0 transition-transform group-open:rotate-180"
                 />
-              </div>
+              </summary>
               {item.supportingTitles > item.examples.length && (
                 <p className="pt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Examples
                 </p>
               )}
-              <ul className="space-y-2 text-sm max-sm:space-y-3">
+              <ul className="space-y-2 pb-3 text-sm">
                 {item.examples.map((title) => (
                   <li key={title.id}>
                     <TitleEvidence title={title} />
@@ -103,12 +103,10 @@ function Connections({
                   <TitleEvidence title={item.contrast} />
                 </p>
               )}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="pt-5 text-muted-foreground">{empty}</p>
-      )}
+            </details>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -122,8 +120,35 @@ function Introduction({ portrait }: { portrait: Portrait }) {
       </>
     );
   const genre = portrait.genres.find((item) => item.supportingTitles > 1);
+  const [mostLogged, nextLogged] = portrait.frequentGenres;
+  if (
+    genre &&
+    mostLogged &&
+    mostLogged.plays > (nextLogged?.plays ?? 0) &&
+    mostLogged.name !== genre.name &&
+    genre === portrait.genres[0]
+  ) {
+    return (
+      <>
+        You log <strong>{mostLogged.name}</strong> most often. Your ratings and
+        favourites put <strong>{genre.name}</strong> first across{" "}
+        {genre.supportingTitles} titles.
+      </>
+    );
+  }
   const director = portrait.directors.find((item) => item.supportingTitles > 1);
-  const lead = genre ?? director;
+  const artist = portrait.artists.find((item) => item.supportingTitles > 1);
+  const lead = genre ?? director ?? artist;
+  if (!lead && portrait.repeated > 0)
+    return (
+      <>
+        You logged{" "}
+        <strong>
+          {portrait.repeated} {portrait.repeated === 1 ? "title" : "titles"}
+        </strong>{" "}
+        more than once. Ratings and favourites show which ones stood out.
+      </>
+    );
   if (!lead)
     return (
       <>
@@ -165,43 +190,11 @@ function Introduction({ portrait }: { portrait: Portrait }) {
         </>
       ) : (
         <>
-          Both list <strong>{lead.name}</strong> as a director.
+          Both list <strong>{lead.name}</strong> as{" "}
+          {artist === lead ? "an artist" : "a director"}.
         </>
       )}
     </>
-  );
-}
-function Activity({ portrait }: { portrait: Portrait }) {
-  const links = [
-    { view: "ratings", label: "Ratings", count: portrait.ratings },
-    { view: "favourites", label: "Favourites", count: portrait.favourites },
-    { view: "diary", label: "Diary logs", count: portrait.viewings },
-  ];
-  return (
-    <nav
-      aria-label="Explore your library"
-      className="grid grid-cols-3 divide-x divide-foreground/20 rounded-2xl bg-foreground/5 py-5"
-    >
-      {links.map(({ view, label, count }) => (
-        <Link
-          key={view}
-          href={"/library?view=" + view}
-          className="group flex min-w-0 flex-col items-center gap-1 rounded-lg hover:bg-foreground/5"
-        >
-          <span className="max-w-full font-display text-3xl font-bold tracking-tight tabular-nums wrap-anywhere sm:text-5xl">
-            {count}
-          </span>
-          <span className="inline-flex items-center gap-1 text-xs font-bold underline decoration-primary decoration-2 underline-offset-4 group-hover:decoration-foreground sm:text-sm">
-            {label}
-            <ArrowUpRight
-              aria-hidden
-              size={14}
-              className="hidden min-[375px]:inline"
-            />
-          </span>
-        </Link>
-      ))}
-    </nav>
   );
 }
 export function TasteSections({ active }: { active: "portrait" | "matching" }) {
@@ -237,7 +230,8 @@ export function TastePortrait({
   username: string;
   portrait: Portrait;
 }) {
-  const { titleCount, genres, directors } = portrait;
+  const { titleCount, genres, directors, artists, decades, languages } =
+    portrait;
   return (
     <article className="mx-auto mb-auto w-full max-w-4xl space-y-8 sm:space-y-7">
       <header className="space-y-4 sm:space-y-3">
@@ -257,11 +251,11 @@ export function TastePortrait({
       <TasteSections active="portrait" />
       {titleCount === 0 ? (
         <section className="space-y-5 border-l-4 border-primary bg-foreground/5 p-5 sm:space-y-4 sm:p-8">
-          <h2 className="text-3xl">What did you watch last?</h2>
+          <h2 className="text-3xl">What did you watch or play last?</h2>
           <p className="max-w-prose">
-            Rate it, favourite it, or log a viewing. As your library grows,
-            you’ll see which genres and directors keep turning up, and which
-            titles connect them.
+            Rate a movie, TV show or album, write a review or log it. As your
+            library grows, you’ll see which genres, directors and artists keep
+            turning up, and which titles connect them.
           </p>
           <Link className={accent} href="/catalog">
             Find a title <ArrowUpRight aria-hidden size={18} />
@@ -270,18 +264,45 @@ export function TastePortrait({
       ) : (
         <>
           <Activity portrait={portrait} />
-          <div className="grid items-start gap-10 sm:gap-8 md:grid-cols-2 lg:gap-14">
-            <Connections
-              heading="Genres"
-              items={genres}
-              empty="No genre pattern to show yet. Try rating a title with genre credits."
-            />
-            <Connections
-              heading="Directors"
-              items={directors}
-              empty="No director pattern to show yet. Try rating a title with a director credit."
-            />
-          </div>
+          <ListeningAndViewing portrait={portrait} />
+          <section className="space-y-5 border-t-2 border-foreground pt-5">
+            <header>
+              <h2 className="text-4xl sm:text-5xl">
+                What you love<span className="text-primary">.</span>
+              </h2>
+              <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+                {genres.length ||
+                directors.length ||
+                artists.length ||
+                decades.length ||
+                languages.length
+                  ? "Ranked by your ratings and favourites. Open a row to see the titles behind it."
+                  : "Rate a title or mark a favourite to reveal preferences. We use the credits and release details available in the catalogue."}
+              </p>
+            </header>
+            <div className="grid items-start gap-10 sm:gap-8 md:grid-cols-2 lg:gap-14">
+              {!!genres.length && (
+                <Connections heading="Genres" items={genres} />
+              )}
+              {!!artists.length && (
+                <Connections heading="Artists" items={artists} />
+              )}
+              {!!directors.length && (
+                <Connections heading="Directors" items={directors} />
+              )}
+              {!!decades.length && (
+                <Connections heading="Release decades" items={decades} />
+              )}
+              {!!languages.length && (
+                <Connections heading="Original languages" items={languages} />
+              )}
+            </div>
+            {!directors.length && genres.length > 0 && !artists.length && (
+              <p className="text-sm text-muted-foreground">
+                No director pattern to show yet. Only available credits count.
+              </p>
+            )}
+          </section>
           <details className="group border-t border-foreground/30 py-4 sm:py-3">
             <summary className="-my-2 flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 py-2 font-bold hover:bg-foreground/5 [&::-webkit-details-marker]:hidden">
               How Nerdo reads your library
@@ -292,15 +313,16 @@ export function TastePortrait({
               />
             </summary>
             <p className="mt-2 max-w-prose text-sm">
-              Higher ratings and favourites carry the most weight. Diary entries
-              contribute a little, up to the first three per title. A viewing
-              alone doesn’t mean you loved it. Lower ratings pull a connection
-              down. Each title splits its contribution among its genres and
-              separately among its directors.
+              Each title counts once toward your preferences. A rating above
+              three stars adds weight, a lower one pulls it down, and favourites
+              give it a boost. Reviewing a rated title strengthens that reaction
+              in either direction. Each title shares its weight among its
+              credits in each category.
             </p>
             <p className="mt-2 max-w-prose text-sm">
-              Only connections with a positive balance appear. Your watchlist,
-              review text and other people’s ratings aren’t used.
+              Diary logs count every watch and listen. Reviews without a rating
+              count as activity only. Your review text stays private. Missing
+              credits and unknown languages are skipped.
             </p>
           </details>
           <aside className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-foreground/30 pt-4 max-sm:gap-y-4 max-sm:pt-6">
@@ -308,7 +330,10 @@ export function TastePortrait({
               Your taste stays private. You choose which genres to use for
               matching.
             </p>
-            <Link className={accent} href="/taste?view=matching">
+            <Link
+              className={accent + " max-w-full text-center"}
+              href="/taste?view=matching"
+            >
               Choose genres for matching <ArrowUpRight aria-hidden size={18} />
             </Link>
           </aside>

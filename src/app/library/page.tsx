@@ -13,7 +13,7 @@ export default async function Page({
 }) {
   const params = await searchParams;
   const query = new URLSearchParams();
-  for (const key of ["view", "page", "collectionId"]) {
+  for (const key of ["view", "page", "collectionId", "media", "sort"]) {
     const value = params[key];
     if (typeof value === "string") query.set(key, value);
   }
@@ -29,7 +29,9 @@ export default async function Page({
         {viewer.profile.username} · Only you
       </p>
       <Library
-        view={typeof params.view === "string" ? params.view : "diary"}
+        view={typeof params.view === "string" ? params.view : "all"}
+        media={query.get("media") ?? ""}
+        sort={query.get("sort") ?? ""}
         collectionId={
           typeof params.collectionId === "string" ? params.collectionId : ""
         }

@@ -89,3 +89,30 @@ it("links to library activity and counts repeat viewings separately from support
   expect(html).toContain("1 title");
   expect(html).not.toContain("2 titles");
 });
+
+it("shows private album evidence, genre frequency and links to the filtered diary", () => {
+  const html = render([
+    {
+      ...row,
+      title: { id: "record", name: "Blue", kind: "album", date: "1999" },
+      artists: ["Luna"],
+      reviewed: true,
+      genres: ["Jazz"],
+    },
+  ]);
+  for (const fragment of [
+    "Blue (Album, 1999)",
+    "Luna",
+    "1990s",
+    "Most logged genres",
+    "2 logs",
+    "100%",
+    "reviewed",
+    "/library?view=reviews",
+    "/library?view=diary&amp;media=album",
+    "/catalog/record",
+    "Titles by star rating",
+  ]) {
+    expect(html).toContain(fragment);
+  }
+});

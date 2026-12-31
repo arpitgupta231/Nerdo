@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { body, endpoint, ApiError } from "@/lib/api/http";
 import { albumSource } from "@/modules/album-contract";
-import { memberAlbumRating } from "@/modules/album-ratings";
-import { ratingValue } from "@/modules/library-validation";
+import { afterLibraryWrite } from "@/lib/api/library-write";
+import { memberAlbumRating, logAlbumListen } from "@/modules/album-ratings";
+import { entryPatch, logEntry } from "@/modules/library-validation";
 
 export const GET = endpoint((request) => {
   const params = new URL(request.url).searchParams;
@@ -11,15 +12,38 @@ export const GET = endpoint((request) => {
     throw new ApiError(400, "invalid_request", "Choose one album.");
   return memberAlbumRating(request, source.data);
 });
+
+const identity = { source: albumSource, target: albumSource };
 const patch = z
   .strictObject({
-    source: albumSource,
-    target: albumSource,
-    rating: ratingValue.optional(),
-    favourite: z.boolean().optional(),
+    ...identity,
+    rating: entryPatch.shape.rating,
+    favourite: entryPatch.shape.favourite,
+    watchlist: entryPatch.shape.watchlist,
+    review: entryPatch.shape.review,
+    spoiler: entryPatch.shape.spoiler,
   })
-  .refine((v) => v.rating !== undefined || v.favourite !== undefined);
+  .refine(
+    (v) =>
+      (v.rating !== undefined ||
+        v.favourite !== undefined ||
+        v.watchlist !== undefined ||
+        v.review !== undefined) &&
+      (v.spoiler === undefined || v.review !== undefined) &&
+      !(v.review === null && v.spoiler),
+  );
+const listen = z.strictObject({
+  ...identity,
+  date: logEntry.shape.date,
+  note: logEntry.shape.note,
+});
+
 export const PATCH = endpoint(async (request) => {
   const { source, ...change } = await body(request, patch);
-  return memberAlbumRating(request, source, change);
+  return afterLibraryWrite(memberAlbumRating(request, source, change));
+});
+
+export const POST = endpoint(async (request) => {
+  const { source, ...entry } = await body(request, listen);
+  return afterLibraryWrite(logAlbumListen(request, source, entry));
 });

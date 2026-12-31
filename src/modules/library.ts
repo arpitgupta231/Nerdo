@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { identity } from "@/lib/supabase/client";
 import { ApiError } from "@/lib/api/http";
 import { asViewer } from "@/lib/database";
+import { revisions } from "./review-repository";
 import * as repository from "./library-repository";
 import type { LibraryQuery } from "./library-validation";
 import type { LibraryDetail, LibraryPage } from "./library-types";
@@ -24,6 +25,9 @@ export async function withMember<T>(
       );
     return work(db, user.id);
   });
+}
+export function readRevisions(request: Request, id: string, page: number) {
+  return withMember(request, (db) => revisions(db, id, page));
 }
 export function readLibrary(request: Request, query: LibraryQuery) {
   return withMember<LibraryDetail | LibraryPage>(request, async (db) => {
