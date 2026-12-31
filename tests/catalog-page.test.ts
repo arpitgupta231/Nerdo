@@ -51,8 +51,8 @@ it.each(["movie", "tv", "artist", "release-group", "community", "people"])(
         music || kind === "community" || kind === "people" ? 0 : 1,
       );
       if (music) {
-        expect(html).toContain('aria-label="Music source"');
-        expect(html).toContain("iTunes (US)");
+        expect(html).not.toContain('aria-label="Music source"');
+        expect(html).not.toContain("source=musicbrainz");
         expect(html).not.toContain("These results cannot be tagged");
       }
     }

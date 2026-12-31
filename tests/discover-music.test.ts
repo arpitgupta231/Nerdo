@@ -37,7 +37,9 @@ it.each(["artist", "release-group"])(
       expect(pattern.test("ab")).toBe(true);
       expect(html).toContain("Enter at least two characters");
       expect(html).not.toContain("Results for");
-      expect(html).not.toContain("Loading");
+      if (kind === "release-group")
+        expect(html).toContain("Loading top albums");
+      else expect(html).toContain("Artist charts aren’t available yet");
     }
   },
 );

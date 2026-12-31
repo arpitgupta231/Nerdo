@@ -346,10 +346,16 @@ const song = {
 const result = (...results: unknown[]) =>
   Response.json({ resultCount: results.length, results });
 const route = async (path: "itunes" | "catalog") => {
-  const { GET } =
+  // Retain coverage of the dormant adapter for rollback; the public legacy
+  // route now returns 410 and never calls this service.
+  const GET =
     path === "itunes"
-      ? await import("@/app/api/v1/music/itunes/route")
-      : await import("@/app/api/v1/music/catalog/route");
+      ? (await import("@/app/api/v1/music/itunes/route")).GET
+      : (await import("@/lib/api/http")).endpoint(async (request) =>
+          (await import("@/modules/music-catalog")).readMusicCatalog(
+            new URL(request.url).searchParams,
+          ),
+        );
   return (query: string) =>
     GET(
       new Request(
@@ -457,7 +463,7 @@ const release = {
   "primary-type": "Album",
 };
 const group = { id, title: "Fixture", releases: [release], tags: ["omitted"] };
-it("shares only MusicBrainz core metadata through the public API and retains complete details for seven days", async () => {
+it("shares only MusicBrainz core metadata through the dormant adapter and retains complete details for seven days", async () => {
   const get = await route("catalog");
   provider
     .mockResolvedValueOnce(

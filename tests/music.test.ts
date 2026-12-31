@@ -50,7 +50,8 @@ it.each([
     }));
     const { readMusicCatalog: isolated } =
       await import("@/modules/music-catalog");
-    const isolatedGet = endpoint((request) =>
+    const { endpoint: isolatedEndpoint } = await import("@/lib/api/http");
+    const isolatedGet = isolatedEndpoint((request) =>
       isolated(new URL(request.url).searchParams),
     );
     const res = await isolatedGet(
