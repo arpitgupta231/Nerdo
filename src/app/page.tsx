@@ -211,7 +211,7 @@ function Contents() {
           </span>
           <ArrowUpRight
             aria-hidden
-            className="col-start-3 row-start-1 size-7 @min-[43rem]:col-start-4 @min-[43rem]:size-9"
+            className="col-start-3 row-start-1 size-7 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 @min-[43rem]:col-start-4 @min-[43rem]:size-9"
           />
         </Link>
       ))}

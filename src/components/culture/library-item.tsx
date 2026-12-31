@@ -107,14 +107,18 @@ export function LibraryItem(props: ItemProps) {
             </span>
           )}
           {favourite && (
-            <Heart size={16} aria-label="Favourite" className="fill-primary" />
+            <Heart size={16} aria-label="Favourite" className="fill-primary">
+              <title>Favourite</title>
+            </Heart>
           )}
           {row.watchlist && (
             <Bookmark
               size={16}
               aria-label={album ? "Listen later" : "Watchlist"}
               className="fill-foreground"
-            />
+            >
+              <title>{album ? "Listen later" : "Watchlist"}</title>
+            </Bookmark>
           )}
           {title.average !== null && (
             <span className="text-xs font-semibold text-muted-foreground">
@@ -187,8 +191,7 @@ function EditItem({
       );
   }
   return (
-    <Sheet title="My library" close={dismiss} returnFocus={returnFocus}>
-      <h2 className="text-xl wrap-anywhere">{title.title}</h2>
+    <Sheet title={title.title} close={dismiss} returnFocus={returnFocus}>
       <Rating
         value={entry.rating}
         pending={pending}

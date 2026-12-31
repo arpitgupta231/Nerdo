@@ -14,14 +14,14 @@ export function Activity({ portrait }: { portrait: Portrait }) {
   return (
     <nav
       aria-label="Explore your library"
-      className="grid grid-cols-4 divide-x divide-foreground/20 border-b border-foreground/20 pb-5"
+      className="grid grid-cols-2 gap-y-4 border-b border-foreground/20 pb-5 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-foreground/20"
     >
       {links.map(({ view, label, count }) => (
         <Link
           key={view}
           href={"/library?view=" + view}
           prefetch={false}
-          className="group flex min-h-11 min-w-0 flex-col items-center gap-1 rounded-lg hover:bg-foreground/5"
+          className="group flex min-h-11 min-w-0 flex-col items-center gap-1 rounded-lg px-2 py-1 text-center hover:bg-foreground/5"
         >
           <span className="max-w-full font-display text-3xl font-bold tracking-tight tabular-nums wrap-anywhere sm:text-5xl">
             {count}

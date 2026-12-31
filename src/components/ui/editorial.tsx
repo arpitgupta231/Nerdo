@@ -71,7 +71,7 @@ export function Options({
         <DropdownMenu.Content
           align="end"
           collisionPadding={14}
-          className="z-40 min-w-44 rounded-xl border border-foreground/20 bg-surface p-1.5 shadow-lg"
+          className="z-50 min-w-44 rounded-xl border border-foreground/20 bg-surface p-1.5 shadow-lg motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-100"
         >
           {items.map((i) => (
             <DropdownMenu.Item
@@ -131,10 +131,12 @@ export function Sheet({
             returnFocus();
           }}
           {...(!description ? { "aria-describedby": undefined } : {})}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg sm:w-[calc(100%-2rem)] -translate-1/2 space-y-4 overscroll-contain overflow-y-auto motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150 rounded-2xl border border-foreground/15 bg-background p-4 shadow-xl sm:p-7"
+          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg sm:w-[calc(100%-2rem)] -translate-1/2 space-y-4 overscroll-contain overflow-y-auto motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-150 rounded-2xl border border-foreground/15 bg-background p-4 shadow-xl sm:p-7"
         >
           <div className="flex items-center justify-between gap-3">
-            <Dialog.Title className="text-3xl">{title}</Dialog.Title>
+            <Dialog.Title className="min-w-0 text-2xl wrap-anywhere sm:text-3xl">
+              {title}
+            </Dialog.Title>
             <Dialog.Close
               aria-label="Close"
               className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-foreground/10"

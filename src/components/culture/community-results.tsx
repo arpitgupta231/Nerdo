@@ -43,7 +43,7 @@ export function CommunityRows({
               <Link
                 prefetch={false}
                 href={communityHref(community)}
-                className="group flex min-h-11 items-center gap-3 rounded-lg py-5 sm:py-4 hover:bg-foreground/5 focus-visible:outline-2"
+                className="group flex min-h-11 items-center gap-3 rounded-lg px-2 py-5 sm:py-4 hover:bg-foreground/5"
               >
                 <span
                   className={cn(

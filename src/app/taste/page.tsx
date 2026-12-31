@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LockKeyhole } from "lucide-react";
 import { MemberLoading } from "@/components/member-loading";
 import { via } from "@/lib/return-route";
 import { redirect } from "next/navigation";
@@ -25,7 +26,7 @@ export default async function Taste({
   return (
     <Suspense fallback={<MemberLoading page="taste" />}>
       {matching ? (
-        <Matching id={viewer.id} />
+        <Matching id={viewer.id} username={viewer.profile.username} />
       ) : (
         <Portrait id={viewer.id} username={viewer.profile.username} />
       )}
@@ -37,11 +38,15 @@ async function Portrait({ id, username }: { id: string; username: string }) {
   return <TastePortrait username={username} portrait={await portraitFor(id)} />;
 }
 
-async function Matching({ id }: { id: string }) {
+async function Matching({ id, username }: { id: string; username: string }) {
   const { data, suggestions } = await discoveryPage(id);
   return (
     <article className="mx-auto mb-auto w-full max-w-4xl space-y-8 sm:space-y-7">
       <header>
+        <p className="mb-3 flex items-center gap-2 text-sm font-bold wrap-anywhere">
+          <LockKeyhole aria-hidden size={15} className="shrink-0" />@{username}{" "}
+          · Only you
+        </p>
         <h1 className="text-5xl sm:text-7xl">
           Your taste<span className="text-primary">.</span>
         </h1>

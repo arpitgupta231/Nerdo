@@ -129,7 +129,7 @@ export function DiscoverSearch({ kind, music, prompt, q, onSearch }: Props) {
             ? "Enter at least two characters or clear the search."
             : undefined
         }
-        className="h-13 min-w-0 rounded-full border border-foreground/40 bg-surface pr-14 pl-5 text-base transition-colors hover:border-foreground/70 focus:border-foreground"
+        className="h-13 min-w-0 rounded-full border border-foreground/40 bg-surface pr-14 pl-5 text-base transition-colors hover:border-foreground/70 focus:border-foreground [&::-webkit-search-cancel-button]:hidden"
       />
       <button
         className={cn(accent, "absolute right-1 size-11 shrink-0 px-0")}

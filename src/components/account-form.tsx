@@ -50,6 +50,7 @@ export function PasswordField({ signup }: { signup: boolean }) {
         <button
           type="button"
           aria-label={visible ? "Hide password" : "Show password"}
+          aria-pressed={visible}
           aria-controls="auth-password"
           className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-offset-0"
           onClick={() => setVisible(!visible)}

@@ -77,7 +77,7 @@ function Skeleton({
               className={
                 posters
                   ? "aspect-[2/3] rounded-xl bg-foreground/10"
-                  : "h-12 rounded-lg bg-foreground/10"
+                  : "min-h-16 rounded-lg bg-foreground/10"
               }
             />
             <div className="h-3 w-4/5 bg-foreground/10" />
@@ -157,7 +157,7 @@ export function AlbumChartRows({ data }: { data: AppleChart }) {
               <strong className="block font-display group-hover:underline">
                 {album.name}
               </strong>
-              <span className="text-sm text-muted-foreground">
+              <span className="line-clamp-1 text-sm text-muted-foreground">
                 {album.artist}
               </span>
             </span>
@@ -171,11 +171,12 @@ export function AlbumChartRows({ data }: { data: AppleChart }) {
           <a
             href={album.url}
             referrerPolicy="no-referrer"
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg text-xs font-semibold text-muted-foreground hover:bg-foreground/5 hover:text-foreground xl:px-2"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg text-xs font-semibold text-muted-foreground hover:bg-foreground/5 hover:text-foreground sm:px-2"
             title="Open on Apple Music"
             aria-label={"View " + album.name + " on Apple Music"}
           >
-            Apple Music <ArrowUpRight size={16} aria-hidden />
+            <span className="sr-only sm:not-sr-only">Apple Music</span>
+            <ArrowUpRight size={16} aria-hidden />
           </a>
         </li>
       ))}
@@ -224,7 +225,7 @@ export function TrackChartRows({ data }: { data: AppleTrackChart }) {
                 <strong className="block font-display group-hover:underline">
                   {item.name}
                 </strong>
-                <span className="text-sm text-muted-foreground">
+                <span className="line-clamp-1 text-sm text-muted-foreground">
                   {item.artist}
                 </span>
               </span>

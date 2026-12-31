@@ -50,7 +50,7 @@ export function RelatedPostsList({
               <time className="text-muted-foreground" dateTime={post.created}>
                 {formatSocialTime(post.created)}
               </time>
-              <span className="rounded-full border px-2 py-1 text-xs font-semibold">
+              <span className="rounded-full border border-foreground/20 px-2 py-1 text-xs font-semibold">
                 {audiences[post.audience]}
               </span>
             </div>

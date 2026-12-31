@@ -132,12 +132,7 @@ export function FavouriteShelves({
   readOnly = false,
 }: ProfileFavouritesData & { readOnly?: boolean }) {
   return (
-    <div
-      className={
-        "grid gap-6 border-b border-foreground/20 py-6 md:grid-cols-2 md:gap-x-8 " +
-        (shows && !readOnly ? "lg:grid-cols-3" : "")
-      }
-    >
+    <div className="grid gap-6 border-b border-foreground/20 py-6 md:grid-cols-2 md:gap-x-8">
       <FavouriteShelf items={films} readOnly={readOnly} />
       {!readOnly && shows && <FavouriteShelf kind="tv" items={shows} />}
       <FavouriteShelf kind="album" items={albums} readOnly={readOnly} />

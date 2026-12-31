@@ -169,7 +169,7 @@ export function Library(props: LibraryProps) {
           <Link
             key={v}
             className={
-              "inline-flex min-h-11 items-center justify-center rounded-lg text-center text-xs font-bold text-muted-foreground hover:bg-foreground/5 hover:text-foreground aria-[current]:bg-foreground aria-[current]:text-background min-[375px]:text-sm wrap-anywhere min-[760px]:col-span-1 " +
+              "inline-flex min-h-11 items-center justify-center rounded-lg px-1.5 text-center text-xs font-bold text-muted-foreground hover:bg-foreground/5 hover:text-foreground aria-[current]:bg-foreground aria-[current]:text-background min-[375px]:text-sm wrap-anywhere min-[760px]:col-span-1 " +
               (index < 4 ? "col-span-3" : "col-span-4")
             }
             href={"/library?" + query({ v })}
@@ -238,14 +238,17 @@ function ShelfPanel({
   collectionId: string;
   returnHref: string;
 }) {
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ path: string; text: string } | null>(
+    null,
+  );
+  const currentNotice = notice?.path === path ? notice.text : "";
   return (
     <>
       <p
         role="status"
         className="mt-2 min-h-[1.25rem] text-sm font-semibold text-muted-foreground empty:mt-0 empty:min-h-0"
       >
-        {notice}
+        {currentNotice}
       </p>
       <Remote<LibraryPage>
         loading={<ShelfLoading album={media === "album"} />}
@@ -270,7 +273,7 @@ function ShelfPanel({
             discover={discover}
             collectionId={collectionId}
             refresh={refresh}
-            announce={setNotice}
+            announce={(text) => setNotice({ path, text })}
           />
         )}
       </Remote>
@@ -293,7 +296,27 @@ function CollectionPanel({
   return (
     <>
       {status}
-      <Remote<LibraryPage> path={path}>
+      <Remote<LibraryPage>
+        path={path}
+        loading={
+          <div
+            role="status"
+            className="grid gap-5 pt-4 sm:grid-cols-2 lg:grid-cols-3 motion-safe:animate-pulse"
+          >
+            <span className="sr-only">Loading collections…</span>
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                aria-hidden
+                className="h-28 border-t border-foreground/20 py-5"
+              >
+                <div className="h-7 w-2/3 rounded bg-foreground/10" />
+                <div className="mt-5 h-5 w-24 rounded bg-foreground/10" />
+              </div>
+            ))}
+          </div>
+        }
+      >
         {({ collections }, refresh) => (
           <Collections
             collections={collections}
@@ -412,27 +435,29 @@ function Collections({
                   maxLength={80}
                   required
                 />
-                <Button size="sm">
-                  Rename<span className="sr-only"> {name}</span>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-destructive underline underline-offset-4"
-                  type="button"
-                  onClick={() => {
-                    if (
-                      confirm(
-                        "Delete this collection? Your ratings and diary will stay.",
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button size="sm">
+                    Rename<span className="sr-only"> {name}</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive underline underline-offset-4"
+                    type="button"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Delete this collection? Your ratings and diary will stay.",
+                        )
                       )
-                    )
-                      void send("/collections", "DELETE", { id }, () =>
-                        refresh(),
-                      );
-                  }}
-                >
-                  Delete<span className="sr-only"> {name}</span>
-                </Button>
+                        void send("/collections", "DELETE", { id }, () =>
+                          refresh(),
+                        );
+                    }}
+                  >
+                    Delete<span className="sr-only"> {name}</span>
+                  </Button>
+                </div>
               </form>
             </details>
           </article>
@@ -479,7 +504,18 @@ function Shelf({
   return (
     <>
       {view === "collection" && (
-        <h2 className="mt-5 text-3xl wrap-anywhere">{collection?.name}</h2>
+        <div className="mt-4 space-y-1">
+          <Link
+            href="/library?view=collections"
+            prefetch={false}
+            className="inline-flex min-h-11 items-center text-sm font-bold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            ← Collections
+          </Link>
+          <h2 className="text-3xl wrap-anywhere">
+            {collection?.name ?? "Collection"}
+          </h2>
+        </div>
       )}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 border-b border-foreground/20 py-1">
         <p
@@ -488,7 +524,7 @@ function Shelf({
         >
           {total} {unit}
         </p>
-        <label className="flex min-w-0 items-center gap-2 font-bold">
+        <label className="flex min-w-0 items-center gap-2 rounded-lg border border-transparent px-2 font-bold transition-colors hover:border-foreground/20 hover:bg-foreground/5">
           <ArrowDownWideNarrow size={16} aria-hidden />
           <span className="sr-only">Sort by</span>
           <select

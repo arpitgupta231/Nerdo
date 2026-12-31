@@ -214,7 +214,7 @@ export function TasteSections({ active }: { active: "portrait" | "matching" }) {
           href={href}
           prefetch={false}
           aria-current={active === section ? "page" : undefined}
-          className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-sm font-bold text-muted-foreground aria-[current]:border-primary aria-[current]:text-foreground"
+          className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-sm font-bold text-muted-foreground hover:text-foreground aria-[current]:border-primary aria-[current]:text-foreground"
         >
           {label}
         </Link>

@@ -104,7 +104,7 @@ export function Catalogue(current: Query) {
       <div className="my-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-y border-foreground/20 py-1.5 sm:my-7">
         <nav
           aria-label="Catalogue type"
-          className="grid w-full grid-cols-[1fr_1.3fr_1fr] gap-1 sm:flex sm:w-auto sm:flex-wrap"
+          className="grid w-full grid-cols-[1fr_1.3fr_1fr] gap-1 rounded-xl bg-foreground/5 p-1 sm:flex sm:w-auto sm:flex-wrap"
         >
           {Object.keys(labels).map((k) => (
             <Link
@@ -112,7 +112,7 @@ export function Catalogue(current: Query) {
               key={k}
               className={cn(
                 pill,
-                "border-0 rounded-lg px-0 text-xs transition-colors hover:bg-foreground/5 aria-[current=page]:hover:bg-foreground min-[375px]:text-sm sm:px-3 lg:px-4",
+                "border-0 rounded-lg px-1.5 text-xs transition-colors hover:bg-foreground/5 aria-[current=page]:hover:bg-foreground min-[375px]:text-sm sm:px-3 lg:px-4",
               )}
               href={href({ kind: k })}
               aria-current={!overview && kind === k ? "page" : undefined}
@@ -123,7 +123,7 @@ export function Catalogue(current: Query) {
         </nav>
         {music || community || people || overview ? null : (
           <nav
-            aria-label="Discover"
+            aria-label="Browse section"
             className="flex flex-wrap gap-x-5 text-sm max-sm:w-full max-sm:justify-evenly max-sm:border-t max-sm:border-foreground/10"
           >
             {["trending", "popular", "upcoming"].map((s) => (

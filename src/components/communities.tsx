@@ -207,7 +207,7 @@ export function Communities({ data }: { data: CommunityDirectory }) {
                       <ArrowUpRight
                         size={17}
                         aria-hidden
-                        className="hidden shrink-0 lg:block"
+                        className="shrink-0"
                       />
                     </Link>
                   </h3>

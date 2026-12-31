@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { via } from "@/lib/return-route";
 import Link from "next/link";
-import { RefreshCw } from "lucide-react";
+import { ChevronDown, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 class RequestError extends Error {
@@ -156,9 +156,14 @@ function Load<T>({
   );
   if (failureDisclosure)
     return (
-      <details open={retried}>
-        <summary className="w-fit cursor-pointer py-3 font-bold">
-          {failureDisclosure}
+      <details className="group" open={retried}>
+        <summary className="flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 py-2 font-bold [&::-webkit-details-marker]:hidden">
+          <span>{failureDisclosure}</span>
+          <ChevronDown
+            size={16}
+            aria-hidden
+            className="shrink-0 transition-transform group-open:rotate-180"
+          />
         </summary>
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
           <p role="status">{message(error)}</p>

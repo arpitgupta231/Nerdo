@@ -97,14 +97,14 @@ export function NotificationBell() {
         {!!unread && (
           <span
             aria-hidden
-            className="absolute right-0 top-0 min-w-5 rounded-full bg-primary px-1 text-center text-[10px] leading-5 font-bold text-primary-foreground"
+            className="absolute right-0 top-0 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] leading-5 font-bold text-primary-foreground ring-2 ring-background"
           >
             {count}
           </span>
         )}
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150" />
         <NotificationPanel
           snapshot={snapshot}
           busy={busy}
@@ -186,7 +186,7 @@ export function NotificationPanel({
   const unread = inbox?.unread ?? 0;
   const count = unreadLabel(unread);
   return (
-    <Dialog.Content className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-background pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[70dvh] sm:w-[70vw] sm:-translate-1/2 sm:rounded-2xl sm:border sm:border-foreground/20 sm:p-6 sm:shadow-xl">
+    <Dialog.Content className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-background pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[70dvh] sm:w-[70vw] sm:max-w-lg sm:-translate-1/2 sm:rounded-2xl sm:border sm:border-foreground/20 sm:p-6 sm:shadow-xl sm:motion-safe:zoom-in-95">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <Dialog.Title className="min-w-0 text-2xl wrap-anywhere sm:text-3xl">
           Notifications
@@ -277,7 +277,7 @@ export function NotificationPanel({
                         <Link
                           href={"/u/" + encodeURIComponent(n.handle)}
                           onClick={close}
-                          className="inline-flex min-h-9 items-center font-bold underline-offset-4 hover:underline wrap-anywhere"
+                          className="inline-flex min-h-11 items-center font-bold underline-offset-4 hover:underline wrap-anywhere"
                         >
                           @{n.handle}
                         </Link>

@@ -45,7 +45,8 @@ export function Meta({
       {title.average !== null && (
         <span className="inline-flex items-center gap-1" title="Nerdo average">
           {labelAverage && "Nerdo average"}
-          <Star size={15} className="fill-primary" aria-label="Nerdo rating" />
+          <Star size={15} className="fill-primary" aria-hidden />
+          <span className="sr-only">Nerdo rating </span>
           {title.average.toFixed(1)}
         </span>
       )}

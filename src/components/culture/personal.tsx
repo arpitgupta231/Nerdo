@@ -222,7 +222,7 @@ export function Personal({
             <ChevronDown
               size={16}
               aria-hidden
-              className="ml-auto group-open:rotate-180"
+              className="ml-auto transition-transform group-open:rotate-180"
             />
           </summary>
           {!collections.length && (
@@ -320,7 +320,7 @@ export function ActivityForms({
           <ChevronDown
             size={16}
             aria-hidden
-            className="ml-auto group-open:rotate-180"
+            className="ml-auto transition-transform group-open:rotate-180"
           />
         </summary>
         <form
@@ -341,7 +341,6 @@ export function ActivityForms({
               className={fieldClass + " text-base sm:text-sm"}
               rows={3}
               required
-              aria-label="My review"
               name="review"
               defaultValue={entry.review ?? ""}
               maxLength={5000}

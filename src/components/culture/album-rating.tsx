@@ -18,9 +18,14 @@ export function AlbumRatingPanel({ source }: { source: AlbumSource }) {
         guestMessage="Sign in to rate, review or log this album."
         failureDisclosure="Rate album"
         loading={
-          <p className="py-2 text-sm" role="status">
-            Loading ratings…
-          </p>
+          <div
+            role="status"
+            className="flex items-center gap-3 py-2 motion-safe:animate-pulse"
+          >
+            <span className="sr-only">Loading ratings…</span>
+            <div aria-hidden className="h-7 w-40 rounded bg-foreground/10" />
+            <div aria-hidden className="h-7 w-20 rounded bg-foreground/10" />
+          </div>
         }
       >
         {(initial) => <AlbumStars source={source} initial={initial} />}

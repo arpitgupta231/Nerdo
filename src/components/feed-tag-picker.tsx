@@ -220,7 +220,7 @@ function TagSearch({
       <div
         role="group"
         aria-label="Catalogue type"
-        className="grid grid-cols-4 gap-0.5 rounded-xl bg-foreground/5 p-0.5"
+        className="grid grid-cols-2 gap-0.5 rounded-xl bg-foreground/5 p-0.5 sm:grid-cols-4"
       >
         {(Object.keys(filters) as Kind[]).map((value) => (
           <button

@@ -92,7 +92,7 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
               )}
               <p
                 aria-live="polite"
-                className="flex items-start gap-1 text-sm font-bold"
+                className="flex items-center gap-1 text-sm font-bold"
               >
                 <Star className="shrink-0 fill-primary" size={18} aria-hidden />
                 {aggregate.average === null

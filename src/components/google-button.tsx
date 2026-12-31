@@ -32,7 +32,10 @@ export function GoogleButton({ returnTo }: { returnTo?: string }) {
         {pending ? "Connecting…" : "Continue with Google"}
       </Button>
       {failed && (
-        <p role="alert" className="mt-3 font-semibold text-destructive">
+        <p
+          role="alert"
+          className="mt-3 border-l-2 border-destructive pl-3 text-sm font-semibold text-destructive"
+        >
           Couldn’t start Google sign-in. Try again or use email.
         </p>
       )}

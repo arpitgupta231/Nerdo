@@ -71,7 +71,7 @@ export async function AuthScreen({
         {oauthFailed && (
           <p
             role="alert"
-            className="mb-5 border-l-2 border-destructive pl-3 font-semibold text-destructive"
+            className="mb-5 border-l-2 border-destructive pl-3 text-sm font-semibold text-destructive"
           >
             Google sign-in didn’t finish. Try again or use email.
           </p>
