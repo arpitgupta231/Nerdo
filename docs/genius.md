@@ -4,9 +4,9 @@ The iTunes catalogue remains independent. Artist pages can show a plain, exact G
 
 ## Disabled official API adapter
 
-The optional server endpoint `GET /api/v1/music/genius-artist?id=<iTunes artist ID>` must remain disabled until access, current official API documentation and display rights have been independently verified. The [Genius developer portal](https://genius.com/developers), [API docs](https://docs.genius.com/) and terms were inaccessible during implementation; no live credential or provider result was tested. Do not activate based on this candidate alone.
+The optional server endpoint `GET /api/v1/music/genius-artist?id=<iTunes artist ID>` must remain disabled. A protected one-shot Preview credential check returned HTTP 200 with the exact artist identity; this is authentication evidence only, not content rights. The [Genius Terms of Service](https://genius.com/static/terms) dated January 13, 2026 restrict public display, copying and redistribution of Genius content without express permission, and commercial use requires written consent. Keep both enable/review flags false unless the intended use receives the necessary express permission and current official API documentation is verified. The [developer portal](https://genius.com/developers) and [API docs](https://docs.genius.com/) do not grant such rights merely by issuing an access token. The Wikipedia artist introduction is a separate, [attributed CC BY-SA 4.0 source](wikipedia.md).
 
-After documented approval, configure all three **server-side only** variables in the correct environment:
+Only after documented express provider permission, configure all three **server-side only** variables in the correct environment:
 
 - `NERDO_ENABLE_GENIUS_LINKS=true`
 - `NERDO_GENIUS_TERMS_REVIEWED=true`

@@ -25,6 +25,7 @@ import type { CatalogMetadata } from "@/providers/catalog-wikidata";
 import { AlbumCover } from "./album-cover";
 import { RelatedPosts } from "./related-posts";
 import { GeniusLink } from "./genius-link";
+import { ArtistIntroduction } from "./wikipedia-intro";
 
 export function ITunesDetailPage({
   kind,
@@ -188,7 +189,11 @@ function ITunesHeader({
           )}
         </div>
       </div>
-      <WikidataDescription result={metadata} />
+      {item.kind === "artist" ? (
+        <ArtistIntroduction id={item.id} fallback={metadata} />
+      ) : (
+        <WikidataDescription result={metadata} />
+      )}
       {item.kind === "artist" && (
         <GeniusLink
           id={item.id}

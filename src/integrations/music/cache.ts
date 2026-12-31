@@ -7,6 +7,7 @@ type Request = (
   | { source: "itunes:US"; kind: "artist" | "album" }
   | { source: "musicbrainz"; kind: "artist" | "release-group" }
   | { source: "apple-chart:US"; kind: "album" | "track" }
+  | { source: "wikipedia:en"; kind: "artist" }
 ) &
   ({ id: string } | { q: string; limit: number });
 
@@ -31,7 +32,9 @@ function identify(request: Request) {
     .digest("hex");
   // Fixed slots bound cardinality even for arbitrary searches. Check the
   // complete digest on reads. Both keys share a Redis cluster hash slot.
-  const slot = parseInt(digest.slice(0, 8), 16) % (detail ? 1024 : 256);
+  const slot =
+    parseInt(digest.slice(0, 8), 16) %
+    (source === "wikipedia:en" ? 128 : detail ? 1024 : 256);
   const key =
     "nerdo:music:v2:{" +
     providerEnvironment() +
@@ -68,15 +71,16 @@ function report(outcome: "hit" | "miss" | "fill_success" | "fallback") {
 
 async function fill<T>(
   store: MusicStore,
-  { schema, busy }: Policy<T>,
+  { schema, busy, request }: Policy<T>,
   { key, digest, seconds }: ReturnType<typeof identify>,
   load: Load<T>,
 ) {
+  const entryLimit = request.source === "wikipedia:en" ? 4096 : maxBytes;
   const prefix = digest + ":";
   const owner = prefix + randomUUID();
   async function read() {
     const raw = await store.read(key);
-    if (!raw?.startsWith(prefix) || Buffer.byteLength(raw) > maxBytes) return;
+    if (!raw?.startsWith(prefix) || Buffer.byteLength(raw) > entryLimit) return;
     try {
       const value = schema.safeParse(JSON.parse(raw.slice(prefix.length))).data;
       if (value !== undefined) report("hit");
@@ -132,7 +136,7 @@ async function fill<T>(
       const parsed = schema.safeParse(value);
       if (parsed.success) {
         const encoded = prefix + JSON.stringify(parsed.data);
-        if (Buffer.byteLength(encoded) <= maxBytes) data = encoded;
+        if (Buffer.byteLength(encoded) <= entryLimit) data = encoded;
       }
     }
     return value;

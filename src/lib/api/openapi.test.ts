@@ -25,6 +25,7 @@ it("validates the published OpenAPI contract", async () => {
     "/music/genius-artist",
     "/music/itunes",
     "/music/legacy-album",
+    "/music/wikipedia-artist",
     "/notifications",
     "/people",
     "/profile-sharing",

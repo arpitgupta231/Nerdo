@@ -77,6 +77,7 @@ async function resolveWikidata(
   id: string,
   signal?: AbortSignal,
   forRating = false,
+  serverAgent?: string,
 ): Promise<CatalogMetadata | "absent" | null> {
   if (
     signal?.aborted ||
@@ -129,10 +130,11 @@ async function resolveWikidata(
     const timeout = AbortSignal.timeout(5000);
     const deadline = signal ? AbortSignal.any([timeout, signal]) : timeout;
     const response = await fetch(url, {
-      ...(forRating
+      ...(forRating || serverAgent
         ? {
             headers: {
               "User-Agent":
+                serverAgent ??
                 "Nerdo/0.1.0 (https://github.com/arpitgupta231/Nerdo)",
             },
           }
@@ -229,8 +231,9 @@ export async function lookupWikidata(
   kind: keyof typeof properties,
   id: string,
   signal?: AbortSignal,
+  serverAgent?: string,
 ) {
-  const match = await resolveWikidata(kind, id, signal);
+  const match = await resolveWikidata(kind, id, signal, false, serverAgent);
   return match === "absent" ? null : match;
 }
 
