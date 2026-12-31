@@ -61,7 +61,11 @@ export function WikidataDescription({
     <div
       aria-live="polite"
       aria-atomic="true"
-      className={result?.description || fallback ? undefined : "sr-only"}
+      className={
+        result?.description || result?.wikipedia || fallback
+          ? undefined
+          : "sr-only"
+      }
     >
       {result?.description ? (
         <p className="mt-3 max-w-prose border-l-2 border-primary pl-3 leading-relaxed wrap-anywhere">
@@ -76,6 +80,15 @@ export function WikidataDescription({
         </p>
       ) : (
         fallback
+      )}
+      {!result?.description && result?.wikipedia && (
+        <a
+          className="block min-h-8 font-semibold underline text-sm"
+          href={result.wikipedia}
+          referrerPolicy="no-referrer"
+        >
+          Read about this title on Wikipedia
+        </a>
       )}
     </div>
   );

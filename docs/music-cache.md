@@ -1,19 +1,20 @@
 # Optional public music cache
 
-The two public music GET handlers can share normalized catalogue metadata. The same configured Redis also enforces admission before each upstream catalogue request. Cache and shared admission configuration are optional for a single-instance local or protected test environment. Keep it disabled until the target environment, provider terms and rollout have been approved. This change needs no database migration or browser configuration.
+The iTunes music GET handler and Apple Marketing Tools album chart can share normalized catalogue metadata. The historic MusicBrainz adapter remains in source for reference/rollback but its public route is retired. The same configured Redis also enforces admission before each upstream catalogue request. Cache and shared admission configuration are optional for a single-instance local or protected test environment. Keep it disabled until the target environment, provider terms and rollout have been approved. This change needs no database migration or browser configuration.
 
 ## Scope and retention
 
-| Public catalogue result                                                                     | Maximum Redis lifetime |
-| ------------------------------------------------------------------------------------------- | ---------------------- |
-| Nonempty artist or album search, either provider                                            | 5 minutes              |
-| US iTunes artist with discography                                                           | 1 hour                 |
-| US iTunes album with ordered tracks                                                         | 24 hours               |
-| MusicBrainz artist with discography or release group with representative edition and tracks | 7 days                 |
+| Public catalogue result                                         | Maximum Redis lifetime |
+| --------------------------------------------------------------- | ---------------------- |
+| Nonempty artist or album search, either provider                | 5 minutes              |
+| US iTunes artist with discography                               | 1 hour                 |
+| US iTunes album with ordered tracks                             | 24 hours               |
+| Deprecated MusicBrainz adapter (not requested in the candidate) | 7 days                 |
+| Apple Marketing Tools US album chart (one fixed key)            | 15 minutes             |
 
 Each successful publication sets a fixed expiry. Hits never extend it. Discographies and tracks live inside their parent detail. The limits apply to the bounded results displayed by [Discover](music.md), with no extra provider pages or background refreshes. An optional iTunes search expansion can reuse one artist detail. A failed expansion leaves the search usable without publishing it.
 
-Both handlers validate inputs before cache access. The cache checks a strict field list, provider, kind and identity on both write and read. Entries with extra fields, invalid store links, mismatched detail IDs, missing lists, known track-count mismatches or unavailable tracklists are ineligible. A MusicBrainz alias resolving to a different MBID stays uncached here. The cache cannot detect valid-looking omissions in an upstream response.
+All active handlers validate inputs before cache access. The cache checks a strict field list, provider, kind and identity on both write and read. Entries with extra fields, invalid store links, mismatched detail IDs, missing lists, known track-count mismatches or unavailable tracklists are ineligible. A MusicBrainz alias resolving to a different MBID stays uncached here. The cache cannot detect valid-looking omissions in an upstream response.
 
 - Only public names, credits, IDs, release and track facts, US store links and related display fields from the mapped music responses are eligible. No raw responses, promotional assets, artwork URLs, audio, descriptions, ratings, accounts, recent searches, request headers, sessions, credentials, Spotify data or database records enter Redis. The API retains `private, no-store`.
 - A SHA-256 digest covers provider, storefront where applicable, operation, kind, and either the exact validated ID or the trimmed search term and result limit. Raw query strings are excluded. Digests of common queries can be guessed. Treat the store as private infrastructure and restrict access and logging accordingly.
@@ -37,7 +38,7 @@ Restart only the approved app instances after configuration changes. To disable,
 
 ## Bounds and ownership
 
-Per source there are 256 search slots and 1,024 detail slots. The full digest prefixes each value. A collision can evict an entry but cannot serve it to another query. Each value including the prefix is capped at 64 KiB of UTF-8. The total is at most 2,560 values or 160 MiB of payload per namespace plus key, lease, allocator and service overhead. Each slot can have one temporary fill key. Keep headroom for old namespace versions and overhead.
+Per source there are 256 search slots and 1,024 detail slots. The full digest prefixes each value. A collision can evict an entry but cannot serve it to another query. Each value including the prefix is capped at 64 KiB of UTF-8. An additional fixed Apple chart key contributes at most 64 KiB of payload. Existing music metadata capacity remains at most 2,560 values or 160 MiB of payload per namespace plus key, lease, allocator and service overhead. Each slot can have one temporary fill key. Keep headroom for old namespace versions and overhead.
 
 Each process joins identical in-flight requests and admits at most 32 distinct pending operations when configured. A miss takes a 70-second [SET NX EX](https://upstash.com/docs/redis/sdks/ts/commands/string/set) lease with a random owner and rechecks the value. A single [EVAL](https://upstash.com/docs/redis/sdks/ts/commands/scripts/eval) compares ownership before publishing with expiry and deleting the lease. A failed or skipped fill only releases its own lease. A worker that loses ownership cannot overwrite a successor. Expiry recovers abandoned leases.
 

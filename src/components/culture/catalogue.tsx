@@ -2,7 +2,7 @@
 import { startTransition, useOptimistic, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { OpeningDetails } from "./catalog-loading";
-import { MusicBrainzResults } from "./musicbrainz-results";
+import { DiscoverTrends } from "./discover-trends";
 import { MusicResults } from "./music-results";
 import Link from "next/link";
 import { ArrowUpRight, X } from "lucide-react";
@@ -16,31 +16,27 @@ import { CommunityResults } from "./community-results";
 import { PeopleResults } from "./people-results";
 
 type Query = {
-  mb?: boolean;
+  overview?: boolean;
   kind: string;
   section: string;
   q: string;
   page: number;
 };
-function query({ kind, section, q, page, mb }: Query) {
+function query({ kind, section, q, page }: Query) {
   return new URLSearchParams({
     kind,
     section,
     page: String(page),
-    ...(mb && (kind === "artist" || kind === "release-group")
-      ? { source: "musicbrainz" }
-      : {}),
     ...(q ? { q } : {}),
   }).toString();
 }
-export function catalogSearch({ kind, mb }: Query, value: string) {
+export function catalogSearch({ kind }: Query, value: string) {
   const q = value.trim();
   const params = new URLSearchParams({ kind });
-  if (mb) params.set("source", "musicbrainz");
   params.set("q", q);
   return {
     href: "/catalog?" + params,
-    results: { kind, mb, q, section: q ? "search" : "trending", page: 1 },
+    results: { kind, q, section: q ? "search" : "trending", page: 1 },
   };
 }
 
@@ -54,7 +50,7 @@ export function Catalogue(current: Query) {
   const heading = useRef<HTMLHeadingElement>(null);
   // Start the existing results request while the App Router resolves the URL.
   const [props, preview] = useOptimistic(current);
-  const { kind, q, section } = props;
+  const { kind, q, section, overview } = props;
   const music = kind === "artist" || kind === "release-group";
   const community = kind === "community";
   const people = kind === "people";
@@ -86,7 +82,6 @@ export function Catalogue(current: Query) {
           kind={kind}
           q={q}
           music={music}
-          mb={props.mb}
           prompt={prompt}
           onSearch={(value) => {
             const search = catalogSearch(props, value);
@@ -113,30 +108,13 @@ export function Catalogue(current: Query) {
                 "border-0 rounded-lg px-0 text-xs hover:bg-foreground/5 aria-[current=page]:hover:bg-foreground min-[375px]:text-sm sm:px-4",
               )}
               href={href({ kind: k })}
-              aria-current={kind === k ? "page" : undefined}
+              aria-current={!overview && kind === k ? "page" : undefined}
             >
               {labels[k]}
             </Link>
           ))}
         </nav>
-        {music ? (
-          <nav
-            aria-label="Music source"
-            className="flex items-center gap-4 text-sm"
-          >
-            {[false, true].map((mb) => (
-              <Link
-                prefetch={false}
-                key={String(mb)}
-                href={href({ mb })}
-                aria-current={!!props.mb === mb ? "page" : undefined}
-                className="inline-flex min-h-11 items-center text-muted-foreground hover:underline aria-[current=page]:font-bold aria-[current=page]:text-foreground"
-              >
-                {mb ? "MusicBrainz" : "iTunes (US)"}
-              </Link>
-            ))}
-          </nav>
-        ) : community || people ? null : (
+        {music || community || people || overview ? null : (
           <nav
             aria-label="Discover"
             className="flex flex-wrap gap-4 max-sm:w-full max-sm:justify-evenly max-sm:text-sm"
@@ -165,11 +143,7 @@ export function Catalogue(current: Query) {
           <h2 className="min-w-0 text-3xl wrap-anywhere">Results for “{q}”</h2>
           <Link
             prefetch={false}
-            href={
-              props.mb
-                ? "/catalog?kind=" + kind + "&source=musicbrainz"
-                : "/catalog?kind=" + kind
-            }
+            href={"/catalog?kind=" + kind}
             className={quietInk}
           >
             <X size={16} aria-hidden />
@@ -177,15 +151,17 @@ export function Catalogue(current: Query) {
           </Link>
         </div>
       )}
-      {community ? (
+      {overview ? (
+        <DiscoverTrends />
+      ) : community ? (
         <CommunityResults q={q} />
       ) : people ? (
         <PeopleResults q={q} />
       ) : music ? (
-        props.mb ? (
-          <MusicBrainzResults key={kind + q} kind={kind} q={q} />
-        ) : (
+        q ? (
           <MusicResults key={kind + q} kind={kind} q={q} />
+        ) : (
+          <DiscoverTrends only={kind === "artist" ? "artists" : "albums"} />
         )
       ) : (
         <Remote<{ items: CatalogTitle[]; page: number; pages: number }>

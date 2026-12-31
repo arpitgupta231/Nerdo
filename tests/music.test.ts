@@ -1,6 +1,10 @@
 import { it, expect, vi, afterEach } from "vitest";
 import { createMusicBrainz } from "@/providers/musicbrainz";
-import { GET } from "@/app/api/v1/music/catalog/route";
+import { endpoint } from "@/lib/api/http";
+import { readMusicCatalog } from "@/modules/music-catalog";
+const GET = endpoint((request) =>
+  readMusicCatalog(new URL(request.url).searchParams),
+);
 const id = "a74b1b7f-71a5-4011-9441-d0b5e4122711";
 const route = (q: string) =>
   GET(new Request("http://127.0.0.1/api/v1/music/catalog?" + q));
@@ -44,8 +48,11 @@ it.each([
         search: vi.fn(),
       },
     }));
-    const { GET: isolatedGet } =
-      await import("@/app/api/v1/music/catalog/route");
+    const { readMusicCatalog: isolated } =
+      await import("@/modules/music-catalog");
+    const isolatedGet = endpoint((request) =>
+      isolated(new URL(request.url).searchParams),
+    );
     const res = await isolatedGet(
       new Request("http://127.0.0.1/api/v1/music/catalog?kind=artist&id=" + id),
     );

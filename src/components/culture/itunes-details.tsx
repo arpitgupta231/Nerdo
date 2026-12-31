@@ -23,8 +23,6 @@ import { duration } from "./duration";
 import { useCatalogMetadata, WikidataDescription } from "./catalog-description";
 import type { CatalogMetadata } from "@/providers/catalog-wikidata";
 import { AlbumCover } from "./album-cover";
-import { permittedCover } from "@/modules/album-cover";
-import { storeCovers } from "@/providers/cover-art-archive";
 import { RelatedPosts } from "./related-posts";
 
 export function ITunesDetailPage({
@@ -119,12 +117,6 @@ function ITunesHeader({
   search?: MusicSearch;
   metadata: CatalogMetadata | null;
 }) {
-  const cover =
-    item.kind === "album" &&
-    metadata?.cover?.collectionId === item.id &&
-    metadata.cover.itemId === metadata.itemId
-      ? permittedCover(metadata.cover)
-      : null;
   return (
     <header className="@container border-t-2 pt-6 sm:pt-4">
       <div
@@ -143,11 +135,7 @@ function ITunesHeader({
             <Mic2 aria-hidden className="size-1/2" />
           </div>
         ) : (
-          <AlbumCover
-            key={item.id}
-            name={item.name}
-            sources={storeCovers(cover)}
-          />
+          <AlbumCover key={item.id} name={item.name} sources={[]} />
         )}
         <div className="min-w-0 flex-1 wrap-anywhere">
           <p className={detailLabel}>

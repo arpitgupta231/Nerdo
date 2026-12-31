@@ -571,3 +571,21 @@ it("does not retry a provider after a cache-slot collision and failed fallback",
   await expect(instance()(policy, load)).rejects.toThrow("provider limited");
   expect(load).toHaveBeenCalledTimes(1);
 });
+
+it("reuses one fixed chart identity across instances for fifteen minutes", async () => {
+  const policy: Policy<string> = {
+    request: { source: "apple-chart:US", kind: "album", id: "top-albums" },
+    schema: z.string(),
+    busy: () => new Error("busy"),
+  };
+  const load = vi.fn(async () => "chart");
+  expect(await instance()(policy, load)).toBe("chart");
+  expect(await instance()(policy, load)).toBe("chart");
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(redis.finish).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.any(String),
+    expect.any(String),
+    900,
+  );
+});

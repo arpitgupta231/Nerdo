@@ -298,3 +298,27 @@ export async function albumDestination(id: string) {
     throw new ApiError(503, "unavailable", "Catalogue storage unavailable.");
   }
 }
+
+// Historical catalogue links: only previously verified persisted aliases,
+// never external lookups or name matching. Public metadata only.
+export async function historicalAlbumRecord(id: string) {
+  try {
+    const [row] = await client().$queryRaw<
+      { name: string; editions: string[] }[]
+    >`
+    select t.title as name, array(select i.external_id
+      from public.catalog_identifiers i
+      where i.title_id=t.id and i.kind='album' and i.provider='itunes'
+      order by i.external_id limit 10) editions
+    from public.catalog_identifiers original
+    join public.catalog_titles t on t.id=original.title_id
+    where original.provider='musicbrainz' and original.kind='album' and original.external_id=${id}`;
+    return row ?? { name: null, editions: [] };
+  } catch {
+    throw new ApiError(
+      503,
+      "unavailable",
+      "Stored album information unavailable.",
+    );
+  }
+}

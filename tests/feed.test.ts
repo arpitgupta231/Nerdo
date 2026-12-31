@@ -82,37 +82,22 @@ it.each([
   expect((await GET(new Request(url + "?" + q))).status).toBe(400);
   expect(timeline).not.toHaveBeenCalled();
 });
-it.each(["album", "artist"])(
-  "validates %s via the catalogue before writing",
+it.each(["album", "artist"] as const)(
+  "retires new legacy %s tags without a provider call",
   async (kind) => {
     vi.mocked(participates).mockResolvedValueOnce(true);
-    const canonical = id.slice(0, -1) + "2";
-    vi.mocked(lookupMusic).mockResolvedValueOnce({
-      kind: kind === "album" ? "release-group" : "artist",
-      provider: "musicbrainz",
-      name: "Fixture",
-      id: canonical,
-      type: null,
-      artistCredit: null,
-      firstReleaseDate: null,
-      disambiguation: null,
-      country: null,
-    });
-    const c = {
-      action: "post",
-      audience: "members",
-      body: "Thoughts",
-      attachment: { kind, id },
-    };
-    expect((await post(c)).status).toBe(200);
-    expect(lookupMusic).toHaveBeenCalledWith(
-      kind === "artist" ? kind : "release-group",
-      id,
-    );
-    expect(writeFeed).toHaveBeenCalledWith(id, {
-      ...c,
-      attachment: { kind, id: canonical },
-    });
+    expect(
+      (
+        await post({
+          action: "post",
+          audience: "members",
+          body: "Thoughts",
+          attachment: { kind, id },
+        })
+      ).status,
+    ).toBe(410);
+    expect(lookupMusic).not.toHaveBeenCalled();
+    expect(writeFeed).not.toHaveBeenCalled();
   },
 );
 

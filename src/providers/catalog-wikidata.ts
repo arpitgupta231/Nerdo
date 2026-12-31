@@ -31,6 +31,7 @@ const binding = z.object({
   }),
   externalId: z.object({ type: z.literal("literal"), value: z.string() }),
   description: z.unknown().optional(),
+  wikipedia: z.unknown().optional(),
   releases: z.unknown().optional(),
   groups: z.unknown().optional(),
   artist: z.unknown().optional(),
@@ -44,6 +45,7 @@ const result = z.object({
 export type CatalogMetadata = {
   itemId: string;
   description?: string;
+  wikipedia?: string;
   cover?: CoverCandidate;
   music?: { kind: "artist" | "album"; mbid: string };
 };
@@ -101,14 +103,17 @@ async function resolveWikidata(
     : artist
       ? `OPTIONAL { ?item wdt:P434 ?artist . ?owner wdt:P434 ?artist . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }`
       : "";
-  const query = `SELECT DISTINCT ?item ?externalId ?description${coverFields} WHERE {
+  const query = `SELECT DISTINCT ?item ?externalId ?description ?wikipedia${coverFields} WHERE {
     ?item wdt:${property} "${id}" ; wdt:${property} ?externalId .
     OPTIONAL {
       ?item schema:description ?description .
       FILTER(LANG(?description) = "en")
       FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 }
-    }${coverLinks}
-  }${album ? " GROUP BY ?item ?externalId ?description ?owner ?disambiguation" : ""} LIMIT 2`;
+    }
+    OPTIONAL { ?wikipedia schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> .
+      FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }
+    ${coverLinks}
+  }${album ? " GROUP BY ?item ?externalId ?description ?wikipedia ?owner ?disambiguation" : ""} LIMIT 2`;
   const url = new URL("https://query.wikidata.org/sparql");
   url.search = new URLSearchParams({ query, format: "json" }).toString();
   try {
@@ -171,10 +176,29 @@ async function resolveWikidata(
       owner.success && musicId && (kind === "album" || kind === "artist")
         ? ({ kind, mbid: musicId } as const)
         : undefined;
-    if (!text && !cover && !music) return null;
+    const wiki = z
+      .object({
+        type: z.literal("uri"),
+        value: z.string().refine((value) => {
+          if (!URL.canParse(value)) return false;
+          const url = new URL(value);
+          return (
+            url.origin === "https://en.wikipedia.org" &&
+            !url.username &&
+            !url.password &&
+            !url.search &&
+            !url.hash &&
+            url.pathname.startsWith("/wiki/") &&
+            url.pathname.length > 6
+          );
+        }),
+      })
+      .safeParse(row.wikipedia).data?.value;
+    if (!text && !cover && !music && !wiki) return null;
     return {
       itemId,
       ...(text && { description: text }),
+      ...(wiki && { wikipedia: wiki }),
       ...(cover && { cover }),
       ...(music && { music }),
     };

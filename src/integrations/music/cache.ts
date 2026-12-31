@@ -6,6 +6,7 @@ import { musicStore, providerEnvironment, type MusicStore } from "./upstash";
 type Request = (
   | { source: "itunes:US"; kind: "artist" | "album" }
   | { source: "musicbrainz"; kind: "artist" | "release-group" }
+  | { source: "apple-chart:US"; kind: "album" }
 ) &
   ({ id: string } | { q: string; limit: number });
 
@@ -43,11 +44,13 @@ function identify(request: Request) {
     "}";
   const seconds = !detail
     ? 300
-    : source === "musicbrainz"
-      ? 7 * 24 * hour
-      : kind === "artist"
-        ? hour
-        : 24 * hour;
+    : source === "apple-chart:US"
+      ? 900
+      : source === "musicbrainz"
+        ? 7 * 24 * hour
+        : kind === "artist"
+          ? hour
+          : 24 * hour;
   return { key, digest, seconds };
 }
 
