@@ -97,6 +97,9 @@ it("wires ProfileEditor username helper text via aria-describedby", async () => 
   expect(html).toContain('id="profile-username"');
   expect(html).toContain('aria-describedby="profile-username-hint"');
   expect(html).toContain('id="profile-username-hint"');
+  expect(html).toContain('aria-describedby="bio-count"');
+  expect(html).toContain(viewer.profile.bio.length + " / 240");
+  expect(html).toContain("Changing this also updates your Feed handle.");
 });
 
 it("wires AuthScreen signup password hint via aria-describedby and accessible link", async () => {
@@ -106,7 +109,20 @@ it("wires AuthScreen signup password hint via aria-describedby and accessible li
   expect(html).toContain('for="auth-password"');
   expect(html).toContain('aria-describedby="auth-password-hint"');
   expect(html).toContain('id="auth-password-hint"');
+  expect(html).toContain('aria-label="Show password"');
+  expect(html).toContain('aria-controls="auth-password"');
+  expect(html).toContain('type="password"');
+  expect(html).toContain('autoComplete="new-password"');
   expect(html).toContain("min-h-11");
+});
+
+it("preserves the destination when switching from login to signup", async () => {
+  const { getViewer } = await import("@/modules/viewer");
+  vi.mocked(getViewer).mockResolvedValueOnce(null);
+  const html = renderToStaticMarkup(await AuthScreen({ returnTo: "/library" }));
+  expect(html).toContain('href="/signup?returnTo=%2Flibrary"');
+  expect(html).toContain('autoComplete="current-password"');
+  expect(html).not.toContain('id="auth-password-hint"');
 });
 
 it("loads only the signed-in profile's posts with its media filter", async () => {

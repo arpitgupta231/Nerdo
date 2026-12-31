@@ -120,6 +120,22 @@ it("retains prior inbox after a transient failure and exposes a retry control", 
     "No new activity yet.",
   );
 });
+it("distinguishes unread activity without relying on colour and hides unavailable actions", () => {
+  const html = render({ inbox, error: false, loading: false });
+  expect(html).toContain(">Unread</span>");
+  expect(html).toContain('aria-label="Mark notification from example read"');
+  const read = render({
+    inbox: {
+      unread: 0,
+      items: inbox.items.map((item) => ({ ...item, read: true })),
+    },
+    error: false,
+    loading: false,
+  });
+  expect(read).toContain("All caught up");
+  expect(read).not.toContain("Mark shown read");
+  expect(read).not.toContain(">Unread</span>");
+});
 
 it("coalesces overlapping opens, navbar refresh and visibility reads", async () => {
   const pending = deferred<Response>();

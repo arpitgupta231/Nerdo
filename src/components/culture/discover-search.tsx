@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { accent } from "@/components/ui/editorial-styles";
 import { cn } from "@/lib/utils";
 import { historyFor } from "./recent-queries";
+import { normalizePeopleQuery } from "@/modules/people-contract";
 
 type Props = {
   kind: string;
@@ -24,7 +25,12 @@ export function DiscoverSearch({ kind, music, prompt, q, onSearch }: Props) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const [, update] = useState(0);
-  const items = open && owner ? historyFor(owner).read() : [];
+  const history = open && owner ? historyFor(owner).read() : [];
+  const items = history.filter((item) =>
+    people
+      ? !!normalizePeopleQuery(item)
+      : !music || (item.length >= 2 && item.length <= 100),
+  );
   const visible = items.length > 0;
   function show() {
     setOpen(true);
@@ -48,14 +54,19 @@ export function DiscoverSearch({ kind, music, prompt, q, onSearch }: Props) {
       ref={form}
       role="search"
       action="/catalog"
-      className="relative flex w-full max-w-lg items-center"
+      className="relative flex w-full items-center lg:max-w-[52%]"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
       onSubmit={(event) => {
         event.preventDefault();
         const query = input.current!.value.trim();
-        if (owner && query && (!music || query.length >= 2))
+        if (
+          owner &&
+          query &&
+          (!music || query.length >= 2) &&
+          (!people || normalizePeopleQuery(query))
+        )
           historyFor(owner).remember(query);
         setOpen(false);
         onSearch(query);
@@ -83,6 +94,7 @@ export function DiscoverSearch({ kind, music, prompt, q, onSearch }: Props) {
             "[data-recent]",
           ),
         );
+        if (!rows.length) return;
         const i = rows.indexOf(event.target as HTMLButtonElement);
         const next =
           event.key === "ArrowDown" ? i + 1 : i < 0 ? rows.length - 1 : i - 1;
@@ -94,6 +106,7 @@ export function DiscoverSearch({ kind, music, prompt, q, onSearch }: Props) {
       <Input
         ref={input}
         type="search"
+        enterKeyHint="search"
         aria-label={prompt}
         autoComplete="off"
         autoCapitalize={people ? "none" : undefined}
@@ -110,13 +123,13 @@ export function DiscoverSearch({ kind, music, prompt, q, onSearch }: Props) {
           else show();
         }}
         maxLength={people ? 25 : music ? 100 : 120}
-        pattern={music ? String.raw`\s*|.{2,}` : undefined}
+        pattern={music ? String.raw`\s*|\s*\S.*\S\s*` : undefined}
         title={
           music
             ? "Enter at least two characters or clear the search."
             : undefined
         }
-        className="h-13 min-w-0 rounded-full border-[1.5px] border-foreground/60 bg-background pr-14 pl-5 text-base"
+        className="h-13 min-w-0 rounded-full border border-foreground/40 bg-surface pr-14 pl-5 text-base transition-colors hover:border-foreground/70 focus:border-foreground"
       />
       <button
         className={cn(accent, "absolute right-1 size-11 shrink-0 px-0")}
@@ -159,7 +172,7 @@ export function DiscoverSearch({ kind, music, prompt, q, onSearch }: Props) {
                 className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold"
                 onClick={() => {
                   const field = input.current!;
-                  field.value = item.slice(0, field.maxLength);
+                  field.value = item;
                   setOpen(false);
                   form.current?.requestSubmit();
                 }}
@@ -175,7 +188,9 @@ export function DiscoverSearch({ kind, music, prompt, q, onSearch }: Props) {
                 type="button"
                 aria-label={"Remove " + item + " from recent searches"}
                 className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-foreground"
-                onClick={() => remove(items.filter((value) => value !== item))}
+                onClick={() =>
+                  remove(history.filter((value) => value !== item))
+                }
               >
                 <X aria-hidden size={16} />
               </button>

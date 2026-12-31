@@ -15,10 +15,22 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
   const entity = artist ? "artist" : "album";
   if (q.length < 2)
     return (
-      <p role="status" className="py-10 text-center">
-        Enter at least two characters to search by{" "}
-        {artist ? "artist name" : "album title"}.
-      </p>
+      <div className="flex items-center gap-4 rounded-xl bg-foreground/5 px-4 py-6 sm:p-7">
+        {artist ? (
+          <Mic2 className="shrink-0" aria-hidden />
+        ) : (
+          <Disc3 className="shrink-0" aria-hidden />
+        )}
+        <div>
+          <h2 className="mb-1 text-2xl">
+            {artist ? "Find an artist" : "Find an album"}
+          </h2>
+          <p role="status" className="text-sm text-muted-foreground">
+            Enter at least two characters to search by{" "}
+            {artist ? "artist name" : "album title"}.
+          </p>
+        </div>
+      </div>
     );
   return (
     <Remote<{ items: ITunesItem[] }>
@@ -27,7 +39,12 @@ export function MusicResults({ kind, q }: { kind: MusicKind; q: string }) {
     >
       {({ items }) =>
         items.length === 0 ? (
-          <p role="status">No US iTunes matches. Try another spelling.</p>
+          <p
+            role="status"
+            className="rounded-xl bg-foreground/5 px-5 py-8 text-center font-medium text-muted-foreground"
+          >
+            No US iTunes matches. Try another spelling.
+          </p>
         ) : (
           <MusicRows items={items} search={{ kind: entity, q }} />
         )
@@ -84,16 +101,16 @@ export function MusicRows({
               prefetch={false}
               href={itunesHref(item.kind, item.id, search)}
               className={cn(
-                "relative flex w-full cursor-pointer items-center gap-4 rounded-lg py-4 text-left hover:bg-foreground/5 focus-visible:outline-2",
+                "group relative flex w-full cursor-pointer items-center gap-4 rounded-lg px-2 py-4 text-left transition-colors hover:bg-foreground/5 focus-visible:outline-2",
                 !discography && "py-5 sm:py-4",
               )}
             >
               <Icon
                 aria-hidden
-                className="size-9 shrink-0 rounded-full bg-primary p-2 text-primary-foreground"
+                className="size-9 shrink-0 rounded-full bg-primary/15 p-2 transition-colors group-hover:bg-primary group-hover:text-ink"
               />
-              <span className="min-w-0 grow wrap-anywhere">
-                <strong className="block font-display text-xl">
+              <span className="min-w-0 grow text-sm leading-relaxed text-muted-foreground wrap-anywhere">
+                <strong className="mb-0.5 block font-display text-lg leading-tight tracking-tight text-foreground sm:text-xl">
                   {item.name}
                 </strong>
                 {item.kind === "artist"
@@ -110,7 +127,10 @@ export function MusicRows({
                 )}
               </span>
               <OpeningDetails />
-              <ChevronRight aria-hidden className="shrink-0" />
+              <ChevronRight
+                aria-hidden
+                className="size-5 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
+              />
             </Link>
           </li>
         );

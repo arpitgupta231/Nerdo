@@ -36,6 +36,7 @@ export function Rating({
   pending: boolean;
 }) {
   const [hover, setHover] = useState<number | null>(null);
+  const preview = hover ?? value;
   return (
     <fieldset
       className="@container -mx-2.5 flex min-w-0 flex-wrap items-center justify-between"
@@ -82,9 +83,7 @@ export function Rating({
                 className={
                   "pointer-events-none absolute size-7 max-w-none " +
                   (i % 2 ? "-left-3.5 " : "-right-3.5 ") +
-                  ((hover ?? value ?? 0) >= score
-                    ? "fill-primary"
-                    : "fill-surface")
+                  ((preview ?? 0) >= score ? "fill-primary" : "fill-surface")
                 }
               />
             </label>
@@ -96,7 +95,7 @@ export function Rating({
           className="whitespace-nowrap font-display text-base @[310px]:text-lg font-bold tabular-nums"
           aria-live="polite"
         >
-          {value === null ? (
+          {preview === null ? (
             <span className="text-sm text-muted-foreground">
               <span className="sr-only">Unrated</span>
               <span aria-hidden className="pr-3">
@@ -105,7 +104,7 @@ export function Rating({
             </span>
           ) : (
             <>
-              {value.toFixed(1)}
+              {preview.toFixed(1)}
               <span className="hidden text-xs text-muted-foreground @[324px]:inline">
                 {" "}
                 / 5

@@ -2,7 +2,7 @@
 
 import { ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { Community } from "@/modules/discovery-contract";
 import { communityPresentation } from "./community-topics";
 import {
@@ -27,13 +27,25 @@ export function FeedSections({
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const close = () => menu.current?.removeAttribute("open");
+  useEffect(() => {
+    function dismiss(event: Event) {
+      if (event.target instanceof Node && !menu.current?.contains(event.target))
+        close();
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, []);
   const buttonClass =
-    "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-bold text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground aria-[current]:bg-foreground aria-[current]:text-background sm:px-4";
+    "inline-flex min-h-12 items-center justify-center border-b-[3px] border-transparent pt-[3px] text-sm font-extrabold text-muted-foreground transition-colors hover:text-foreground aria-[current]:border-primary aria-[current]:text-foreground sm:text-base";
 
   return (
     <nav
       aria-label="Feed sections"
-      className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2"
+      className="relative flex w-fit min-w-0 max-w-full flex-wrap items-center gap-x-4 sm:gap-x-6"
     >
       {(
         [
@@ -50,16 +62,30 @@ export function FeedSections({
           {label}
         </Link>
       ))}
-      <details ref={menu} className="group relative">
+      <details
+        ref={menu}
+        className="group min-w-0"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && event.currentTarget.open) {
+            close();
+            event.currentTarget.querySelector("summary")?.focus();
+          }
+        }}
+      >
         <summary
-          aria-label="Communities"
+          aria-label={
+            activeCommunity
+              ? communityPresentation(activeCommunity, communityDirectory)
+                  .name + ", Communities"
+              : "Communities"
+          }
+          aria-current={active === "communities" ? "true" : undefined}
           className={
             buttonClass +
-            " cursor-pointer list-none gap-1.5 [&::-webkit-details-marker]:hidden " +
-            (active === "communities" ? "bg-primary/15 text-foreground" : "")
+            " max-w-full cursor-pointer list-none gap-1.5 [&::-webkit-details-marker]:hidden"
           }
         >
-          <span>
+          <span className="max-w-48 truncate">
             {activeCommunity
               ? communityPresentation(activeCommunity, communityDirectory).name
               : "Communities"}
@@ -67,10 +93,10 @@ export function FeedSections({
           <ChevronDown
             size={16}
             aria-hidden
-            className="transition-transform group-open:rotate-180"
+            className="shrink-0 transition-transform group-open:rotate-180"
           />
         </summary>
-        <div className="absolute top-full right-0 z-30 mt-1.5 w-52 max-w-[70vw] rounded-xl border border-foreground/20 bg-surface p-2 shadow-lg">
+        <div className="absolute top-full left-0 z-30 mt-1.5 max-h-[50dvh] w-64 max-w-[80vw] overflow-y-auto overscroll-contain rounded-xl border border-foreground/20 bg-surface p-2 shadow-lg">
           <p className="px-2 py-1 text-xs font-bold text-muted-foreground">
             Your communities
           </p>

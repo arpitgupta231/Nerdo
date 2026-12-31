@@ -87,7 +87,7 @@ function Hero() {
         </div>
         <h1
           id="cover-title"
-          className="text-[clamp(3.4rem,18vw,6.5rem)] leading-[0.94] tracking-[-0.08em] md:text-[clamp(4rem,8.6vw,7.25rem)]"
+          className="text-[clamp(3.4rem,16.5vw,6.5rem)] leading-[0.94] tracking-[-0.08em] md:text-[clamp(4rem,8.6vw,7.25rem)]"
         >
           Your taste,
           <br />
@@ -142,7 +142,7 @@ function IndexLinks() {
         <Link
           key={kind}
           href={"/catalog?kind=" + kind}
-          className="group flex min-h-16 items-center gap-2 px-2 font-display text-base font-bold tracking-tight hover:bg-foreground/5 odd:border-r max-sm:nth-[-n+2]:border-b sm:min-h-20 sm:border-r sm:px-4 sm:text-xl sm:last:border-0 lg:gap-4 lg:px-6 lg:text-2xl"
+          className="group flex min-h-16 items-center gap-2 px-2 font-display text-base font-bold tracking-tight transition-colors hover:bg-primary/10 odd:border-r max-sm:nth-[-n+2]:border-b sm:min-h-20 sm:border-r sm:px-4 sm:text-xl sm:last:border-0 lg:gap-4 lg:px-6 lg:text-2xl"
         >
           <Icon
             aria-hidden
@@ -152,7 +152,7 @@ function IndexLinks() {
           {name}
           <ArrowUpRight
             aria-hidden
-            className="ml-auto size-4 shrink-0 group-hover:stroke-[3] sm:size-5"
+            className="ml-auto size-4 shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 sm:size-5"
           />
         </Link>
       ))}
@@ -221,7 +221,7 @@ function Contents() {
 
 export default function Home() {
   return (
-    <div className="@container -my-6 sm:-my-12 md:border-t-2">
+    <div className="@container -my-6 sm:-my-10">
       <Hero />
       <IndexLinks />
       <Contents />

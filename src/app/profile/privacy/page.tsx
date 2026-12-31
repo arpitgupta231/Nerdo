@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { redirect } from "next/navigation";
 import { asViewer } from "@/lib/database";
 import { via } from "@/lib/return-route";
@@ -21,6 +22,7 @@ export default async function ProfilePrivacyPage() {
   return (
     <section className="mx-auto mb-auto w-full max-w-xl space-y-5">
       <Link href="/profile" className={quietInk}>
+        <ArrowLeft size={17} aria-hidden />
         Back to profile
       </Link>
       <h1 className="text-4xl sm:text-5xl">Privacy &amp; blocks</h1>

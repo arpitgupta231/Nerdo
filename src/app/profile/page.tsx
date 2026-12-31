@@ -18,7 +18,13 @@ import { feedQuery } from "@/modules/feed-contract";
 import { destination, via } from "@/lib/return-route";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowUpRight, Pencil } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronRight,
+  FileText,
+  Pencil,
+  ShieldCheck,
+} from "lucide-react";
 import { getViewer } from "@/modules/viewer";
 import { AccountForm } from "@/components/account-form";
 import { Monogram, Rule } from "@/components/ui/editorial";
@@ -86,7 +92,7 @@ export default async function Profile({
 
   return (
     <section className="mx-auto -mt-4 mb-auto w-full max-w-3xl wrap-anywhere sm:-mt-6">
-      <header className="pb-7">
+      <header className="pb-4">
         <div className="flex items-start justify-between gap-2 sm:gap-5">
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-5">
             <Monogram
@@ -109,7 +115,7 @@ export default async function Profile({
             href="/profile/edit"
             className={
               quietInk +
-              " min-w-11 shrink-0 rounded-full border border-foreground/30 px-3 sm:px-4"
+              " min-w-11 shrink-0 rounded-full border border-foreground/30 px-3 transition-colors hover:bg-foreground/5 sm:px-4"
             }
           >
             <Pencil size={16} aria-hidden="true" />
@@ -144,7 +150,7 @@ export default async function Profile({
             aria-current={
               !connectionView && Number(posts) === i ? "page" : undefined
             }
-            className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-muted-foreground aria-[current]:border-primary aria-[current]:text-foreground"
+            className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-muted-foreground transition-colors hover:text-foreground aria-[current]:border-primary aria-[current]:text-foreground"
           >
             {label}
           </Link>
@@ -203,18 +209,36 @@ export default async function Profile({
                   fullWidth={false}
                 />
               </div>
-              <Link
-                href="/profile/privacy"
-                className="flex min-h-11 items-center py-3 text-sm font-bold underline underline-offset-4"
-              >
-                Privacy &amp; blocks
-              </Link>
-              <Link
-                href="/privacy"
-                className="flex min-h-11 items-center py-3 text-sm font-bold underline underline-offset-4"
-              >
-                Privacy and account removal
-              </Link>
+              {[
+                {
+                  href: "/profile/privacy",
+                  label: "Privacy & blocks",
+                  Icon: ShieldCheck,
+                },
+                {
+                  href: "/privacy",
+                  label: "Privacy and account removal",
+                  Icon: FileText,
+                },
+              ].map(({ href, label, Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="group flex min-h-14 items-center gap-3 py-3 text-sm font-bold underline-offset-4 hover:underline"
+                >
+                  <Icon
+                    aria-hidden
+                    size={19}
+                    className="shrink-0 text-muted-foreground"
+                  />
+                  {label}
+                  <ChevronRight
+                    aria-hidden
+                    size={17}
+                    className="ml-auto shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
+                  />
+                </Link>
+              ))}
               {process.env.NODE_ENV === "development" && (
                 <Link
                   href="/spotify"

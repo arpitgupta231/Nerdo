@@ -167,7 +167,8 @@ export function HeaderLinks({
     const active =
       current === href ||
       current.startsWith(href + "/") ||
-      (href === "/feed" && current.startsWith("/communities/"));
+      (href === "/feed" &&
+        (current === "/communities" || current.startsWith("/communities/")));
     return (
       <Link
         prefetch={href === "/login" || href === "/onboarding" ? false : null}
@@ -176,10 +177,10 @@ export function HeaderLinks({
           href === "/login" || href === "/onboarding" ? via(href, target) : href
         }
         className={
-          "min-h-11 items-center justify-center font-bold decoration-primary decoration-4 underline-offset-8 hover:text-foreground hover:underline aria-[current=page]:text-foreground aria-[current=page]:underline " +
-          (visibility
-            ? visibility + " text-xs min-[375px]:text-sm text-foreground"
-            : "inline-flex min-w-11 shrink-0 text-muted-foreground")
+          visibility
+            ? visibility +
+              " min-h-11 items-center rounded-full bg-foreground px-3 text-xs font-extrabold text-background hover:underline underline-offset-4 min-[375px]:px-4 min-[375px]:text-sm"
+            : "inline-flex min-h-12 min-w-0 items-center justify-center border-b-[3px] border-transparent pt-[3px] font-bold text-muted-foreground hover:border-foreground/30 hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground md:min-w-11"
         }
       >
         {label}
@@ -218,7 +219,7 @@ export function HeaderLinks({
       </div>
       <nav
         aria-label="Explore"
-        className="mt-3 flex w-full flex-wrap justify-between border-y border-foreground/25 text-xs min-[375px]:text-sm sm:justify-center sm:gap-x-4 sm:text-base md:mt-0 md:w-auto md:border-0 md:text-sm lg:gap-x-8 lg:text-base"
+        className="mt-2 grid w-full grid-cols-4 text-[.8125rem] min-[375px]:text-sm sm:text-base md:mt-0 md:flex md:w-auto md:gap-5 md:text-sm lg:gap-8 lg:text-base"
       >
         {link("/catalog", "Discover")}
         {link("/feed", "Feed")}

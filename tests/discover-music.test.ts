@@ -34,6 +34,8 @@ it.each(["artist", "release-group"])(
       );
       expect(pattern.test(q)).toBe(true);
       expect(pattern.test("a")).toBe(false);
+      expect(pattern.test(" a ")).toBe(false);
+      expect(pattern.test(" a b ")).toBe(true);
       expect(pattern.test("ab")).toBe(true);
       expect(html).toContain("Enter at least two characters");
       expect(html).not.toContain("Results for");

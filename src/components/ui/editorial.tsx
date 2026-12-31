@@ -121,7 +121,7 @@ export function Sheet({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 motion-safe:animate-in motion-safe:fade-in" />
         <Dialog.Content
           ref={content}
           onEscapeKeyDown={dismissSuggestions}
@@ -131,7 +131,7 @@ export function Sheet({
             returnFocus();
           }}
           {...(!description ? { "aria-describedby": undefined } : {})}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg sm:w-[calc(100%-2rem)] -translate-1/2 space-y-4 overflow-y-auto rounded-2xl border border-foreground/15 bg-background p-4 shadow-xl sm:p-7"
+          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg sm:w-[calc(100%-2rem)] -translate-1/2 space-y-4 overscroll-contain overflow-y-auto motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150 rounded-2xl border border-foreground/15 bg-background p-4 shadow-xl sm:p-7"
         >
           <div className="flex items-center justify-between gap-3">
             <Dialog.Title className="text-3xl">{title}</Dialog.Title>

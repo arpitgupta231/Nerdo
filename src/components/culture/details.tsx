@@ -2,7 +2,8 @@
 import Image from "next/image";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Star } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, PenLine, Star } from "lucide-react";
+import { quietInk } from "@/components/ui/editorial-styles";
 import type { CatalogDetail } from "@/modules/catalog-contract";
 import type { LibraryDetail } from "@/modules/library-types";
 import {
@@ -104,10 +105,10 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
               </p>
               <Link
                 prefetch={false}
-                className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+                className={quietInk}
                 href={"/feed?kind=title&id=" + id}
               >
-                Write a post
+                <PenLine aria-hidden size={16} /> Write a post
               </Link>
             </div>
           </div>
@@ -128,7 +129,7 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
             }
           />
           {(title.directors.length > 0 || title.cast.length > 0) && (
-            <div className="grid grid-cols-2 gap-4 border-t border-foreground/20 pt-5 sm:gap-4 sm:pt-4">
+            <div className="grid gap-4 border-t border-foreground/15 pt-5 leading-relaxed @min-[56rem]:grid-cols-[1fr_2fr]">
               {title.directors.length > 0 && (
                 <section className="only:col-span-full">
                   <h2 className="mb-1 font-sans text-sm font-semibold tracking-normal text-muted-foreground">
@@ -151,7 +152,7 @@ function DetailsBody({ title }: { title: CatalogDetail }) {
         <aside
           id="my-library"
           tabIndex={-1}
-          className="min-w-0 scroll-mt-4 border-y-2 py-3 max-sm:py-5"
+          className="min-w-0 scroll-mt-4 rounded-2xl border border-foreground/15 bg-surface p-4 sm:p-5"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-2xl">My library</h2>

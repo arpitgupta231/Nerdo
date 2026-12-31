@@ -5,7 +5,7 @@ import { OpeningDetails } from "./catalog-loading";
 import { DiscoverTrends } from "./discover-trends";
 import { MusicResults } from "./music-results";
 import Link from "next/link";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight, ArrowLeft, X } from "lucide-react";
 import type { CatalogTitle } from "@/modules/catalog-contract";
 import { Remote } from "./remote";
 import { Poster, Meta, Pager, pill } from "./title";
@@ -69,14 +69,21 @@ export function Catalogue(current: Query) {
     "/catalog?" + query({ ...props, page: 1, ...change });
   return (
     <section className="mb-auto w-full">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="text-[min(3rem,15vw)] sm:text-6xl"
-        >
-          Discover<span className="text-primary">.</span>
-        </h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 lg:w-auto">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="text-[min(2.75rem,12vw)] sm:text-6xl"
+          >
+            Discover<span className="text-primary">.</span>
+          </h1>
+          {!overview && (
+            <Link className={quietInk} href="/catalog" prefetch={false}>
+              <ArrowLeft aria-hidden size={16} /> Overview
+            </Link>
+          )}
+        </div>
         <DiscoverSearch
           key={kind + ":" + q}
           kind={kind}
@@ -94,10 +101,10 @@ export function Catalogue(current: Query) {
           }}
         />
       </div>
-      <div className="mt-6 mb-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-foreground/30 py-2 sm:mt-6 sm:mb-7 sm:gap-y-0 sm:py-1.5">
+      <div className="my-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-y border-foreground/20 py-1.5 sm:my-7">
         <nav
           aria-label="Catalogue type"
-          className="grid w-full grid-cols-3 gap-1 min-[600px]:grid-cols-6 sm:flex sm:w-auto sm:flex-wrap sm:gap-1"
+          className="grid w-full grid-cols-[1fr_1.3fr_1fr] gap-1 sm:flex sm:w-auto sm:flex-wrap"
         >
           {Object.keys(labels).map((k) => (
             <Link
@@ -105,7 +112,7 @@ export function Catalogue(current: Query) {
               key={k}
               className={cn(
                 pill,
-                "border-0 rounded-lg px-0 text-xs hover:bg-foreground/5 aria-[current=page]:hover:bg-foreground min-[375px]:text-sm sm:px-4",
+                "border-0 rounded-lg px-0 text-xs transition-colors hover:bg-foreground/5 aria-[current=page]:hover:bg-foreground min-[375px]:text-sm sm:px-3 lg:px-4",
               )}
               href={href({ kind: k })}
               aria-current={!overview && kind === k ? "page" : undefined}
@@ -117,7 +124,7 @@ export function Catalogue(current: Query) {
         {music || community || people || overview ? null : (
           <nav
             aria-label="Discover"
-            className="flex flex-wrap gap-4 max-sm:w-full max-sm:justify-evenly max-sm:text-sm"
+            className="flex flex-wrap gap-x-5 text-sm max-sm:w-full max-sm:justify-evenly max-sm:border-t max-sm:border-foreground/10"
           >
             {["trending", "popular", "upcoming"].map((s) => (
               <Link
@@ -128,7 +135,7 @@ export function Catalogue(current: Query) {
                     preview({ ...props, q: "", section: s, page: 1 }),
                   )
                 }
-                className="inline-flex min-h-11 items-center py-2 font-bold capitalize text-muted-foreground aria-[current=page]:text-foreground decoration-foreground decoration-4 underline-offset-8 hover:underline aria-[current=page]:underline"
+                className="inline-flex min-h-11 items-center py-2 font-bold capitalize text-muted-foreground aria-[current=page]:text-foreground decoration-primary decoration-4 underline-offset-8 hover:underline aria-[current=page]:underline"
                 href={href({ section: s, q: "" })}
                 aria-current={section === s ? "page" : undefined}
               >
@@ -212,7 +219,7 @@ export function Catalogue(current: Query) {
               {items.length === 0 ? (
                 <p
                   role="status"
-                  className="max-w-prose py-1 text-base sm:py-4 sm:text-lg text-muted-foreground"
+                  className="rounded-xl bg-foreground/5 px-5 py-8 text-center font-medium text-muted-foreground"
                 >
                   {page > 1 && page > pages
                     ? "There are no more titles on this page."

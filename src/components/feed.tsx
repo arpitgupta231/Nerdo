@@ -62,7 +62,7 @@ type Props = {
 };
 const labels = { private: "Only me", mutuals: "Mutuals", members: "Members" };
 const actionStyle =
-  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-foreground/[0.065] px-3.5 text-sm font-bold tabular-nums hover:bg-foreground/15";
+  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-bold tabular-nums text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground aria-disabled:cursor-wait";
 function member(handle: string) {
   return "/u/" + encodeURIComponent(handle);
 }
@@ -433,7 +433,7 @@ export function MemberFeed({
       className={
         personal
           ? "pt-6 sm:pt-4"
-          : "-mt-6 mb-auto w-full wrap-anywhere sm:-mt-8 lg:[--rail:18rem] xl:[--rail:20rem]"
+          : "-mt-4 mx-auto mb-auto w-full max-w-6xl wrap-anywhere sm:-mt-6 lg:[--rail:18rem] xl:[--rail:20rem]"
       }
       onFocusCapture={(e) => {
         if (e.target.closest("button[aria-haspopup=menu]"))
@@ -489,10 +489,10 @@ export function MemberFeed({
           }
         >
           <section className="min-w-0">
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/15 bg-surface/65 p-2 sm:p-3">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 border-y border-foreground/20">
               {!personal && sections}
               {!topic && (
-                <div className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-foreground/20 bg-background px-3 sm:w-auto sm:min-w-48">
+                <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-48">
                   <SlidersHorizontal
                     size={16}
                     aria-hidden
@@ -531,11 +531,11 @@ export function MemberFeed({
             {topic && (
               <div className="space-y-2 border-b border-foreground/20 py-5 sm:space-y-1 sm:py-4">
                 <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Community / {topic}
+                  Community / {topicName(topic)}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {topicJoined
-                    ? "Posts from this community shared with Feed members."
+                    ? "Posts shared with members of this community."
                     : "Join this community to see its posts and take part in the discussion."}
                 </p>
                 <div className="pt-3 lg:hidden">
@@ -601,21 +601,23 @@ export function MemberFeed({
                 </div>
               ))}
             {(!personal || selected || draft) && (
-              <div className="my-4 flex items-center gap-2 rounded-xl border border-foreground/15 bg-surface/75 px-3 py-2 sm:px-4">
+              <button
+                className="my-4 flex w-full cursor-pointer items-center gap-3 rounded-xl border border-foreground/15 bg-surface px-3 py-3 text-left text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground sm:px-4"
+                onClick={(event) =>
+                  open("New post", undefined, undefined, event.currentTarget)
+                }
+              >
                 <Monogram handle={handle} small />
-                <button
-                  className="min-h-11 min-w-0 flex-1 cursor-pointer line-clamp-2 text-left text-[15px] text-muted-foreground"
-                  onClick={() => open("New post")}
-                >
+                <span className="min-w-0 flex-1 line-clamp-2">
                   {draft ||
                     (selected
                       ? "Write about this " +
                         tagKindLabel(selected.attachment.kind) +
                         "…"
                       : "What stayed with you?")}
-                </button>
+                </span>
                 <PenLine size={17} aria-hidden className="shrink-0" />
-              </div>
+              </button>
             )}
             {personal && !data.joined && (
               <p className="py-10 text-muted-foreground">
@@ -623,29 +625,54 @@ export function MemberFeed({
               </p>
             )}
             {postsVisible && !data.posts.length && (
-              <p className="py-10 text-muted-foreground">
-                {query.media
-                  ? "No visible posts tagged with " +
-                    topics[query.media].name +
-                    " yet."
-                  : topic
-                    ? "No posts here yet. Choose " +
-                      topicName(topic) +
-                      " as your destination to start the conversation."
-                    : query.following
-                      ? "No posts from people you follow yet."
-                      : query.member === data.me
-                        ? "You haven’t shared any posts yet."
-                        : query.member
-                          ? "No visible posts from this member yet."
-                          : "No posts to show here yet."}
-              </p>
+              <div className="grid justify-items-center gap-2 py-10 text-center">
+                <MessageCircle
+                  size={28}
+                  className="text-muted-foreground"
+                  aria-hidden
+                />
+                <p className="max-w-sm text-muted-foreground">
+                  {query.media
+                    ? "No visible posts tagged with " +
+                      topics[query.media].name +
+                      " yet."
+                    : topic
+                      ? "No posts here yet. Choose " +
+                        topicName(topic) +
+                        " as your destination to start the conversation."
+                      : query.following
+                        ? "No posts from people you follow yet."
+                        : query.member === data.me
+                          ? "You haven’t shared any posts yet."
+                          : query.member
+                            ? "No visible posts from this member yet."
+                            : "No posts to show here yet."}
+                </p>
+                {query.media ? (
+                  <Link
+                    href={
+                      personal ? "/profile?view=posts" : filtered(scope, "")
+                    }
+                    className={quietInk}
+                  >
+                    Clear media filter
+                  </Link>
+                ) : query.following ? (
+                  <Link href="/catalog?kind=people" className={quietInk}>
+                    Find people to follow <ArrowUpRight size={16} aria-hidden />
+                  </Link>
+                ) : !query.member && !topic && !personal ? (
+                  <Link href="/feed/communities" className={quietInk}>
+                    Explore communities <ArrowUpRight size={16} aria-hidden />
+                  </Link>
+                ) : null}
+              </div>
             )}
             {postsVisible &&
               (data.posts as Post[]).map((p) => (
                 <article
                   key={p.id}
-                  className="border-b border-foreground/20 py-4 sm:py-2"
+                  className="border-b border-foreground/15 py-4"
                 >
                   <header className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 sm:gap-y-0 xl:grid-cols-[2rem_minmax(0,1fr)_auto_auto]">
                     <Monogram small handle={p.handle} />
@@ -714,12 +741,12 @@ export function MemberFeed({
                       />
                     </div>
                   </header>
-                  <div className="mt-2 sm:mt-0 sm:ml-10">
-                    <p className="max-w-[76ch] text-base leading-relaxed whitespace-pre-wrap">
+                  <div className="mt-2 sm:mt-1 sm:ml-10">
+                    <p className="max-w-[68ch] text-base leading-relaxed whitespace-pre-wrap">
                       {p.body}
                     </p>
                     <Collapsible.Root defaultOpen={!!replyCursor}>
-                      <div className="mt-3 flex items-center gap-3 sm:mt-1.5 sm:gap-2">
+                      <div className="mt-2 -ml-3 flex flex-wrap items-center gap-1">
                         <button
                           className={
                             actionStyle +
@@ -749,7 +776,8 @@ export function MemberFeed({
                         </button>
                         <Collapsible.Trigger
                           className={
-                            actionStyle + " data-[state=open]:bg-primary/25"
+                            actionStyle +
+                            " data-[state=open]:bg-primary/15 data-[state=open]:text-foreground"
                           }
                         >
                           <MessageCircle size={17} />
@@ -873,7 +901,9 @@ export function MemberFeed({
           </section>
           {!personal && (
             <>
-              <aside className="hidden space-y-3 lg:block">
+              <aside
+                className={topic ? "hidden space-y-3 lg:block" : "space-y-3"}
+              >
                 {topic ? (
                   <CommunityInfo
                     topic={topic}
@@ -884,7 +914,7 @@ export function MemberFeed({
                 ) : (
                   <nav
                     aria-label="Discover more"
-                    className="space-y-1 rounded-xl border border-foreground/15 bg-surface/60 p-3"
+                    className="space-y-1 border-t border-foreground/20 pt-4"
                   >
                     <h2 className="px-1 pb-2 text-xl">Discover more</h2>
                     {[
@@ -911,9 +941,13 @@ export function MemberFeed({
                         key={href}
                         href={href}
                         prefetch={false}
-                        className="group flex min-h-11 items-center gap-3 rounded-lg py-2 text-sm hover:bg-foreground/5"
+                        className="group flex min-h-11 items-center gap-3 rounded-lg px-1 py-3 text-sm transition-colors hover:bg-foreground/5"
                       >
-                        <Icon size={19} aria-hidden className="shrink-0" />
+                        <Icon
+                          size={34}
+                          aria-hidden
+                          className="shrink-0 rounded-full bg-primary/15 p-2"
+                        />
                         <span className="flex-1">
                           <strong className="block group-hover:underline">
                             {label}
@@ -985,19 +1019,28 @@ export function MemberFeed({
                     </p>
                   )}
                 </div>
-                <textarea
-                  form={postForm}
-                  readOnly={busy && feedback?.panel === panel}
-                  autoFocus
-                  required
-                  maxLength={1500}
-                  rows={5}
-                  aria-label="Post text"
-                  placeholder="What stayed with you?"
-                  className={paperField}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                />
+                <div className="space-y-1">
+                  <textarea
+                    form={postForm}
+                    readOnly={busy && feedback?.panel === panel}
+                    autoFocus
+                    required
+                    maxLength={1500}
+                    rows={5}
+                    aria-label="Post text"
+                    aria-describedby={postForm + "-count"}
+                    placeholder="What stayed with you?"
+                    className={paperField}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                  />
+                  <p
+                    id={postForm + "-count"}
+                    className="text-right text-xs tabular-nums text-muted-foreground"
+                  >
+                    {draft.length} / 1500
+                  </p>
+                </div>
                 <FeedTagPicker
                   initialCommunity={communityRecord?.mediaKind ?? query.media}
                   selected={selected}

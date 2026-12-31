@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Clapperboard, Disc3, Plus } from "lucide-react";
 import { quietInk } from "@/components/ui/editorial";
 import { ProfileFavouriteCover } from "./profile-favourite-cover";
 import {
@@ -26,6 +26,7 @@ function FavouriteShelf({
     : "/catalog?kind=movie";
   const singular = album ? "album" : "film";
   const visible = items.slice(0, 3);
+  const Icon = album ? Disc3 : Clapperboard;
 
   return (
     <section className="min-w-0" aria-labelledby={heading}>
@@ -33,14 +34,17 @@ function FavouriteShelf({
         <h2 id={heading} className="font-display text-xl font-bold sm:text-2xl">
           {title}
         </h2>
-        {!readOnly && (
+        {!readOnly && visible.length > 0 && (
           <Link
             href={library}
             prefetch={false}
             className={quietInk + " text-sm"}
           >
             View all
-            <span className="sr-only"> saved favourites in Library</span>
+            <span className="sr-only">
+              {" "}
+              saved favourites in Library for {title}
+            </span>
           </Link>
         )}
       </div>
@@ -49,53 +53,66 @@ function FavouriteShelf({
           No favourites shared yet.
         </p>
       )}
-      <ul className="grid grid-cols-3 gap-3 sm:gap-4">
-        {visible.map(({ id, title, cover }) => (
-          <li className="min-w-0" key={id}>
-            <Link
-              href={"/catalog/" + id}
-              prefetch={false}
-              aria-label={"Open " + title}
-              className="group block min-w-0 rounded-lg"
-            >
-              <ProfileFavouriteCover
-                key={cover ?? ""}
-                cover={cover}
-                album={album}
-              />
-              <span
-                title={title}
-                className="mt-2 block min-h-8 line-clamp-2 text-xs leading-snug font-semibold wrap-anywhere group-hover:underline sm:text-sm"
-              >
-                {title}
-              </span>
-            </Link>
-          </li>
-        ))}
-        {!readOnly &&
-          Array.from({ length: 3 - visible.length }, (_, i) => (
-            <li key={"empty-" + i} className="min-w-0">
+      {!readOnly && !visible.length && (
+        <Link
+          href={discover}
+          prefetch={false}
+          className="group flex min-h-24 items-center gap-3 rounded-xl border border-dashed border-foreground/30 p-4 text-sm font-bold transition-colors hover:border-foreground/60 hover:bg-foreground/5"
+        >
+          <Icon aria-hidden className="size-7 shrink-0 fill-primary text-ink" />
+          Find a favourite {singular}
+          <Plus aria-hidden className="ml-auto size-5 shrink-0" />
+        </Link>
+      )}
+      {visible.length > 0 && (
+        <ul className="grid grid-cols-3 gap-3 sm:gap-4">
+          {visible.map(({ id, title, cover }) => (
+            <li className="min-w-0" key={id}>
               <Link
-                href={discover}
+                href={"/catalog/" + id}
                 prefetch={false}
-                aria-label={"Find a favourite " + singular}
+                aria-label={"Open " + title}
                 className="group block min-w-0 rounded-lg"
               >
+                <ProfileFavouriteCover
+                  key={cover ?? ""}
+                  cover={cover}
+                  album={album}
+                />
                 <span
-                  className={
-                    "grid place-items-center rounded-lg border border-dashed border-foreground/25 text-muted-foreground transition-colors group-hover:border-foreground group-hover:text-foreground " +
-                    (album ? "aspect-square" : "aspect-[2/3]")
-                  }
+                  title={title}
+                  className="mt-2 block min-h-8 line-clamp-2 text-xs leading-snug font-semibold wrap-anywhere group-hover:underline sm:text-sm"
                 >
-                  <Plus className="size-6" aria-hidden />
-                </span>
-                <span className="mt-2 block min-h-8 text-center text-xs leading-snug text-muted-foreground group-hover:underline sm:text-sm">
-                  Add {singular}
+                  {title}
                 </span>
               </Link>
             </li>
           ))}
-      </ul>
+          {!readOnly &&
+            Array.from({ length: 3 - visible.length }, (_, i) => (
+              <li key={"empty-" + i} className="min-w-0">
+                <Link
+                  href={discover}
+                  prefetch={false}
+                  aria-label={"Find a favourite " + singular}
+                  className="group block min-w-0 rounded-lg"
+                >
+                  <span
+                    className={
+                      "grid place-items-center rounded-lg border border-dashed border-foreground/25 text-muted-foreground transition-colors group-hover:border-foreground group-hover:text-foreground " +
+                      (album ? "aspect-square" : "aspect-[2/3]")
+                    }
+                  >
+                    <Plus className="size-6" aria-hidden />
+                  </span>
+                  <span className="mt-2 block min-h-8 text-center text-xs leading-snug text-muted-foreground group-hover:underline sm:text-sm">
+                    Add {singular}
+                  </span>
+                </Link>
+              </li>
+            ))}
+        </ul>
+      )}
       {album && visible.some(({ cover }) => cover) && (
         <p className="mt-2 text-xs text-muted-foreground">
           Album covers · Cover Art Archive (representative releases)
@@ -111,13 +128,19 @@ export function FavouriteShelves({
   readOnly = false,
 }: ProfileFavouritesData & { readOnly?: boolean }) {
   return (
-    <div className="space-y-7 border-b border-foreground/20 py-6 sm:space-y-6">
+    <div className="grid gap-6 border-b border-foreground/20 py-6 md:grid-cols-2 md:gap-x-8">
       <FavouriteShelf items={films} readOnly={readOnly} />
       <FavouriteShelf album items={albums} readOnly={readOnly} />
       {!readOnly && (
-        <p className="text-xs text-muted-foreground">
-          Shows up to three of your most recently updated saved favourites in
-          each category. Manage all of them in your Library.
+        <p className="text-sm leading-relaxed text-muted-foreground md:col-span-2">
+          Each shelf shows your three most recently updated favourites.{" "}
+          <Link
+            href={library}
+            prefetch={false}
+            className="font-semibold underline underline-offset-4"
+          >
+            Manage in Library
+          </Link>
         </p>
       )}
     </div>
@@ -126,7 +149,10 @@ export function FavouriteShelves({
 
 export function ProfileFavouritesLoading() {
   return (
-    <div role="status" className="space-y-7 border-b border-foreground/20 py-6">
+    <div
+      role="status"
+      className="grid gap-6 border-b border-foreground/20 py-6 md:grid-cols-2 md:gap-x-8"
+    >
       <span className="sr-only">Loading your favourites…</span>
       {["films", "albums"].map((kind) => (
         <div

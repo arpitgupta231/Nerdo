@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 export function Poster({ title }: { title: LibraryRow["title"] }) {
   return (
-    <div className="relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl border-2 border-foreground bg-[#ffcb36] text-ink shadow-[3px_3px_0_var(--print-shadow)]">
+    <div className="relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl bg-surface text-muted-foreground shadow-sm ring-1 ring-foreground/15 transition-shadow group-hover:ring-primary group-focus-visible:ring-primary">
       {title.kind === "album" ? (
         <Disc3 aria-hidden size={40} />
       ) : title.poster ? (
@@ -16,10 +16,13 @@ export function Poster({ title }: { title: LibraryRow["title"] }) {
           alt=""
           unoptimized
           fill
-          className="object-cover"
+          className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"
         />
       ) : (
-        <Clapperboard aria-hidden="true" size={40} />
+        <div className="flex flex-col items-center gap-3 px-2 text-center">
+          <Clapperboard aria-hidden size={32} />
+          <span className="text-xs font-semibold">No poster</span>
+        </div>
       )}
     </div>
   );

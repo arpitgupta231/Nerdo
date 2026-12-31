@@ -104,6 +104,18 @@ it("renders separate unranked three-column poster and album rows with useful vac
   expect(html).toContain("Cover unavailable");
 });
 
+it("offers one discovery link per empty shelf only to its owner", () => {
+  for (const readOnly of [true, false]) {
+    const html = renderToStaticMarkup(
+      createElement(FavouriteShelves, { films: [], albums: [], readOnly }),
+    );
+    expect(html.match(/Find a favourite/g) ?? []).toHaveLength(
+      readOnly ? 0 : 2,
+    );
+    expect(html.includes("Manage in Library")).toBe(!readOnly);
+  }
+});
+
 it("keeps account rendering available when the optional shelves fail", async () => {
   mocks.asViewer.mockRejectedValueOnce(new Error("Unavailable"));
   const html = renderToStaticMarkup(await ProfileFavourites({ viewerId: a }));

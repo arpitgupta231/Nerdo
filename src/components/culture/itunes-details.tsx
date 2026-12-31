@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { AlbumRatingPanel } from "./album-rating";
-import { ArrowUpRight, Mic2 } from "lucide-react";
+import { ArrowUpRight, Mic2, PenLine } from "lucide-react";
 import type { ITunesDetail, ITunesKind } from "@/modules/itunes-contract";
 import { quietInk } from "@/components/ui/editorial-styles";
 import { Remote } from "./remote";
@@ -86,7 +86,7 @@ function ITunesContent({
         genius={genius}
       />
       {item.kind === "artist" ? (
-        <section className="border-t-2 pt-7 sm:pt-5">
+        <section className="border-t border-foreground/20 pt-7 sm:pt-5">
           <h2 className="text-3xl">Selected releases</h2>
           {item.releases.length ? (
             <>
@@ -136,7 +136,7 @@ function ITunesHeader({
   genius: boolean;
 }) {
   return (
-    <header className="@container border-t-2 pt-6 sm:pt-4">
+    <header className="@container border-t border-foreground/20 pt-6 sm:pt-4">
       <div
         className={
           musicRow +
@@ -214,10 +214,10 @@ export function MusicActions({ item }: { item: ITunesDetail }) {
       )}
       <Link
         prefetch={false}
-        className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+        className={quietInk + " mt-1"}
         href={"/feed?kind=itunes-" + item.kind + "&id=" + item.id}
       >
-        Tag a post
+        <PenLine size={16} aria-hidden /> Tag a post
       </Link>
     </>
   );
@@ -232,8 +232,8 @@ function Tracklist({
     (song) => (song.disc ?? 1) > 1 || song.disc !== item.songs[0]?.disc,
   );
   return (
-    <section className="border-t-2 pt-6 sm:pt-4">
-      <h2 className="border-b pb-2 text-2xl">Tracklist</h2>
+    <section className="border-t border-foreground/20 pt-6 sm:pt-4">
+      <h2 className="pb-2 text-2xl">Tracklist</h2>
       {!item.songs.length ? (
         <p role="status" className="pt-3">
           No tracklist available for this edition.
@@ -249,7 +249,7 @@ function Tracklist({
             {item.songs.map((song, index) => (
               <li
                 key={song.id}
-                className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-2 py-4 text-sm tabular-nums sm:py-3"
+                className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-2 px-2 py-4 text-sm tabular-nums hover:bg-foreground/5 sm:py-3"
               >
                 {song.disc !== item.songs[index - 1]?.disc && multipleDiscs && (
                   <h3 className="col-span-full font-display text-lg font-bold">

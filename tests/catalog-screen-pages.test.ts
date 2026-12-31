@@ -75,6 +75,8 @@ it("keeps a classified series on the existing TV, library and post paths", () =>
     }),
   );
   expect(list).toContain("TV · Anime · 2022");
+  expect(list).toContain("Overview");
+  expect(list).toContain('href="/catalog"');
   expect(list).toContain("/catalog/" + title.id + "?from=");
   expect(list).not.toMatch(/kind=anime|wikidata/i);
   const page = renderToStaticMarkup(
@@ -153,6 +155,9 @@ it("renders provider-independent Discover shelves with accurate chart rank and n
   ])
     expect(html).toContain(label);
   expect(html).toContain('href="/catalog/music/itunes/album/53"');
+  expect(html).toContain('href="/catalog/' + title.id + '"');
+  expect(html).toContain('href="/catalog?kind=movie&amp;section=trending"');
+  expect(html).toContain('href="/catalog?kind=tv&amp;section=trending"');
   expect(html).toContain('href="https://music.apple.com/in/album/example/53"');
   expect(html).toContain('aria-label="View Example album on Apple Music"');
   expect(html).toContain(

@@ -51,13 +51,14 @@ function Connections({
   items: TasteInsight[];
   empty: string;
 }) {
+  const mostTitles = Math.max(1, ...items.map((item) => item.supportingTitles));
   return (
     <section className="min-w-0">
       <h2 className="border-b-2 pb-4 text-3xl sm:pb-3 sm:text-4xl">
         {heading}
       </h2>
       {items.length ? (
-        <ul className="divide-y divide-foreground/25">
+        <ul className="divide-y divide-foreground/20">
           {items.map((item) => (
             <li
               className="min-w-0 space-y-1 py-5 last:pb-0 wrap-anywhere max-sm:space-y-2 max-sm:pt-6"
@@ -72,6 +73,17 @@ function Connections({
                     ? "1 title"
                     : item.supportingTitles + " titles"}
                 </p>
+              </div>
+              <div
+                aria-hidden
+                className="my-3 h-1 overflow-hidden rounded-full bg-foreground/10"
+              >
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{
+                    width: (100 * item.supportingTitles) / mostTitles + "%",
+                  }}
+                />
               </div>
               {item.supportingTitles > item.examples.length && (
                 <p className="pt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -168,13 +180,13 @@ function Activity({ portrait }: { portrait: Portrait }) {
   return (
     <nav
       aria-label="Explore your library"
-      className="grid grid-cols-3 divide-x divide-foreground/25 border-y border-foreground/30 py-6 sm:py-4"
+      className="grid grid-cols-3 divide-x divide-foreground/20 rounded-2xl bg-foreground/5 py-5"
     >
       {links.map(({ view, label, count }) => (
         <Link
           key={view}
           href={"/library?view=" + view}
-          className="group flex min-w-0 flex-col items-center gap-1"
+          className="group flex min-w-0 flex-col items-center gap-1 rounded-lg hover:bg-foreground/5"
         >
           <span className="max-w-full font-display text-3xl font-bold tracking-tight tabular-nums wrap-anywhere sm:text-5xl">
             {count}
@@ -244,7 +256,7 @@ export function TastePortrait({
       </header>
       <TasteSections active="portrait" />
       {titleCount === 0 ? (
-        <section className="space-y-5 border-t-2 pt-8 sm:space-y-4 sm:pt-6">
+        <section className="space-y-5 border-l-4 border-primary bg-foreground/5 p-5 sm:space-y-4 sm:p-8">
           <h2 className="text-3xl">What did you watch last?</h2>
           <p className="max-w-prose">
             Rate it, favourite it, or log a viewing. As your library grows,

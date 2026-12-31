@@ -1,15 +1,62 @@
 "use client";
 import { useRef } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, LibraryBig, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+
 import type { LibraryPage, Collection } from "@/modules/library-types";
 import { Remote, useLibraryAction } from "./remote";
-import { Meta, Pager, Poster, pill } from "./title";
+import { Meta, Pager, Poster } from "./title";
 
+const emptyShelves: Record<string, [string, string]> = {
+  diary: [
+    "Start your viewing diary",
+    "Open a movie or show and log a viewing. You can add a date and a private note.",
+  ],
+  watchlist: [
+    "What’s next?",
+    "Add a movie or show to your watchlist to save it for later.",
+  ],
+  favourites: [
+    "Keep your favourites close",
+    "Mark a movie or show as a favourite to see it here.",
+  ],
+  ratings: [
+    "Give your first rating",
+    "Choose a movie, show or album and rate it in half-star steps.",
+  ],
+  reviews: [
+    "Write your first review",
+    "Open a movie or show to write a private review. You can flag spoilers, too.",
+  ],
+  collection: [
+    "This collection is empty",
+    "Open a movie or show and select this collection to add it.",
+  ],
+};
+
+function ShelfLoading() {
+  return (
+    <div role="status" className="grid gap-6 lg:grid-cols-2">
+      <span className="sr-only">Loading your library…</span>
+      {[0, 1].map((i) => (
+        <div
+          key={i}
+          aria-hidden
+          className="flex gap-4 motion-safe:animate-pulse"
+        >
+          <div className="aspect-[2/3] w-20 rounded-lg bg-foreground/10" />
+          <div className="flex-1 space-y-3 pt-2">
+            <div className="h-4 w-24 rounded bg-foreground/10" />
+            <div className="h-7 w-3/4 rounded bg-foreground/10" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 const views = [
   "diary",
   "watchlist",
@@ -53,21 +100,20 @@ function LibraryView({ view, collectionId, page }: LibraryProps) {
         <h1 className="text-5xl sm:text-7xl">
           My library<span className="text-primary">.</span>
         </h1>
-        <Button asChild>
-          <Link href="/catalog">Find a title</Link>
+        <Button asChild size="sm" className="max-sm:px-3">
+          <Link href="/catalog">
+            <Search aria-hidden className="max-[375px]:hidden" /> Find a title
+          </Link>
         </Button>
       </div>
       <nav
         aria-label="My library"
-        className="my-6 grid grid-cols-2 gap-2 border-y border-foreground/30 py-3 min-[400px]:grid-cols-3 sm:flex sm:flex-wrap"
+        className="my-6 grid grid-cols-3 gap-1 rounded-xl bg-foreground/5 p-1 min-[720px]:grid-cols-6"
       >
         {views.map((v) => (
           <Link
             key={v}
-            className={cn(
-              pill,
-              "min-w-0 px-2 text-center leading-tight capitalize wrap-anywhere sm:px-4",
-            )}
+            className="inline-flex min-h-11 items-center justify-center rounded-lg text-center text-xs font-bold text-muted-foreground capitalize hover:bg-foreground/5 hover:text-foreground aria-[current]:bg-foreground aria-[current]:text-background min-[375px]:text-sm wrap-anywhere"
             href={"/library?view=" + v}
             aria-current={tab === v ? "page" : undefined}
           >
@@ -80,7 +126,10 @@ function LibraryView({ view, collectionId, page }: LibraryProps) {
       ) : (
         <>
           {action.status}
-          <Remote<LibraryPage> path={"library?" + query(page)}>
+          <Remote<LibraryPage>
+            loading={<ShelfLoading />}
+            path={"library?" + query(page)}
+          >
             {(data, refresh) => (
               <Shelf
                 data={data}
@@ -185,10 +234,7 @@ function Collections({
       )}
       <div className="grid gap-6 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
         {collections.map(({ id, name }) => (
-          <article
-            className="rounded-2xl border-2 bg-white p-4 sm:p-5 shadow-[4px_4px_0_var(--foreground)]"
-            key={id}
-          >
+          <article className="border-t border-foreground/25 py-5" key={id}>
             <h2 className="text-3xl wrap-anywhere">
               <Link
                 className="hover:underline"
@@ -278,6 +324,7 @@ function Shelf({
   pending: boolean;
 }) {
   const router = useRouter();
+  const [heading, hint] = emptyShelves[view] ?? emptyShelves.diary;
   function removed() {
     if (items.length === 1 && page > 1) router.replace(href(page - 1));
     else refresh();
@@ -290,13 +337,23 @@ function Shelf({
         </h2>
       )}
       {items.length === 0 && (
-        <p className="py-10 text-center">
-          Nothing here yet.{" "}
-          <Link href="/catalog" className="font-bold underline">
-            Find a title
-          </Link>{" "}
-          to add it to your library.
-        </p>
+        <div className="mx-auto max-w-sm py-5 sm:py-8 text-center">
+          <LibraryBig
+            aria-hidden
+            className="mx-auto mb-4 size-10 text-foreground"
+            strokeWidth={1.5}
+          />
+          <h2 className="text-2xl text-balance sm:text-3xl">{heading}</h2>
+          <p className="mt-3 mb-4 leading-relaxed text-muted-foreground">
+            {hint}
+          </p>
+          <Link
+            href="/catalog"
+            className="inline-flex min-h-11 items-center font-bold underline decoration-primary decoration-2 underline-offset-4"
+          >
+            Browse Discover
+          </Link>
+        </div>
       )}
       <ul className="grid gap-x-10 gap-y-5 max-sm:gap-y-7 lg:grid-cols-2">
         {items.map(

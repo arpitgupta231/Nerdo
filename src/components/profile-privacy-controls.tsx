@@ -16,6 +16,11 @@ export function ProfilePrivacyControls({
   const [confirm, setConfirm] = useState(false);
   const [notice, setNotice] = useState("");
   const leave = useRef<HTMLButtonElement>(null);
+  function dismiss() {
+    if (busy) return;
+    setNotice("");
+    setConfirm(false);
+  }
   function send(command: Command) {
     if (busy) return;
     setNotice("");
@@ -44,8 +49,8 @@ export function ProfilePrivacyControls({
   return (
     <>
       <section className="space-y-3 border-y border-foreground/20 py-5">
-        <h2 className="text-xl">Blocked members</h2>
-        <p className="text-sm leading-relaxed">
+        <h2 className="text-2xl">Blocked members</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">
           Blocking removes both follows and hides each other’s profiles, posts,
           replies and reactions.
         </p>
@@ -65,18 +70,25 @@ export function ProfilePrivacyControls({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">No blocked members.</p>
+          <p className="text-sm font-semibold">No blocked members.</p>
         )}
       </section>
       {joined && (
         <section className="space-y-3 border-b border-foreground/20 pb-5">
-          <h2 className="text-xl">Feed participation</h2>
+          <h2 className="text-2xl">Feed participation</h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Leaving permanently removes your Feed activity and turns off
+            overview sharing. Your Library and blocks stay intact.
+          </p>
           <button
             type="button"
             ref={leave}
             className={quietDanger}
             disabled={busy}
-            onClick={() => setConfirm(true)}
+            onClick={() => {
+              setNotice("");
+              setConfirm(true);
+            }}
           >
             Leave and erase activity
           </button>
@@ -89,11 +101,9 @@ export function ProfilePrivacyControls({
       )}
       {confirm && (
         <Sheet
-          title="Leave feed"
+          title="Leave Feed?"
           description="Delete your posts, comments, reactions, follows, community memberships and matching picks? Your library and blocks stay intact. Your overview sharing also turns off."
-          close={() => {
-            if (!busy) setConfirm(false);
-          }}
+          close={dismiss}
           returnFocus={() => leave.current?.focus()}
         >
           {notice && (
@@ -104,19 +114,19 @@ export function ProfilePrivacyControls({
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
+              className={quietInk}
+              disabled={busy}
+              onClick={dismiss}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
               className={danger}
               disabled={busy}
               onClick={() => send({ action: "leave" })}
             >
-              Confirm leave
-            </button>
-            <button
-              type="button"
-              className={quietInk}
-              disabled={busy}
-              onClick={() => setConfirm(false)}
-            >
-              Cancel
+              {busy ? "Leaving…" : "Leave and erase activity"}
             </button>
           </div>
         </Sheet>

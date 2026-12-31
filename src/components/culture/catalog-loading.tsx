@@ -166,11 +166,11 @@ export function AlbumLoading({ store = false }: { store?: boolean }) {
 }
 
 export const titleGrid =
-  "grid grid-cols-1 items-start gap-10 sm:gap-8 @min-[43rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[56rem]:grid-cols-[minmax(0,1fr)_23rem]";
+  "grid grid-cols-1 items-start gap-8 @min-[43rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[56rem]:grid-cols-[minmax(0,1fr)_23rem]";
 export const posterGrid =
   "@container/poster grid grid-cols-1 items-start gap-6 sm:gap-4 @min-[17rem]:grid-cols-[30%_minmax(0,1fr)] @min-[56rem]:gap-7";
 export const backdropSize =
-  "relative aspect-[2/1] overflow-hidden rounded-xl sm:aspect-[3/1]";
+  "relative aspect-[2/1] overflow-hidden rounded-xl sm:aspect-[3/1] lg:aspect-[3.6/1]";
 
 export function TitleLoading() {
   return (
@@ -194,7 +194,7 @@ export function TitleLoading() {
             <Block className="h-4 w-2/3" />
           </div>
         </div>
-        <div className="border-y-2 border-foreground/20 py-5">
+        <div className="rounded-2xl border border-foreground/15 bg-surface p-4 sm:p-5">
           <Block className="h-6 w-1/2" />
           <Block className="mt-6 h-6 w-3/4" />{" "}
           <div className="my-4 flex gap-2">

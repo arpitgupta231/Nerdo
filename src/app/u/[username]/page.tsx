@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
+import { Heart, LockKeyhole, MessageCircle } from "lucide-react";
 import { FavouriteShelves } from "@/components/profile-favourites";
 import { memberOverviewFor } from "@/modules/profile-overview";
 import {
@@ -76,7 +77,7 @@ export default async function MemberProfilePage({
               <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
                 Member profile
               </p>
-              <h1 className="mt-1 text-3xl min-[390px]:text-4xl sm:text-6xl">
+              <h1 className="mt-1 text-[clamp(1.75rem,6vw,3rem)] leading-tight">
                 @{profile.handle}
               </h1>
             </div>
@@ -136,7 +137,10 @@ export default async function MemberProfilePage({
                 />
               </>
             ) : (
-              <p className="border-b border-foreground/20 py-5 text-sm text-muted-foreground">
+              <p className="flex items-center gap-2 border-b border-foreground/20 py-5 text-sm text-muted-foreground">
+                {overview === null && (
+                  <LockKeyhole aria-hidden size={16} className="shrink-0" />
+                )}
                 {overview === undefined
                   ? "Overview is temporarily unavailable."
                   : "This member keeps their overview private."}
@@ -149,7 +153,7 @@ export default async function MemberProfilePage({
               </h2>
               {timeline?.posts.length ? (
                 <Link href={"/feed?member=" + profile.id} className={quietInk}>
-                  Discuss and interact
+                  Open in Feed ↗
                 </Link>
               ) : null}
             </div>
@@ -181,8 +185,12 @@ export default async function MemberProfilePage({
                         {post.title}
                       </p>
                     )}
-                    <p className="text-sm text-muted-foreground">
-                      {post.hearts} hearts · {post.commentCount} replies
+                    <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground tabular-nums">
+                      <Heart aria-hidden size={16} />
+                      {post.hearts} {post.hearts === 1 ? "heart" : "hearts"}
+                      <MessageCircle aria-hidden size={16} className="ml-2" />
+                      {post.commentCount}{" "}
+                      {post.commentCount === 1 ? "reply" : "replies"}
                     </p>
                   </li>
                 ))}

@@ -11,27 +11,44 @@ import {
 import { Remote } from "./remote";
 import { itunesHref } from "./music-results";
 import { Meta, Poster } from "./title";
+import { OpeningDetails } from "./catalog-loading";
+
+const shelfGrid =
+  "grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 lg:grid-cols-5 lg:gap-x-6 [&>:nth-child(5)]:hidden lg:[&>:nth-child(5)]:block";
 
 function Shelf({
   heading,
   children,
   source,
+  browse,
 }: {
   heading: string;
   children: React.ReactNode;
   source: string;
+  browse?: string;
 }) {
   return (
     <section
-      className="border-b border-foreground/25 pb-7 sm:pb-8 space-y-4"
+      className="space-y-4 border-b border-foreground/15 pb-7 last:border-0 sm:pb-8"
       aria-label={heading}
     >
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <h2 className="text-2xl sm:text-3xl">
-          {heading}
-          <span className="text-primary">.</span>
-        </h2>
-        <p className="text-xs font-semibold text-muted-foreground">{source}</p>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-2xl sm:text-3xl">{heading}</h2>
+          <p className="mt-1 text-xs font-semibold text-muted-foreground">
+            {source}
+          </p>
+        </div>
+        {browse && (
+          <Link
+            prefetch={false}
+            href={browse}
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-bold underline-offset-4 hover:underline"
+          >
+            Browse all <span className="sr-only">{heading.toLowerCase()}</span>
+            <ArrowUpRight size={16} aria-hidden />
+          </Link>
+        )}
       </header>
       {children}
     </section>
@@ -49,9 +66,12 @@ function Skeleton({
       <span className="sr-only">Loading {label}</span>
       <div
         aria-hidden
-        className="grid grid-cols-2 gap-4 sm:grid-cols-4 motion-safe:animate-pulse"
+        className={
+          "motion-safe:animate-pulse " +
+          (posters ? shelfGrid : "grid gap-4 sm:grid-cols-2")
+        }
       >
-        {[0, 1, 2, 3].map((i) => (
+        {Array.from({ length: posters ? 5 : 4 }, (_, i) => (
           <div key={i} className="space-y-2">
             <div
               className={
@@ -61,6 +81,7 @@ function Skeleton({
               }
             />
             <div className="h-3 w-4/5 bg-foreground/10" />
+            {posters && <div className="h-3 w-1/2 bg-foreground/10" />}
           </div>
         ))}
       </div>
@@ -72,33 +93,31 @@ function ScreenShelf({ kind }: { kind: "movie" | "tv" }) {
   const path =
     "catalog?" + new URLSearchParams({ kind, section: "trending", page: "1" });
   return (
-    <Shelf heading={label} source="TMDB · this week">
+    <Shelf
+      heading={label}
+      source="TMDB · this week"
+      browse={"/catalog?kind=" + kind + "&section=trending"}
+    >
       <Remote<{ items: CatalogTitle[] }>
         path={path}
         loading={<Skeleton label={label} posters />}
       >
         {({ items }) =>
           items.length ? (
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 lg:grid-cols-5">
-              {items.slice(0, 10).map((title) => (
+            <ul className={shelfGrid}>
+              {items.slice(0, 5).map((title) => (
                 <li key={title.id} className="min-w-0">
                   <Link
                     prefetch={false}
-                    href={
-                      "/catalog/" +
-                      title.id +
-                      "?from=" +
-                      encodeURIComponent(
-                        "/catalog?kind=" + kind + "&section=trending",
-                      )
-                    }
-                    className="group block space-y-2"
+                    href={"/catalog/" + title.id}
+                    className="group relative block rounded-xl"
                   >
                     <Poster title={title} />
-                    <h3 className="font-display font-bold wrap-anywhere group-hover:underline">
+                    <h3 className="mt-3 mb-1 font-display text-base leading-tight font-bold tracking-tight wrap-anywhere underline-offset-4 group-hover:underline sm:text-lg">
                       {title.title}
                     </h3>
                     <Meta title={title} />
+                    <OpeningDetails />
                   </Link>
                 </li>
               ))}
@@ -108,13 +127,6 @@ function ScreenShelf({ kind }: { kind: "movie" | "tv" }) {
           )
         }
       </Remote>
-      <Link
-        prefetch={false}
-        href={"/catalog?kind=" + kind + "&section=trending"}
-        className="inline-flex min-h-11 items-center gap-2 font-semibold underline"
-      >
-        Browse all <ArrowUpRight size={16} aria-hidden />
-      </Link>
     </Shelf>
   );
 }
@@ -124,16 +136,23 @@ export function AlbumChartRows({ data }: { data: AppleChart }) {
   return (
     <ol className="grid gap-x-5 sm:grid-cols-2">
       {chart.albums.map((album) => (
-        <li key={album.id} className="min-w-0 border-b border-foreground/10">
+        <li
+          key={album.id}
+          className="flex min-w-0 items-center gap-2 border-b border-foreground/10"
+        >
           <Link
             prefetch={false}
             href={itunesHref("album", album.id)}
-            className="group flex items-center min-h-16 gap-3 py-3"
+            className="group relative flex min-h-16 min-w-0 flex-1 items-center gap-3 py-3"
           >
-            <span className="w-7 shrink-0 text-xl font-bold tabular-nums text-primary">
+            <span className="w-7 shrink-0 font-display text-xl font-bold tabular-nums">
               {album.rank}
             </span>
-            <Disc3 size={26} className="shrink-0" aria-hidden />
+            <Disc3
+              size={26}
+              className="hidden shrink-0 text-muted-foreground lg:block"
+              aria-hidden
+            />
             <span className="min-w-0 flex-1 wrap-anywhere">
               <strong className="block font-display group-hover:underline">
                 {album.name}
@@ -142,15 +161,21 @@ export function AlbumChartRows({ data }: { data: AppleChart }) {
                 {album.artist}
               </span>
             </span>
-            <ChevronRight size={18} aria-hidden className="shrink-0" />
+            <ChevronRight
+              size={18}
+              aria-hidden
+              className="hidden shrink-0 lg:block"
+            />
+            <OpeningDetails />
           </Link>
           <a
             href={album.url}
             referrerPolicy="no-referrer"
-            className="ml-10 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-muted-foreground underline"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg text-xs font-semibold text-muted-foreground hover:bg-foreground/5 hover:text-foreground xl:px-2"
+            title="Open on Apple Music"
             aria-label={"View " + album.name + " on Apple Music"}
           >
-            Apple Music <ArrowUpRight size={14} aria-hidden />
+            Apple Music <ArrowUpRight size={16} aria-hidden />
           </a>
         </li>
       ))}
@@ -187,10 +212,14 @@ export function TrackChartRows({ data }: { data: AppleTrackChart }) {
               className="group flex items-center min-h-16 gap-3 py-3"
               aria-label={"View " + item.name + " on Apple Music"}
             >
-              <span className="w-7 shrink-0 text-xl font-bold tabular-nums text-primary">
+              <span className="w-7 shrink-0 font-display text-xl font-bold tabular-nums">
                 {item.rank}
               </span>
-              <Music2 size={26} className="shrink-0" aria-hidden />
+              <Music2
+                size={26}
+                className="shrink-0 text-muted-foreground"
+                aria-hidden
+              />
               <span className="min-w-0 flex-1 wrap-anywhere">
                 <strong className="block font-display group-hover:underline">
                   {item.name}

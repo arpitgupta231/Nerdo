@@ -7,7 +7,7 @@ import {
   type CommunityRecord,
 } from "@/modules/community-contract";
 import { FeedSections } from "./feed-sections";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
@@ -20,7 +20,7 @@ import {
   type DiscoveryCommand,
   type Genre,
 } from "@/modules/discovery-contract";
-import { accent, Monogram, quiet, quietInk } from "./ui/editorial";
+import { accent, Monogram, quiet, quietInk, paperField } from "./ui/editorial";
 
 function useDiscoveryCommand(afterSave?: () => void, participating = true) {
   const router = useRouter();
@@ -97,6 +97,13 @@ function useDiscoveryCommand(afterSave?: () => void, participating = true) {
 }
 
 export function Communities({ data }: { data: CommunityDirectory }) {
+  const [filter, setFilter] = useState("");
+  const query = filter.trim().toLowerCase();
+  const results = data.items.filter(({ title, slug, description }) =>
+    [title, slug, description].some((value) =>
+      value.toLowerCase().includes(query),
+    ),
+  );
   const { busy, send, status } = useDiscoveryCommand(
     undefined,
     data.participating,
@@ -104,9 +111,6 @@ export function Communities({ data }: { data: CommunityDirectory }) {
   return (
     <article className="mx-auto -mt-4 mb-auto w-full max-w-5xl wrap-anywhere sm:-mt-6">
       <header className="space-y-3 pb-4 sm:space-y-2 sm:pb-3">
-        <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
-          Feed / Communities
-        </p>
         <h1 className="text-[2rem] sm:text-5xl">
           Communities<span className="text-primary">.</span>
         </h1>
@@ -137,8 +141,35 @@ export function Communities({ data }: { data: CommunityDirectory }) {
             stay private.
           </p>
         )}
-        <ul className="mt-5 grid gap-4 sm:mt-4 sm:grid-cols-2 sm:gap-3">
-          {data.items.map((record) => {
+        {data.items.length > 0 && (
+          <div className="relative mt-5">
+            <Search
+              size={18}
+              aria-hidden
+              className="absolute top-3.5 left-3 text-muted-foreground"
+            />
+            <input
+              type="search"
+              aria-label="Filter communities"
+              placeholder="Filter communities by name or topic"
+              className={cn(paperField, "pl-10")}
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            />
+          </div>
+        )}
+        <p
+          role="status"
+          className={results.length ? "sr-only" : "py-4 text-muted-foreground"}
+        >
+          {results.length
+            ? results.length + " communities"
+            : query
+              ? "No matching communities. Try a different word."
+              : "No communities available yet."}
+        </p>
+        <ul className="mt-5 grid gap-4 sm:mt-4 sm:grid-cols-2">
+          {results.map((record) => {
             const community = record.slug;
             const { name, Icon, tint } = communityPresentation(
               community,
@@ -163,17 +194,21 @@ export function Communities({ data }: { data: CommunityDirectory }) {
               <li
                 id={`community-${community}`}
                 key={community}
-                className="scroll-mt-6 rounded-xl border border-foreground/20 bg-surface/60 p-4 sm:p-3"
+                className="min-w-0 scroll-mt-6 rounded-xl border border-foreground/15 bg-surface p-4 transition-colors focus-within:border-foreground/40 hover:border-foreground/35 sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h3 className="flex min-w-0 flex-1 items-center gap-3 font-display text-xl font-bold tracking-tight">
                     <Link
-                      className="flex min-h-11 flex-1 items-center gap-3 underline-offset-4 hover:underline"
+                      className="flex min-h-11 min-w-0 flex-1 items-center gap-2 underline-offset-4 hover:underline sm:gap-3"
                       href={communityHref(community)}
                       prefetch={false}
                     >
                       {topicLabel}
-                      <ArrowUpRight size={17} aria-hidden />
+                      <ArrowUpRight
+                        size={17}
+                        aria-hidden
+                        className="hidden shrink-0 lg:block"
+                      />
                     </Link>
                   </h3>
                   <button
@@ -418,7 +453,7 @@ export function TasteMatching({
       >
         Taste matching
       </h2>
-      <p className="mt-3 text-sm leading-relaxed">
+      <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
         People who turn on matching can see your handle and only the genres you
         both pick. They could learn more of your picks by changing theirs. Your
         library and ratings stay private.
@@ -441,7 +476,7 @@ export function TasteMatching({
                   aria-pressed={selected}
                   aria-disabled={busy || limit}
                   className={cn(
-                    "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-foreground/40 px-3 text-sm font-bold underline-offset-4 hover:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:underline aria-disabled:cursor-default",
+                    "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-foreground/25 px-3 text-sm font-bold transition-colors hover:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-disabled:cursor-default",
                     limit && "text-muted-foreground",
                   )}
                   onClick={() => {
@@ -454,6 +489,11 @@ export function TasteMatching({
                     );
                   }}
                 >
+                  <Check
+                    aria-hidden
+                    size={15}
+                    className={selected ? "" : "invisible"}
+                  />
                   {genre}
                 </button>
               );

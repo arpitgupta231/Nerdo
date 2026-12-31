@@ -7,12 +7,12 @@
   color-scheme: light dark;
   --ink: #1c1b19;
   --paper: #fff9ea;
-  --background: light-dark(var(--paper), #1c1916);
+  --background: light-dark(var(--paper), #171614);
   --foreground: light-dark(var(--ink), #faf1df);
-  --surface: light-dark(#fff, #2c2722);
+  --surface: light-dark(#fff, #252321);
   --primary: light-dark(#ff7040, #ff895a);
   --primary-foreground: var(--ink);
-  --muted-foreground: light-dark(#5e594f, #ccbeac);
+  --muted-foreground: light-dark(#5e594f, #c5bdb2);
   --destructive: light-dark(#a42613, #ff9c87);
   --focus: light-dark(#2252ae, #93d5ff);
   --print-shadow: light-dark(var(--ink), #090807);
@@ -44,7 +44,22 @@
   }
   h1,
   h2 {
-    @apply font-display font-bold tracking-[-0.065em] leading-[1.03];
+    @apply font-display font-bold tracking-[-0.05em] leading-[1.08];
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--ink);
+  }
+  :where(a, button, input, select, textarea, summary) {
+    transition:
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms,
+      box-shadow 150ms;
+    scroll-margin-block: 1rem;
+  }
+  :where(input, textarea, select) {
+    accent-color: var(--primary);
   }
   :focus-visible {
     outline: 3px solid var(--focus);
@@ -56,7 +71,10 @@
     color: var(--foreground);
   }
   @media (prefers-reduced-motion: reduce) {
-    * {
+    *,
+    *::before,
+    *::after {
+      animation-iteration-count: 1 !important;
       animation-duration: 0.01ms !important;
       transition-duration: 0s !important;
       scroll-behavior: auto !important;

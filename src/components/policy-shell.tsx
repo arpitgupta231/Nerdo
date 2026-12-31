@@ -23,7 +23,7 @@ export function PolicyShell({
   children: ReactNode;
 }) {
   return (
-    <article className="mx-auto mb-auto w-full max-w-3xl space-y-7 wrap-anywhere">
+    <article className="mx-auto mb-auto w-full max-w-[68ch] space-y-7 wrap-anywhere">
       <header className="border-b-2 pb-5">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
           Nerdo · feedback beta
@@ -36,7 +36,7 @@ export function PolicyShell({
           Last updated 30 December 2026
         </p>
       </header>
-      <div className="space-y-6 leading-relaxed [&_h2]:mb-2 [&_h2]:text-2xl [&_ul]:list-disc [&_ul]:pl-6 [&_li]:mb-1 [&_a]:underline [&_a]:underline-offset-4">
+      <div className="space-y-8 leading-7 [&_h2]:mb-2 [&_h2]:text-2xl [&_ul]:list-disc [&_ul]:pl-6 [&_li]:mb-1 [&_a]:underline [&_a]:underline-offset-4">
         {children}
       </div>
       <nav

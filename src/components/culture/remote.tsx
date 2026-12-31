@@ -98,7 +98,15 @@ function Load<T>({
   if (!result)
     return (
       loading ?? (
-        <p role="status" className="py-10 text-center font-bold">
+        <p
+          role="status"
+          className="flex items-center gap-2 py-6 text-sm font-semibold text-muted-foreground"
+        >
+          <RefreshCw
+            aria-hidden
+            size={16}
+            className="motion-safe:animate-spin"
+          />
           Loading…
         </p>
       )
@@ -113,7 +121,7 @@ function Load<T>({
       (error.status === 403 && error.code === "onboarding_required"))
   ) {
     return (
-      <div className="space-y-4 py-6">
+      <div className="space-y-4 py-4 text-sm leading-relaxed text-muted-foreground">
         <p>
           {guestMessage ??
             "Keep a private diary, rate titles and build collections."}
@@ -158,8 +166,11 @@ function Load<T>({
       </details>
     );
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-destructive py-2 pl-4">
-      <p role="alert" className="max-w-prose wrap-anywhere font-semibold">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/25 bg-destructive/5 p-4">
+      <p
+        role="alert"
+        className="max-w-prose text-sm leading-relaxed font-semibold wrap-anywhere"
+      >
         {message(error)}
       </p>
       {retryButton}

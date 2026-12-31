@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, RefreshCw, X } from "lucide-react";
+import {
+  Bell,
+  Check,
+  Heart,
+  MessageCircle,
+  RefreshCw,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { Dialog } from "radix-ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -109,6 +117,12 @@ export function NotificationBell() {
   );
 }
 
+const activityIcons = {
+  follow: UserPlus,
+  heart: Heart,
+  comment: MessageCircle,
+};
+
 function NotificationLoading() {
   return (
     <div role="status" className="space-y-2">
@@ -121,7 +135,7 @@ function NotificationLoading() {
       >
         {["w-2/3", "w-1/2", "w-3/4", "w-2/5"].map((width) => (
           <div key={width} className="flex items-center gap-3 py-4">
-            <div className="size-2 shrink-0 rounded-full bg-primary/35" />
+            <div className="size-10 shrink-0 rounded-full bg-foreground/10" />
             <div className="min-w-0 flex-1 space-y-2">
               <div className={"h-4 rounded-md bg-foreground/10 " + width} />
               <div className="h-3 w-1/3 rounded-md bg-foreground/10" />
@@ -174,7 +188,7 @@ export function NotificationPanel({
   return (
     <Dialog.Content className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-background pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[70dvh] sm:w-[70vw] sm:-translate-1/2 sm:rounded-2xl sm:border sm:border-foreground/20 sm:p-6 sm:shadow-xl">
       <div className="flex shrink-0 items-center justify-between gap-2">
-        <Dialog.Title className="min-w-0 text-lg wrap-anywhere sm:text-3xl">
+        <Dialog.Title className="min-w-0 text-2xl wrap-anywhere sm:text-3xl">
           Notifications
         </Dialog.Title>
         <Dialog.Close
@@ -187,9 +201,12 @@ export function NotificationPanel({
       <Dialog.Description className="mb-3 shrink-0 text-sm text-muted-foreground">
         Recent activity from members. Only you can see this inbox.
       </Dialog.Description>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2">
         {error && (
-          <div role="status" className="text-sm text-destructive">
+          <div
+            role="status"
+            className="mb-2 rounded-lg bg-destructive/10 px-3 text-sm text-destructive"
+          >
             Notifications are temporarily unavailable.{" "}
             <button
               type="button"
@@ -203,76 +220,98 @@ export function NotificationPanel({
         {!inbox && !error && <NotificationLoading />}
         {inbox && (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-foreground/20 pb-1">
+            <div className="sticky top-0 z-10 flex min-h-12 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-foreground/20 bg-background">
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <p>{unread ? count + " unread" : "All caught up"}</p>
+                <p role="status" className="font-bold">
+                  {unread ? count + " unread" : "All caught up"}
+                </p>
                 {loading && <NotificationRefreshing />}
               </div>
-              <button
-                type="button"
-                disabled={busy || !inbox.items.some((n) => !n.read)}
-                className="min-h-11 cursor-pointer text-sm font-bold underline disabled:no-underline disabled:opacity-50"
-                onClick={() =>
-                  void mark(inbox.items.filter((n) => !n.read).map((n) => n.id))
-                }
-              >
-                Mark shown read
-              </button>
+              {inbox.items.some((n) => !n.read) && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="min-h-11 cursor-pointer text-sm font-bold underline-offset-4 hover:underline disabled:opacity-50"
+                  onClick={() =>
+                    void mark(
+                      inbox.items.filter((n) => !n.read).map((n) => n.id),
+                    )
+                  }
+                >
+                  Mark shown read
+                </button>
+              )}
             </div>
             {inbox.items.length === 0 ? (
-              <p className="py-6 text-sm text-muted-foreground">
-                No new activity yet.
-              </p>
+              <div className="grid justify-items-center gap-3 py-12 text-center">
+                <Bell
+                  aria-hidden
+                  className="size-12 rounded-full bg-primary/15 p-3"
+                />
+                <p className="font-display text-xl font-bold">
+                  No new activity yet.
+                </p>
+                <p className="max-w-xs text-sm text-muted-foreground">
+                  New followers, hearts and replies will appear here.
+                </p>
+              </div>
             ) : (
               <ul className="divide-y divide-foreground/20">
-                {inbox.items.map((n) => (
-                  <li
-                    key={n.id}
-                    className="flex flex-wrap items-center gap-2 py-2 sm:flex-nowrap sm:gap-3"
-                  >
-                    {!n.read && (
-                      <span
-                        aria-label="Unread"
-                        className="size-2 shrink-0 rounded-full bg-primary"
-                      />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        href={"/u/" + encodeURIComponent(n.handle)}
-                        onClick={close}
-                        className="inline-flex min-h-11 items-center font-bold underline-offset-4 hover:underline wrap-anywhere"
-                      >
-                        @{n.handle}
-                      </Link>
-                      <p className="text-sm">
-                        {n.kind === "follow"
-                          ? "followed you"
-                          : n.kind === "heart"
-                            ? "hearted your post"
-                            : "replied to your post"}
-                      </p>
-                      <time
-                        dateTime={n.created}
-                        className="text-xs text-muted-foreground"
-                      >
-                        {formatSocialTime(n.created)}
-                      </time>
-                    </div>
-                    {!n.read && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void mark([n.id])}
-                        aria-label={
-                          "Mark notification from " + n.handle + " read"
-                        }
-                        className="min-h-11 shrink-0 cursor-pointer text-xs font-bold text-muted-foreground underline disabled:opacity-50"
-                      >
-                        Mark read
-                      </button>
-                    )}
-                  </li>
-                ))}
+                {inbox.items.map((n) => {
+                  const Icon = activityIcons[n.kind];
+                  return (
+                    <li
+                      key={n.id}
+                      data-unread={!n.read}
+                      className="flex scroll-mt-24 items-center gap-3 px-2 py-3 data-[unread=true]:bg-primary/[.07] sm:gap-4 sm:px-4"
+                    >
+                      <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-foreground/5">
+                        <Icon aria-hidden size={18} />
+                        {!n.read && (
+                          <span className="absolute top-0 right-0 size-2.5 rounded-full bg-primary">
+                            <span className="sr-only">Unread</span>
+                          </span>
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={"/u/" + encodeURIComponent(n.handle)}
+                          onClick={close}
+                          className="inline-flex min-h-9 items-center font-bold underline-offset-4 hover:underline wrap-anywhere"
+                        >
+                          @{n.handle}
+                        </Link>
+                        <p className="text-sm">
+                          {n.kind === "follow"
+                            ? "followed you"
+                            : n.kind === "heart"
+                              ? "hearted your post"
+                              : "replied to your post"}
+                        </p>
+                        <time
+                          dateTime={n.created}
+                          className="text-xs text-muted-foreground"
+                        >
+                          {formatSocialTime(n.created)}
+                        </time>
+                      </div>
+                      {!n.read && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void mark([n.id])}
+                          aria-label={
+                            "Mark notification from " + n.handle + " read"
+                          }
+                          className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-2 text-xs font-bold hover:bg-foreground/10 disabled:opacity-50"
+                        >
+                          <Check size={17} aria-hidden />
+                          <span className="max-sm:sr-only">Mark read</span>
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </>

@@ -35,3 +35,12 @@ it("keeps current Taste matching selection accessible", () => {
   expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   expect(html).toMatch(/aria-current="page"[^>]*href="\/taste\?view=matching"/);
 });
+
+it("announces library loading while keeping filters available", () => {
+  const html = renderToStaticMarkup(
+    createElement(Library, { view: "diary", page: 1, collectionId: "" }),
+  );
+  expect(html).toContain('role="status"');
+  expect(html).toContain("Loading your library");
+  expect(html).toContain('href="/library?view=watchlist"');
+});

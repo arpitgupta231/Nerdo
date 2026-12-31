@@ -388,8 +388,9 @@ export function FeedTagPicker({
   }
   return (
     <fieldset ref={control} className="min-w-0" disabled={disabled}>
-      <legend className="sr-only">
-        Related title, artist or album (optional)
+      <legend className="mb-2 text-sm font-bold">
+        Media tag{" "}
+        <span className="font-medium text-muted-foreground">(optional)</span>
       </legend>
       {selected ? (
         <div className="inline-flex max-w-full items-center gap-2 rounded-xl border border-foreground/20 bg-foreground/5 pl-2">

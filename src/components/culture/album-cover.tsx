@@ -1,7 +1,6 @@
 "use client";
 import Image from "next/image";
 import { useState } from "react";
-import { Disc3 } from "lucide-react";
 import type { CoverSource } from "@/providers/cover-art-archive";
 import { coverWidth } from "./catalog-loading";
 
@@ -36,9 +35,35 @@ export function AlbumCover({
             onError={() => setAttempt(attempt + 1)}
           />
         ) : (
-          <div className="text-center text-sm">
-            <Disc3 className="mx-auto mb-1 size-8 sm:size-14" aria-hidden />
-            Cover unavailable
+          <div className="grid size-full place-items-center bg-primary/15">
+            <svg
+              viewBox="0 0 100 100"
+              aria-hidden
+              className="w-[86%] -rotate-12 drop-shadow-md"
+            >
+              <circle cx="50" cy="50" r="49" className="fill-ink" />
+              {[46, 44, 42, 39, 37, 35, 32, 30, 28, 25, 23].map((r) => (
+                <circle
+                  key={r}
+                  cx="50"
+                  cy="50"
+                  r={r}
+                  className="fill-none stroke-paper/35"
+                  strokeWidth=".4"
+                />
+              ))}
+              <circle cx="50" cy="50" r="19" className="fill-primary" />
+              <circle cx="50" cy="50" r="3" className="fill-ink" />
+              <text
+                x="50"
+                y="44"
+                textAnchor="middle"
+                className="fill-ink font-display text-[7px] font-bold tracking-tight"
+              >
+                nerdo
+              </text>
+            </svg>
+            <span className="sr-only">Cover unavailable</span>
           </div>
         )}
       </div>

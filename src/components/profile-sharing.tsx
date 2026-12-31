@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Copy, LockKeyhole, UsersRound } from "lucide-react";
 import { accent, quietInk } from "./ui/editorial-styles";
 
 export function ProfileSharing({
@@ -50,18 +51,27 @@ export function ProfileSharing({
 
   return (
     <section className="space-y-3 border-b border-foreground/20 py-6">
-      <h2 className="text-xl">Share your overview</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl">Profile overview</h2>
+        <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+          {shared ? (
+            <UsersRound size={16} aria-hidden />
+          ) : (
+            <LockKeyhole size={16} aria-hidden />
+          )}
+          {shared ? "Shared with members" : "Private"}
+        </span>
+      </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
         {shared
-          ? "Eligible Nerdo members can see your name, bio and up to three saved favourite films and albums. Your email, ratings, diary and Taste stay private."
-          : "Your name, bio and favourite shelves are currently private. Share them with eligible Nerdo members only if you want to."}
+          ? "Eligible members can see your display name, bio and favourite shelves. Your email, ratings, diary and Taste stay private."
+          : "Sharing lets eligible members see your display name, bio and favourite shelves. Your email, ratings, diary and Taste stay private."}
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           className={shared ? quietInk : accent}
           disabled={busy}
-          aria-pressed={shared}
           onClick={change}
         >
           {busy
@@ -71,7 +81,13 @@ export function ProfileSharing({
               : "Share overview"}
         </button>
         {shared && (
-          <button type="button" className={accent} onClick={() => void copy()}>
+          <button
+            type="button"
+            className={accent}
+            disabled={busy}
+            onClick={() => void copy()}
+          >
+            <Copy size={16} aria-hidden />
             Copy profile link
           </button>
         )}

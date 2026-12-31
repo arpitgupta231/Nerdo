@@ -43,6 +43,27 @@ it("opens the Feed shell and composer without enrollment, preserving member visi
   expect(html).toContain('href="/feed/communities"');
   expect(html).toContain("No joined communities yet.");
 });
+it("clears empty media filters without leaving the current timeline", () => {
+  for (const { query, personal, href } of [
+    {
+      query: { following: "yes" as const },
+      personal: false,
+      href: "/feed?following=yes",
+    },
+    { query: { member: me }, personal: true, href: "/profile?view=posts" },
+  ]) {
+    const html = renderToStaticMarkup(
+      createElement(MemberFeed, {
+        data: { ...empty, joined: true },
+        handle: "luna",
+        query: { ...query, media: "album" },
+        personal,
+      }),
+    );
+    expect(html).toContain("No visible posts tagged with Albums");
+    expect(html).toContain('href="' + href + '">Clear media filter</a>');
+  }
+});
 it("lists only joined communities in its dropdown and moves people search into Discover", () => {
   const html = render({ ...empty, joined: true });
   expect(html).toContain('aria-label="Communities"');
