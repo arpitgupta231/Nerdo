@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { itunesId, itunesKind, itunesQuery } from "@/modules/itunes-contract";
 import { ITunesDetailPage } from "@/components/culture/itunes-details";
+import { geniusEnabled } from "@/providers/genius";
 
 type Props = {
   params: Promise<{ kind: string; id: string }>;
@@ -41,6 +42,7 @@ export default async function Page({ params, searchParams }: Props) {
         kind={kind}
         id={id}
         search={q ? { kind: from, q } : undefined}
+        genius={kind === "artist" && geniusEnabled()}
       />
     </article>
   );

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { geniusArtistSlug, geniusArtistLink } from "@/modules/genius-contract";
 import { coverMbid, type CoverCandidate } from "@/modules/album-cover";
 import {
   decimalCatalogId,
@@ -31,6 +32,8 @@ const binding = z.object({
   }),
   externalId: z.object({ type: z.literal("literal"), value: z.string() }),
   description: z.unknown().optional(),
+  wikipedia: z.unknown().optional(),
+  geniusSlug: z.unknown().optional(),
   releases: z.unknown().optional(),
   groups: z.unknown().optional(),
   artist: z.unknown().optional(),
@@ -44,6 +47,8 @@ const result = z.object({
 export type CatalogMetadata = {
   itemId: string;
   description?: string;
+  wikipedia?: string;
+  geniusLink?: string;
   cover?: CoverCandidate;
   music?: { kind: "artist" | "album"; mbid: string };
 };
@@ -72,6 +77,7 @@ async function resolveWikidata(
   id: string,
   signal?: AbortSignal,
   forRating = false,
+  serverAgent?: string,
 ): Promise<CatalogMetadata | "absent" | null> {
   if (
     signal?.aborted ||
@@ -91,7 +97,7 @@ async function resolveWikidata(
     (GROUP_CONCAT(DISTINCT COALESCE(?release, ""); SEPARATOR="|") AS ?releases)
     (GROUP_CONCAT(DISTINCT COALESCE(?group, ""); SEPARATOR="|") AS ?groups) ?owner ?disambiguation`
     : artist
-      ? " ?artist ?owner"
+      ? " ?artist ?owner ?geniusSlug"
       : "";
   const coverLinks = album
     ? `
@@ -99,26 +105,36 @@ async function resolveWikidata(
     OPTIONAL { ?item wdt:P5813 ?release . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }
     OPTIONAL { ?item wdt:P436 ?group . ?owner wdt:P436 ?group . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }`
     : artist
-      ? `OPTIONAL { ?item wdt:P434 ?artist . ?owner wdt:P434 ?artist . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }`
+      ? `OPTIONAL { ?item wdt:P434 ?artist . ?owner wdt:P434 ?artist . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }
+      OPTIONAL {
+        ?item wdt:P2373 ?geniusSlug .
+        FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 }
+        FILTER NOT EXISTS { ?item wdt:P2373 ?alternateGenius . FILTER(?alternateGenius != ?geniusSlug) }
+        FILTER NOT EXISTS { ?otherGeniusOwner wdt:P2373 ?geniusSlug . FILTER(?otherGeniusOwner != ?item) }
+      }`
       : "";
-  const query = `SELECT DISTINCT ?item ?externalId ?description${coverFields} WHERE {
+  const query = `SELECT DISTINCT ?item ?externalId ?description ?wikipedia${coverFields} WHERE {
     ?item wdt:${property} "${id}" ; wdt:${property} ?externalId .
     OPTIONAL {
       ?item schema:description ?description .
       FILTER(LANG(?description) = "en")
       FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 }
-    }${coverLinks}
-  }${album ? " GROUP BY ?item ?externalId ?description ?owner ?disambiguation" : ""} LIMIT 2`;
+    }
+    OPTIONAL { ?wikipedia schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> .
+      FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }
+    ${coverLinks}
+  }${album ? " GROUP BY ?item ?externalId ?description ?wikipedia ?owner ?disambiguation" : ""} LIMIT 2`;
   const url = new URL("https://query.wikidata.org/sparql");
   url.search = new URLSearchParams({ query, format: "json" }).toString();
   try {
     const timeout = AbortSignal.timeout(5000);
     const deadline = signal ? AbortSignal.any([timeout, signal]) : timeout;
     const response = await fetch(url, {
-      ...(forRating
+      ...(forRating || serverAgent
         ? {
             headers: {
               "User-Agent":
+                serverAgent ??
                 "Nerdo/0.1.0 (https://github.com/arpitgupta231/Nerdo)",
             },
           }
@@ -171,10 +187,38 @@ async function resolveWikidata(
       owner.success && musicId && (kind === "album" || kind === "artist")
         ? ({ kind, mbid: musicId } as const)
         : undefined;
-    if (!text && !cover && !music) return null;
+    const wiki = z
+      .object({
+        type: z.literal("uri"),
+        value: z.string().refine((value) => {
+          if (!URL.canParse(value)) return false;
+          const url = new URL(value);
+          return (
+            url.origin === "https://en.wikipedia.org" &&
+            !url.username &&
+            !url.password &&
+            !url.search &&
+            !url.hash &&
+            url.pathname.startsWith("/wiki/") &&
+            url.pathname.length > 6
+          );
+        }),
+      })
+      .safeParse(row.wikipedia).data?.value;
+    const geniusSlug = artist
+      ? z
+          .object({ type: z.literal("literal"), value: geniusArtistSlug })
+          .safeParse(row.geniusSlug).data?.value
+      : undefined;
+    const geniusLink = geniusSlug
+      ? geniusArtistLink("https://genius.com/artists/" + geniusSlug, geniusSlug)
+      : null;
+    if (!text && !cover && !music && !wiki && !geniusLink) return null;
     return {
       itemId,
       ...(text && { description: text }),
+      ...(wiki && { wikipedia: wiki }),
+      ...(geniusLink && { geniusLink }),
       ...(cover && { cover }),
       ...(music && { music }),
     };
@@ -187,8 +231,9 @@ export async function lookupWikidata(
   kind: keyof typeof properties,
   id: string,
   signal?: AbortSignal,
+  serverAgent?: string,
 ) {
-  const match = await resolveWikidata(kind, id, signal);
+  const match = await resolveWikidata(kind, id, signal, false, serverAgent);
   return match === "absent" ? null : match;
 }
 

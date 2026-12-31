@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { ThemeMenu } from "./theme-menu";
+import { NotificationBell } from "./notification-bell";
 import { Monogram } from "./ui/editorial";
 import { via } from "@/lib/return-route";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -163,7 +164,10 @@ export function HeaderLinks({
   target?: string;
 }) {
   function link(href: string, label: string, visibility?: string) {
-    const active = current === href || current.startsWith(href + "/");
+    const active =
+      current === href ||
+      current.startsWith(href + "/") ||
+      (href === "/feed" && current.startsWith("/communities/"));
     return (
       <Link
         prefetch={href === "/login" || href === "/onboarding" ? false : null}
@@ -207,6 +211,9 @@ export function HeaderLinks({
     <>
       <div className="flex items-center gap-1 min-[375px]:gap-3 md:order-last md:gap-2 lg:gap-4">
         <ThemeMenu />
+        {state === "member" && avatar && (
+          <NotificationBell key={avatar.owner} />
+        )}
         {account("inline-flex")}
       </div>
       <nav

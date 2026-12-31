@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 import { useViewerScope } from "@/components/navigation";
+import { formatSocialTime } from "@/lib/social-time";
 import {
   relatedPostsData,
   type RelatedPostsData,
@@ -16,18 +17,21 @@ const audiences = {
   members: "Members",
 } as const;
 
-export function RelatedPostsList({ data }: { data: RelatedPostsData }) {
+export function RelatedPostsList({
+  data,
+  label = "Related posts & reviews",
+}: {
+  data: RelatedPostsData;
+  label?: string;
+}) {
   // Fail closed if a stale API response does not match the expected contract.
   const posts = relatedPostsData.safeParse(data).data?.posts;
   if (!posts?.length) return null;
   return (
-    <section
-      aria-label="Related posts and reviews"
-      className="mt-7 border-t-2 pt-6 sm:mt-5"
-    >
+    <section aria-label={label} className="mt-7 border-t-2 pt-6 sm:mt-5">
       <div className="flex items-center gap-3">
         <MessageSquare aria-hidden className="size-6 text-primary" />
-        <h2 className="text-2xl">Related posts &amp; reviews</h2>
+        <h2 className="text-2xl">{label}</h2>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
         Posts tagged with this title that you can see.
@@ -44,7 +48,7 @@ export function RelatedPostsList({ data }: { data: RelatedPostsData }) {
                 @{post.handle}
               </Link>
               <time className="text-muted-foreground" dateTime={post.created}>
-                {post.created.slice(0, 10)}
+                {formatSocialTime(post.created)}
               </time>
               <span className="rounded-full border px-2 py-1 text-xs font-semibold">
                 {audiences[post.audience]}
@@ -60,7 +64,11 @@ export function RelatedPostsList({ data }: { data: RelatedPostsData }) {
   );
 }
 
-export function RelatedPosts({ kind, id }: RelatedPostsQuery) {
+export function RelatedPosts({
+  kind,
+  id,
+  label,
+}: RelatedPostsQuery & { label?: string }) {
   const viewerScope = useViewerScope();
   return (
     <Remote<RelatedPostsData>
@@ -69,7 +77,7 @@ export function RelatedPosts({ kind, id }: RelatedPostsQuery) {
       loading={<></>}
       failureDisclosure="Related posts temporarily unavailable"
     >
-      {(data) => <RelatedPostsList data={data} />}
+      {(data) => <RelatedPostsList data={data} label={label} />}
     </Remote>
   );
 }

@@ -1,6 +1,6 @@
 import FeedPage from "@/app/feed/page";
 import { readFeed } from "@/modules/feed";
-import { joinedCommunitiesFor } from "@/modules/discovery-repository";
+import { communityRegistryFor } from "@/modules/community-repository";
 import { expect, it, vi } from "vitest";
 
 const me = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -9,8 +9,8 @@ vi.mock("@/modules/viewer", () => ({
   getViewer: async () => ({ id: me, profile: { username: "luna" } }),
 }));
 vi.mock("@/modules/feed", () => ({ readFeed: vi.fn() }));
-vi.mock("@/modules/discovery-repository", () => ({
-  joinedCommunitiesFor: vi.fn(),
+vi.mock("@/modules/community-repository", () => ({
+  communityRegistryFor: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
@@ -64,10 +64,26 @@ it("passes only the viewer's joined topics into Feed without changing membership
     moreReports: false,
     more: false,
   });
-  vi.mocked(joinedCommunitiesFor).mockResolvedValueOnce([]);
+  vi.mocked(communityRegistryFor).mockResolvedValueOnce({
+    participating: false,
+    joined: [],
+    items: [],
+  });
   const page = await FeedPage({ searchParams: Promise.resolve({}) });
   expect(readFeed).toHaveBeenCalledWith(me, {});
-  expect(joinedCommunitiesFor).toHaveBeenCalledWith(me);
+  expect(communityRegistryFor).toHaveBeenCalledWith(me);
   expect(page.props.joinedCommunities).toEqual([]);
   expect(page.props.data.joined).toBe(false);
+});
+
+it("redirects legacy community links to the canonical slug page without losing a tagged draft", async () => {
+  await expect(
+    FeedPage({
+      searchParams: Promise.resolve({
+        community: "indie-cinema",
+        kind: "album",
+        id,
+      }),
+    }),
+  ).rejects.toThrow("/communities/indie-cinema?kind=album&id=" + id);
 });

@@ -16,7 +16,7 @@
     "format:check": "prettier --check .",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
-    "db:check": "vitest run tests/database.integration.ts --config vitest.database.mts"
+    "db:check": "vitest run --config vitest.database.mts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",

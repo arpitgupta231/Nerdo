@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api/http";
-import { lookupMusic } from "./music-catalog";
+import { verifyITunesTag } from "./itunes-catalog";
 import { writeFeed, timeline, participates } from "./feed-repository";
 import type { Command, Query } from "./feed-contract";
 
@@ -27,11 +27,15 @@ export async function changeFeed(me: string, c: Command) {
       );
     if (!music) return writeFeed(me, c);
     const { kind, id } = music;
-    const item = await lookupMusic(
-      kind === "album" ? "release-group" : "artist",
-      id,
+    if (kind === "itunes-album" || kind === "itunes-artist") {
+      await verifyITunesTag(kind === "itunes-album" ? "album" : "artist", id);
+      return writeFeed(me, c);
+    }
+    throw new ApiError(
+      410,
+      "legacy_catalogue",
+      "New music tags use iTunes. Existing tags remain available.",
     );
-    return writeFeed(me, { ...c, attachment: { kind, id: item.id } });
   }
   return writeFeed(me, c);
 }

@@ -346,10 +346,16 @@ const song = {
 const result = (...results: unknown[]) =>
   Response.json({ resultCount: results.length, results });
 const route = async (path: "itunes" | "catalog") => {
-  const { GET } =
+  // Retain coverage of the dormant adapter for rollback; the public legacy
+  // route now returns 410 and never calls this service.
+  const GET =
     path === "itunes"
-      ? await import("@/app/api/v1/music/itunes/route")
-      : await import("@/app/api/v1/music/catalog/route");
+      ? (await import("@/app/api/v1/music/itunes/route")).GET
+      : (await import("@/lib/api/http")).endpoint(async (request) =>
+          (await import("@/modules/music-catalog")).readMusicCatalog(
+            new URL(request.url).searchParams,
+          ),
+        );
   return (query: string) =>
     GET(
       new Request(
@@ -457,7 +463,7 @@ const release = {
   "primary-type": "Album",
 };
 const group = { id, title: "Fixture", releases: [release], tags: ["omitted"] };
-it("shares only MusicBrainz core metadata through the public API and retains complete details for seven days", async () => {
+it("shares only MusicBrainz core metadata through the dormant adapter and retains complete details for seven days", async () => {
   const get = await route("catalog");
   provider
     .mockResolvedValueOnce(
@@ -570,4 +576,49 @@ it("does not retry a provider after a cache-slot collision and failed fallback",
   });
   await expect(instance()(policy, load)).rejects.toThrow("provider limited");
   expect(load).toHaveBeenCalledTimes(1);
+});
+
+it("reuses one fixed chart identity across instances for fifteen minutes", async () => {
+  const policy: Policy<string> = {
+    request: { source: "apple-chart:IN", kind: "album", id: "top-albums" },
+    schema: z.string(),
+    busy: () => new Error("busy"),
+  };
+  const load = vi.fn(async () => "chart");
+  expect(await instance()(policy, load)).toBe("chart");
+  expect(await instance()(policy, load)).toBe("chart");
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(redis.finish).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.any(String),
+    expect.any(String),
+    900,
+  );
+});
+
+it("keeps the fixed track and album chart cache identities separate", async () => {
+  const album: Policy<string> = {
+    request: { source: "apple-chart:IN", kind: "album", id: "top-albums" },
+    schema: z.string(),
+    busy: () => new Error("busy"),
+  };
+  const track: Policy<string> = {
+    ...album,
+    request: { source: "apple-chart:IN", kind: "track", id: "top-tracks" },
+  };
+  const albums = vi.fn(async () => "album chart");
+  const tracks = vi.fn(async () => "track chart");
+  expect(await instance()(album, albums)).toBe("album chart");
+  expect(await instance()(track, tracks)).toBe("track chart");
+  expect(await instance()(album, albums)).toBe("album chart");
+  expect(await instance()(track, tracks)).toBe("track chart");
+  expect(albums).toHaveBeenCalledTimes(1);
+  expect(tracks).toHaveBeenCalledTimes(1);
+  expect(redis.finish.mock.calls).toHaveLength(2);
+  expect(redis.finish.mock.calls.map((call) => call[3])).toEqual([900, 900]);
+  expect(
+    redis.finish.mock.calls.every((call) =>
+      call[0].includes(":apple-chart:IN:"),
+    ),
+  ).toBe(true);
 });

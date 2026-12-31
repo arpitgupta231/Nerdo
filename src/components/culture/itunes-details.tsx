@@ -23,18 +23,20 @@ import { duration } from "./duration";
 import { useCatalogMetadata, WikidataDescription } from "./catalog-description";
 import type { CatalogMetadata } from "@/providers/catalog-wikidata";
 import { AlbumCover } from "./album-cover";
-import { permittedCover } from "@/modules/album-cover";
-import { storeCovers } from "@/providers/cover-art-archive";
 import { RelatedPosts } from "./related-posts";
+import { GeniusLink } from "./genius-link";
+import { ArtistIntroduction } from "./wikipedia-intro";
 
 export function ITunesDetailPage({
   kind,
   id,
   search,
+  genius = false,
 }: {
   kind: ITunesKind;
   id: string;
   search?: MusicSearch;
+  genius?: boolean;
 }) {
   const artist = kind === "artist";
   const label = artist ? "Artist" : "Album";
@@ -50,7 +52,12 @@ export function ITunesDetailPage({
       }
     >
       {({ item }) => (
-        <ITunesContent key={item.kind + item.id} item={item} search={search} />
+        <ITunesContent
+          key={item.kind + item.id}
+          item={item}
+          search={search}
+          genius={genius}
+        />
       )}
     </Remote>
   );
@@ -59,18 +66,25 @@ export function ITunesDetailPage({
 function ITunesContent({
   item,
   search,
+  genius,
 }: {
   item: ITunesDetail;
   search?: MusicSearch;
+  genius: boolean;
 }) {
   const metadata = useCatalogMetadata(item);
-  // Reuse the same verified identity as the existing Tag a post action.
-  // Store IDs and ambiguous or absent matches never become post tags.
+  // Keep legacy MusicBrainz discussions visible only when the exact store
+  // identity independently maps to a verified MusicBrainz record.
   const match =
     metadata?.music?.kind === item.kind ? metadata.music : undefined;
   return (
     <section className="space-y-8 wrap-anywhere sm:space-y-5">
-      <ITunesHeader item={item} search={search} metadata={metadata} />
+      <ITunesHeader
+        item={item}
+        search={search}
+        metadata={metadata}
+        genius={genius}
+      />
       {item.kind === "artist" ? (
         <section className="border-t-2 pt-7 sm:pt-5">
           <h2 className="text-3xl">Selected releases</h2>
@@ -91,7 +105,21 @@ function ITunesContent({
       ) : (
         <Tracklist item={item} />
       )}
-      {match && <RelatedPosts kind={match.kind} id={match.mbid} />}
+      <RelatedPosts
+        kind={item.kind === "artist" ? "itunes-artist" : "itunes-album"}
+        id={item.id}
+      />
+      {match && (
+        <RelatedPosts
+          kind={match.kind}
+          id={match.mbid}
+          label={
+            item.kind === "artist"
+              ? "MusicBrainz artist posts"
+              : "Release group posts"
+          }
+        />
+      )}
     </section>
   );
 }
@@ -100,17 +128,13 @@ function ITunesHeader({
   item,
   search,
   metadata,
+  genius,
 }: {
   item: ITunesDetail;
   search?: MusicSearch;
   metadata: CatalogMetadata | null;
+  genius: boolean;
 }) {
-  const cover =
-    item.kind === "album" &&
-    metadata?.cover?.collectionId === item.id &&
-    metadata.cover.itemId === metadata.itemId
-      ? permittedCover(metadata.cover)
-      : null;
   return (
     <header className="@container border-t-2 pt-6 sm:pt-4">
       <div
@@ -129,11 +153,7 @@ function ITunesHeader({
             <Mic2 aria-hidden className="size-1/2" />
           </div>
         ) : (
-          <AlbumCover
-            key={item.id}
-            name={item.name}
-            sources={storeCovers(cover)}
-          />
+          <AlbumCover key={item.id} name={item.name} sources={[]} />
         )}
         <div className="min-w-0 flex-1 wrap-anywhere">
           <p className={detailLabel}>
@@ -169,45 +189,36 @@ function ITunesHeader({
           )}
         </div>
       </div>
-      <WikidataDescription result={metadata} />
-      <MusicActions item={item} music={metadata?.music} />
+      {item.kind === "artist" ? (
+        <ArtistIntroduction id={item.id} fallback={metadata} />
+      ) : (
+        <WikidataDescription result={metadata} />
+      )}
+      {item.kind === "artist" && (
+        <GeniusLink
+          id={item.id}
+          enabled={genius}
+          fallback={metadata?.geniusLink}
+        />
+      )}
+      <MusicActions item={item} />
     </header>
   );
 }
 
-export function MusicActions({
-  item,
-  music,
-}: {
-  item: ITunesDetail;
-  music?: CatalogMetadata["music"];
-}) {
-  const match = music?.kind === item.kind ? music : undefined;
+export function MusicActions({ item }: { item: ITunesDetail }) {
   return (
     <>
       {item.kind === "album" && (
         <AlbumRatingPanel source={{ provider: "itunes", id: item.id }} />
       )}
-      {match ? (
-        <Link
-          prefetch={false}
-          className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
-          href={"/feed?kind=" + match.kind + "&id=" + match.mbid}
-        >
-          Tag a post
-        </Link>
-      ) : (
-        <details className="mt-1">
-          <summary className="w-fit cursor-pointer py-3 text-sm font-bold">
-            Tag a post
-          </summary>
-          <p className="text-sm text-muted-foreground" role="status">
-            {item.kind === "artist"
-              ? "This artist can’t be tagged yet."
-              : "This album can’t be tagged yet."}
-          </p>
-        </details>
-      )}
+      <Link
+        prefetch={false}
+        className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+        href={"/feed?kind=itunes-" + item.kind + "&id=" + item.id}
+      >
+        Tag a post
+      </Link>
     </>
   );
 }

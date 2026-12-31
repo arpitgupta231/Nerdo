@@ -8,12 +8,13 @@ import { Monogram } from "@/components/ui/editorial";
 import { accent, quietInk } from "@/components/ui/editorial-styles";
 import {
   normalizePeopleQuery,
+  memberProfilePath,
   type PeopleSearch,
   type Person,
 } from "@/modules/people-contract";
 import { Remote } from "./remote";
 
-function PersonRow({
+export function FollowAction({
   person,
   refresh,
 }: {
@@ -48,11 +49,42 @@ function PersonRow({
     }
   }
   return (
+    <div className="shrink-0">
+      <button
+        type="button"
+        className={quietInk + " shrink-0 px-2"}
+        disabled={pending}
+        aria-label={
+          (person.following ? "Unfollow @" : "Follow @") + person.handle
+        }
+        onClick={() => void changeFollow()}
+      >
+        {pending ? "Saving…" : person.following ? "Unfollow" : "Follow"}
+      </button>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function PersonRow({
+  person,
+  refresh,
+  self = false,
+}: {
+  person: Person;
+  refresh: () => void;
+  self?: boolean;
+}) {
+  return (
     <li className="py-3">
       <div className="flex items-center gap-3">
         <Link
           prefetch={false}
-          href={"/feed?member=" + encodeURIComponent(person.id)}
+          href={self ? "/profile" : memberProfilePath(person.handle)}
           className="group flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg hover:bg-foreground/5 focus-visible:outline-2"
         >
           <Monogram handle={person.handle} />
@@ -68,23 +100,8 @@ function PersonRow({
           </span>
           <ChevronRight aria-hidden className="size-5 shrink-0" />
         </Link>
-        <button
-          type="button"
-          className={quietInk + " shrink-0 px-2"}
-          disabled={pending}
-          aria-label={
-            (person.following ? "Unfollow @" : "Follow @") + person.handle
-          }
-          onClick={() => void changeFollow()}
-        >
-          {pending ? "Saving…" : person.following ? "Unfollow" : "Follow"}
-        </button>
+        {!self && <FollowAction person={person} refresh={refresh} />}
       </div>
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
     </li>
   );
 }

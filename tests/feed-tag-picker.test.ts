@@ -90,7 +90,9 @@ it("uses the Discover endpoints and bounds for each kind", () => {
   }
   for (const kind of ["artist", "release-group"] as const) {
     expect(tagSearchPath(kind, "  A & B  ")).toBe(
-      "music/catalog?kind=" + kind + "&q=A+%26+B",
+      "music/itunes?kind=" +
+        (kind === "release-group" ? "album" : kind) +
+        "&q=A+%26+B",
     );
     expect(tagSearchPath(kind, " x ")).toBeUndefined();
     expect(tagSearchPath(kind, "x".repeat(101))).toBeUndefined();
@@ -134,4 +136,50 @@ it("shows inline media filters and a collapsed search combobox", () => {
   expect(html).toContain('aria-expanded="false"');
   expect(html).toContain('type="search"');
   expect(html).not.toContain('role="listbox"');
+});
+
+it("uses exact native iTunes identity and links without MusicBrainz mapping", () => {
+  const artist = {
+    provider: "itunes",
+    kind: "artist",
+    id: "42",
+    name: "Artist",
+    genre: null,
+    storeUrl: null,
+  } as const;
+  const album = {
+    provider: "itunes",
+    kind: "album",
+    id: "53",
+    name: "Album",
+    artistCredit: "Artist",
+    artistId: "42",
+    genre: null,
+    trackCount: 10,
+    releaseDate: null,
+    advisory: null,
+    storeUrl: null,
+  } as const;
+  for (const [item, filter] of [
+    [artist, "artist"],
+    [album, "release-group"],
+  ] as const) {
+    const selected = tagFor(item, filter);
+    expect(selected?.attachment).toEqual({
+      kind: "itunes-" + item.kind,
+      id: item.id,
+    });
+    const html = renderToStaticMarkup(
+      createElement(FeedTagPicker, {
+        selected,
+        change: vi.fn(),
+        disabled: false,
+      }),
+    );
+    expect(html).toContain(
+      "/catalog/music/itunes/" + item.kind + "/" + item.id,
+    );
+  }
+  expect(tagFor(artist, "release-group")).toBeUndefined();
+  expect(tagFor({ ...artist, id: "01" }, "artist")).toBeUndefined();
 });

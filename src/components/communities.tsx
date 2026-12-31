@@ -1,15 +1,19 @@
 "use client";
 
-import { topics } from "./community-topics";
+import { communityPresentation } from "./community-topics";
+import {
+  communityHref,
+  type CommunityDirectory,
+  type CommunityRecord,
+} from "@/modules/community-contract";
 import { FeedSections } from "./feed-sections";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
 import { enableFeedParticipation } from "@/lib/feed-participation";
 import {
-  communities,
   genres,
   type Community,
   type Discovery,
@@ -92,18 +96,7 @@ function useDiscoveryCommand(afterSave?: () => void, participating = true) {
   return { busy, send, status, setNotice };
 }
 
-const descriptions: Record<Community, string> = {
-  movie: "Films, directors and reviews.",
-  tv: "Series, seasons and memorable episodes.",
-  album: "Full-length releases, favourites and new listens.",
-  artist: "Musicians, discographies and discoveries.",
-};
-
-export function Communities({
-  data,
-}: {
-  data: Pick<Discovery, "participating" | "communities">;
-}) {
+export function Communities({ data }: { data: CommunityDirectory }) {
   const { busy, send, status } = useDiscoveryCommand(
     undefined,
     data.participating,
@@ -121,14 +114,15 @@ export function Communities({
       <div className="border-y border-foreground/25">
         <FeedSections
           active="communities"
-          joinedCommunities={data.communities}
+          joinedCommunities={data.joined}
+          communityDirectory={data.items}
         />
       </div>
       <section className="min-w-0 pt-6 sm:pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-3xl">Topic feeds</h2>
           <span className="text-sm font-semibold text-muted-foreground">
-            {data.communities.length} joined
+            {data.joined.length} joined
           </span>
         </div>
         <p className="mt-3 max-w-prose text-sm leading-relaxed">
@@ -144,9 +138,13 @@ export function Communities({
           </p>
         )}
         <ul className="mt-5 grid gap-4 sm:mt-4 sm:grid-cols-2 sm:gap-3">
-          {communities.map((community) => {
-            const { name, Icon, tint } = topics[community];
-            const joined = data.communities.includes(community);
+          {data.items.map((record) => {
+            const community = record.slug;
+            const { name, Icon, tint } = communityPresentation(
+              community,
+              data.items,
+            );
+            const joined = data.joined.includes(community);
             const action = joined ? "Leave" : "Join";
             const topicLabel = (
               <>
@@ -171,7 +169,7 @@ export function Communities({
                   <h3 className="flex min-w-0 flex-1 items-center gap-3 font-display text-xl font-bold tracking-tight">
                     <Link
                       className="flex min-h-11 flex-1 items-center gap-3 underline-offset-4 hover:underline"
-                      href={"/feed?community=" + community}
+                      href={communityHref(community)}
                       prefetch={false}
                     >
                       {topicLabel}
@@ -202,7 +200,7 @@ export function Communities({
                   </button>
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  {descriptions[community]}
+                  {record.description}
                 </p>
                 {status(community)}
               </li>
@@ -235,62 +233,48 @@ export function CommunityInfo({
   topic,
   joined,
   participating,
+  record,
+  compact = false,
 }: {
   topic: Community;
   joined: boolean;
   participating: boolean;
+  record?: CommunityRecord;
+  compact?: boolean;
 }) {
-  const { name, Icon, tint } = topics[topic];
+  const { name, Icon, tint } = communityPresentation(
+    topic,
+    record ? [record] : [],
+  );
   const { busy, send, status } = useDiscoveryCommand(undefined, participating);
-  return (
-    <section
-      aria-label={"About " + name}
-      className="space-y-4 rounded-xl border border-foreground/20 bg-surface/65 p-4"
-    >
-      <div className="flex items-center gap-3">
-        <span
-          className={cn(
-            "grid size-11 shrink-0 place-items-center rounded-full",
-            tint,
-          )}
-        >
-          <Icon size={22} aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-xl">About {name}</h2>
-          <p className="text-xs font-bold text-muted-foreground">
-            {joined ? "Joined" : "Not joined"}
-          </p>
-        </div>
-      </div>
-      <p className="text-sm leading-relaxed">{descriptions[topic]}</p>
-      {!participating && (
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Joining also lists your handle in the member directory. Your library,
-          reviews, diary and Taste stay private.
-        </p>
+  const membershipAction = (
+    <button
+      className={cn(
+        joined ? quiet : accent,
+        joined && "border border-foreground/30",
+        compact ? "shrink-0 rounded-full px-4" : "w-full justify-center",
+        joined && !compact && "rounded-lg",
       )}
-      <button
-        className={
-          joined
-            ? cn(
-                quiet,
-                "w-full justify-center rounded-lg border border-foreground/30",
-              )
-            : cn(accent, "w-full justify-center")
-        }
-        disabled={busy}
-        aria-label={(joined ? "Leave " : "Join ") + name}
-        onClick={() =>
-          send(
-            { action: joined ? "leave" : "join", community: topic },
-            joined ? "You left " + name + "." : "Joined " + name + ".",
-          )
-        }
-      >
-        {joined ? "Leave community" : "Join community"}
-      </button>
-      {status(topic)}
+      disabled={busy}
+      aria-label={(joined ? "Leave " : "Join ") + name}
+      onClick={() =>
+        send(
+          { action: joined ? "leave" : "join", community: topic },
+          joined ? "You left " + name + "." : "Joined " + name + ".",
+        )
+      }
+    >
+      {compact
+        ? joined
+          ? "Leave"
+          : "Join"
+        : joined
+          ? "Leave community"
+          : "Join community"}
+    </button>
+  );
+  const details = (
+    <>
       <div className="space-y-2 border-t border-foreground/20 pt-4 text-sm leading-relaxed">
         <h3 className="font-display text-base font-bold">Community activity</h3>
         <p>
@@ -307,8 +291,17 @@ export function CommunityInfo({
           Community guidelines
         </h3>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Keep discussions on topic and respect other members.
+          {record
+            ? "Keep discussions on topic and follow these community rules."
+            : "Keep discussions on topic and respect other members."}
         </p>
+        {record && (
+          <ol className="list-decimal space-y-2 pl-5 text-sm">
+            {record.rules.map((rule, index) => (
+              <li key={index}>{rule}</li>
+            ))}
+          </ol>
+        )}
         <Link
           href="/terms"
           className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
@@ -316,6 +309,63 @@ export function CommunityInfo({
           Read the community guidelines
         </Link>
       </div>
+    </>
+  );
+  return (
+    <section
+      aria-label={"About " + name}
+      className={cn(
+        "rounded-xl border border-foreground/20 bg-surface/65",
+        compact ? "space-y-3 p-3" : "space-y-4 p-4",
+      )}
+    >
+      <div className={cn("flex items-center", compact ? "gap-2" : "gap-3")}>
+        <span
+          className={cn(
+            "grid shrink-0 place-items-center rounded-full",
+            compact ? "size-9" : "size-11",
+            tint,
+          )}
+        >
+          <Icon size={compact ? 19 : 22} aria-hidden />
+        </span>
+        <div className={cn("min-w-0", compact && "flex-1")}>
+          <h2 className={compact ? "text-lg leading-tight" : "text-xl"}>
+            About {name}
+          </h2>
+          <p className="text-xs font-bold text-muted-foreground">
+            {joined ? "Joined" : "Not joined"}
+          </p>
+        </div>
+        {compact && membershipAction}
+      </div>
+      <p className="text-sm leading-relaxed">
+        {record?.description ?? "Discuss the community topic."}
+      </p>
+      {!participating && (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Joining also lists your handle in the member directory. Your library,
+          reviews, diary and Taste stay private.
+        </p>
+      )}
+      {!compact && membershipAction}
+      {status(topic)}
+      {compact ? (
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 border-t border-foreground/20 text-sm font-bold text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">Read more</span>
+            <span className="hidden group-open:inline">Read less</span>
+            <ChevronDown
+              aria-hidden
+              size={18}
+              className="shrink-0 transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="space-y-4">{details}</div>
+        </details>
+      ) : (
+        details
+      )}
     </section>
   );
 }
@@ -484,7 +534,7 @@ function Matches({ matches }: Pick<Discovery, "matches">) {
         <li key={id}>
           <Link
             prefetch={false}
-            href={"/feed?member=" + id}
+            href={"/u/" + encodeURIComponent(handle)}
             className="group flex items-center gap-3 py-4"
           >
             <Monogram handle={handle} />

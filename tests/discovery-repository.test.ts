@@ -29,7 +29,9 @@ beforeEach(() => {
       steps.push({ sql, values });
       return sql.includes("pg_advisory_xact_lock")
         ? [{ locked: "" }]
-        : [{ participating }];
+        : sql.includes("from expression.communities")
+          ? [{ slug: "movie" }]
+          : [{ participating }];
     },
   );
   mocks.execute.mockImplementation(
@@ -95,9 +97,9 @@ it.each(["join", "leave"] as const)(
     expect(await saveDiscovery(owner, { action, community: "movie" })).toEqual({
       ok: true,
     });
-    expect(steps).toHaveLength(2);
+    expect(steps).toHaveLength(action === "join" ? 3 : 2);
     expect(steps[0].sql).toContain("expression.members");
-    expect(steps[1].sql).toContain("expression.community_joins");
+    expect(steps.at(-1)?.sql).toContain("expression.community_joins");
     expect(
       steps.every((step) => !step.sql.includes("pg_advisory_xact_lock")),
     ).toBe(true);

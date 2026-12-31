@@ -1,5 +1,6 @@
 import { readFeed } from "@/modules/feed";
-import { joinedCommunitiesFor } from "@/modules/discovery-repository";
+import { communityRegistryFor } from "@/modules/community-repository";
+import { registryFixture } from "./community-fixtures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import Profile from "@/app/profile/page";
@@ -19,8 +20,25 @@ const viewer = {
 };
 
 vi.mock("@/modules/feed", () => ({ readFeed: vi.fn() }));
-vi.mock("@/modules/discovery-repository", () => ({
-  joinedCommunitiesFor: vi.fn(async () => ["tv"]),
+vi.mock("@/modules/profile-overview", () => ({
+  profileSharingFor: vi.fn(async () => false),
+}));
+vi.mock("@/modules/community-repository", () => ({
+  communityRegistryFor: vi.fn(async () => ({
+    joined: ["tv"],
+    items: registryFixture,
+  })),
+}));
+vi.mock("@/modules/people", () => ({
+  memberProfileFor: vi.fn(async () => ({
+    id: viewer.id,
+    handle: viewer.profile.username,
+    following: false,
+    mutual: false,
+    followerCount: 2,
+    followingCount: 3,
+  })),
+  memberConnectionsFor: vi.fn(async () => ({ people: [] })),
 }));
 vi.mock("@/components/profile-favourites", () => ({
   ProfileFavourites: ({ viewerId }: { viewerId: string }) =>
@@ -48,11 +66,15 @@ it("renders the editorial Profile page with feed and account controls, not redun
   expect(html).not.toContain('href="/taste"');
   expect(html).not.toContain('href="/communities"');
   expect(html).toContain('href="/profile?view=posts"');
+  expect(html).toContain('href="/profile?view=followers"');
+  expect(html).toContain('href="/profile?view=following"');
   expect(html).not.toContain('href="/profile?view=matching"');
   expect(html).not.toContain("Choose up to five genres");
   expect(html).not.toContain('href="/spotify"');
   expect(html).toContain("member@example.test");
   expect(html).toContain("Log out");
+  expect(html).toContain("Share overview");
+  expect(html).toContain('href="/profile/privacy"');
   expect(html).toContain("Favourites for " + viewer.id);
   expect(html).toMatch(/<form class="[^"]*max-w-full[^"]*"/);
   expect(html).not.toContain("<main");
@@ -112,7 +134,7 @@ it("loads only the signed-in profile's posts with its media filter", async () =>
     member: viewer.id,
     media: "tv",
   });
-  expect(joinedCommunitiesFor).toHaveBeenCalledWith(viewer.id);
+  expect(communityRegistryFor).toHaveBeenCalledWith(viewer.id);
   expect(html).toContain("No visible posts tagged with TV shows");
   expect(html).not.toContain("Find members");
   expect(html).not.toContain("Favourites for");

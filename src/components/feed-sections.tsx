@@ -4,7 +4,11 @@ import { ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import type { Community } from "@/modules/discovery-contract";
-import { topics } from "./community-topics";
+import { communityPresentation } from "./community-topics";
+import {
+  communityHref,
+  type CommunityRecord,
+} from "@/modules/community-contract";
 
 type FeedSection = "all" | "following" | "communities";
 
@@ -13,11 +17,13 @@ export function FeedSections({
   followingHref = "/feed?following=yes",
   joinedCommunities = [],
   activeCommunity,
+  communityDirectory = [],
 }: {
   active?: FeedSection;
   followingHref?: string;
   joinedCommunities?: readonly Community[];
   activeCommunity?: Community;
+  communityDirectory?: readonly CommunityRecord[];
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const close = () => menu.current?.removeAttribute("open");
@@ -54,7 +60,9 @@ export function FeedSections({
           }
         >
           <span>
-            {activeCommunity ? topics[activeCommunity].name : "Communities"}
+            {activeCommunity
+              ? communityPresentation(activeCommunity, communityDirectory).name
+              : "Communities"}
           </span>
           <ChevronDown
             size={16}
@@ -69,11 +77,14 @@ export function FeedSections({
           {joinedCommunities.length ? (
             <ul className="space-y-1">
               {joinedCommunities.map((key) => {
-                const { Icon, name, tint } = topics[key];
+                const { Icon, name, tint } = communityPresentation(
+                  key,
+                  communityDirectory,
+                );
                 return (
                   <li key={key}>
                     <Link
-                      href={"/feed?community=" + key}
+                      href={communityHref(key)}
                       prefetch={false}
                       aria-current={
                         activeCommunity === key ? "page" : undefined

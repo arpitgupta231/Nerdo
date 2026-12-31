@@ -14,7 +14,9 @@ export function relatedPosts(me: string, query: RelatedPostsQuery) {
     const target =
       query.kind === "title"
         ? Prisma.sql`p.title_id=${query.id}::uuid`
-        : Prisma.sql`p.music_kind=${query.kind} and p.music_id=${query.id}::uuid`;
+        : query.kind === "itunes-album" || query.kind === "itunes-artist"
+          ? Prisma.sql`p.music_kind=${query.kind === "itunes-album" ? "album" : "artist"} and p.itunes_id=${query.id}`
+          : Prisma.sql`p.music_kind=${query.kind} and p.music_id=${query.id}::uuid`;
     const posts = await db.$queryRaw<RelatedPostsData["posts"]>`
       select p.id,p.author,m.handle,p.body,p.audience,
         to_char(p.created at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') created

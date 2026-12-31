@@ -3,7 +3,7 @@ import { MemberLoading } from "@/components/member-loading";
 import { redirect } from "next/navigation";
 import { Communities } from "@/components/communities";
 import { via } from "@/lib/return-route";
-import { discoveryFor } from "@/modules/discovery-repository";
+import { communityRegistryFor } from "@/modules/community-repository";
 import { getViewer } from "@/modules/viewer";
 
 export const metadata = { title: "Feed communities" };
@@ -20,6 +20,5 @@ export default async function Page() {
 }
 
 async function Directory({ id }: { id: string }) {
-  const { participating, communities } = await discoveryFor(id);
-  return <Communities data={{ participating, communities }} />;
+  return <Communities data={await communityRegistryFor(id)} />;
 }

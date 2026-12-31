@@ -230,6 +230,15 @@ export function createITunes(
 
   return {
     lookup,
+    // A tag needs an exact catalogue identity, not an entire tracklist or
+    // artist discography. Keep this on the same provider admission gate.
+    async verify(kind: ITunesKind, id: string): Promise<ITunesItem> {
+      const [parent] = await read("lookup", { id });
+      if (parent === undefined) throw new EditionError("missing");
+      const item = (kind === "artist" ? artist : album).safeParse(parent).data;
+      if (!item || item.id !== id) throw new EditionError("invalid");
+      return item;
+    },
     async search(
       kind: ITunesKind,
       q: string,

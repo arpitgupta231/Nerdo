@@ -11,20 +11,12 @@ import { historyFor } from "./recent-queries";
 type Props = {
   kind: string;
   music: boolean;
-  mb?: boolean;
   prompt: string;
   q: string;
   onSearch: (query: string) => void;
 };
 
-export function DiscoverSearch({
-  kind,
-  music,
-  mb,
-  prompt,
-  q,
-  onSearch,
-}: Props) {
+export function DiscoverSearch({ kind, music, prompt, q, onSearch }: Props) {
   const owner = useViewerScope();
   const people = kind === "people";
   const input = useRef<HTMLInputElement>(null);
@@ -99,7 +91,6 @@ export function DiscoverSearch({
       }}
     >
       <input type="hidden" name="kind" value={kind} />
-      {mb && <input type="hidden" name="source" value="musicbrainz" />}
       <Input
         ref={input}
         type="search"

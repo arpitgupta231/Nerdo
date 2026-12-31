@@ -66,6 +66,8 @@ vi.mock("@/components/culture/remote", () => ({
     ) => ReactNode;
     path: string;
   }) => {
+    if (path.startsWith("music/legacy-album?"))
+      return children({ name: "Saved album", editions: ["53"] } as never);
     if (path.startsWith("library/album?"))
       return createElement("span", null, "Rating panel");
     if (path.startsWith("music/itunes?")) {
@@ -132,14 +134,10 @@ it.each([
         await Discover({ searchParams: Promise.resolve({ kind, q, source }) }),
       );
     const browse = await discover();
-    expect(browse).toContain("source=musicbrainz");
+    expect(browse).not.toContain("source=musicbrainz");
     expect(browse).not.toContain("/feed?");
     const canonical = await discover("musicbrainz");
-    expect(canonical).toContain(
-      "/catalog/music/" + segment + "/" + id + "?q=a+%26+b",
-    );
-    expect(canonical).toContain('name="source" value="musicbrainz"');
-    expect(canonical).not.toContain("/music/itunes/");
+    expect(canonical).toEqual(browse);
     const html = renderToStaticMarkup(createElement(MusicResults, { kind, q }));
     expect(html).toContain(
       "/catalog/music/itunes/" +
@@ -155,16 +153,11 @@ it.each([
         searchParams: Promise.resolve({ q }),
       }),
     );
-    expect(page).toContain(
-      'href="/catalog?kind=' + kind + '&amp;source=musicbrainz&amp;q=a+%26+b"',
-    );
+    expect(page).toContain('href="/catalog?kind=' + kind + '&amp;q=a+%26+b"');
     expect(page).toContain("<h1");
-    expect(page).toContain("/feed?kind=" + segment + "&amp;id=" + id);
-    expect(page).toContain(
-      segment === "album"
-        ? "Representative edition"
-        : "No additional artist information",
-    );
+    expect(page).toContain("Historical catalogue reference");
+    expect(page).toContain("https://musicbrainz.org/");
+    expect(page).not.toContain("/api/v1/music/catalog");
   },
 );
 async function itunesPage(kind: string, id: string, from?: string) {
@@ -207,18 +200,14 @@ it("links iTunes releases and credits while retaining the original search", asyn
     expect(release).toContain(text);
   for (const html of [artistPage, release]) {
     expect(html).not.toMatch(
-      /<img|<audio|<video|\/feed|\/library|Wikidata|previewUrl/i,
+      /<img|<audio|<video|\/library|Wikidata|previewUrl/i,
     );
     expect(html).not.toMatch(
       /Read-only|Store ID|Find a MusicBrainz match|No linked post tag|iTunes \(US\)|Library saves are unavailable/,
     );
-    expect(html).toMatch(
-      /<details class="[^"]*"><summary[^>]*>Tag a post<\/summary>/,
-    );
+    const entry = html === artistPage ? artist : album;
     expect(html).toContain(
-      html === artistPage
-        ? "This artist can’t be tagged yet."
-        : "This album can’t be tagged yet.",
+      "/feed?kind=itunes-" + entry.kind + "&amp;id=" + entry.id,
     );
     expect(html).not.toMatch(/tabindex="-1"/);
   }
@@ -304,31 +293,17 @@ it("shows available artist fields without an external CTA", () => {
   expect(html).not.toContain("href=");
 });
 
-it("links verified music identities to post-capable pages without treating a store ID as a tag", () => {
+it("uses exact native iTunes IDs for post tags", () => {
   for (const entry of [
     { ...artist, releases: [] },
     { ...album, songs: [] },
   ]) {
     const html = renderToStaticMarkup(
-      createElement(MusicActions, {
-        item: entry,
-        music: { kind: entry.kind, mbid: id },
-      }),
+      createElement(MusicActions, { item: entry }),
     );
-    expect(html).toContain("/feed?kind=" + entry.kind + "&amp;id=" + id);
+    expect(html).toContain(
+      "/feed?kind=itunes-" + entry.kind + "&amp;id=" + entry.id,
+    );
     expect(html).toContain("Tag a post");
-    expect(html).not.toContain("<details");
-    expect(html).not.toContain("&amp;id=" + entry.id + '"');
   }
-});
-
-it("does not offer an album tag for an artist identity", () => {
-  const html = renderToStaticMarkup(
-    createElement(MusicActions, {
-      item: { ...album, songs: [] },
-      music: { kind: "artist", mbid: id },
-    }),
-  );
-  expect(html).not.toContain("/feed");
-  expect(html).toContain("<summary");
 });

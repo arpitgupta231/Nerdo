@@ -8,7 +8,7 @@ Use **Write a post** on a movie, TV, album or artist page to attach one internal
 
 GET /api/v1/feed requires a completed profile. It returns membership state before participation. The default order is newest first, with UUID as the timestamp tie-breaker. Send the last post's created and id as before and last together for ten more rows. General, following and community timelines exclude the viewer?s posts before pagination. The Posts section on /profile uses member with the authenticated viewer ID. Other member timelines and individual reply threads retain audience checks. People search is now in Discover. The existing q parameter filters directory handles by literal substring for compatibility. Results include up to 20 people, up to 30 visible replies per post and visible heart counts. When moreReplies is true, pass olderReply alone with the last reply UUID to load the next slice of that thread. Visibility is checked again on every page. A removed or blocked cursor returns no posts. Moderators see the first 20 pending reports in creation and UUID order. moreReports indicates a backlog. Processing decisions advances the queue.
 
-POST /api/v1/feed accepts one strict command per JSON request. See [OpenAPI](../public/openapi.json) for the union and response shapes. The server derives identity. Film and TV attachments use internal title UUIDs. Music uses a validated artist or release-group MBID and the existing paced lookup. The optional `destination` field defaults to `feed`; explicit destinations `movie|tv|album|artist` require Members and existing topic membership. A community destination is immutable; audience can be narrowed independently. No new provider credentials or artwork storage.
+POST /api/v1/feed accepts one strict command per JSON request. See [OpenAPI](../public/openapi.json) for the union and response shapes. The server derives identity. Film and TV attachments use internal title UUIDs. New music tags use the exact iTunes artist or album ID from the same cached Discover search. The selected ID and media kind are verified through the paced iTunes lookup (no detail expansion). Legacy MusicBrainz UUID tags retain their original links and visibility. Only the identifier, not provider metadata, is stored. The optional `destination` field defaults to `feed`; explicit destinations use a registered community slug and require Members and existing topic membership. A community destination is immutable; audience can be narrowed independently. No new provider credentials or artwork storage.
 
 ## Migration preview
 
@@ -20,6 +20,8 @@ The migration owner can seed a disposable moderator through expression.moderator
 
 The follow-up post destination migration adds a nullable destination for existing rows and defaults future authenticated inserts to Feed. Legacy NULL retains the previous audience and inferred community routing; new rows cannot supply NULL. PostgreSQL RLS restricts explicit community posts to eligible joined readers, not just dedicated community timeline queries. Apply the migration to a disposable/staging database first, never run it against production before approval and the matching app deployment.
 
+The additive 20261231050000_itunes_post_tags migration preserves legacy UUID attachments, adds an exclusive exact iTunes identifier and indexes it for related posts. Apply it before the matching app deployment.
+
 ## Test boundaries
 
 Run the transactional expression.test.sql with the local Supabase database tests. The initial local pass used disposable PGlite with simulated auth.uid(), roles, storage tables and the SQL assertions outside the pgTAP wrapper. Headless Chrome exercised Next.js, Prisma and the database with synthetic identities and provider fixtures. The PGlite socket required serialized reads during the multi-user development run. A production-build smoke test used the normal pool. Full Supabase Auth, pgTAP, concurrent load and hosted rollout remain unverified.
@@ -27,3 +29,7 @@ Run the transactional expression.test.sql with the local Supabase database tests
 ### Feed media filters
 
 Use `media=movie|tv|album|artist` with the main, following or member timeline. Visibility rules apply before the page limit. Keep the filter on older pages. A joined `community` is a separate timeline and cannot combine with media.
+
+## Member profile overview
+
+A participating member can explicitly share their overview from Profile. The share is off by default and revoked when they leave Feed or turn it off. Eligible signed-in participants see only the consented display name, biography and up to three saved film and album favourites; other account fields, ratings, reviews, diary and Taste stay private. The member overview RPC respects both directions of blocking and does not expose raw Library rows. Profile's Posts tab continues to enforce post audiences and community membership. Mobile block controls are accessible from the footer and Profile.

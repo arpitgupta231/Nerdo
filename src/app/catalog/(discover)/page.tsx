@@ -32,7 +32,7 @@ export default async function Page({
       <Catalogue
         kind={kind}
         section={section}
-        mb={!!music && params.source === "musicbrainz"}
+        overview={!params.kind && !q && !params.section && !params.page}
         q={q}
         page={Math.min(500, Math.max(1, Math.floor(Number(params.page)) || 1))}
       />

@@ -2,42 +2,22 @@
 
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { topics } from "@/components/community-topics";
+import { communityPresentation } from "@/components/community-topics";
 import {
-  communities,
-  type Community,
-  type Discovery,
-} from "@/modules/discovery-contract";
+  communityHref,
+  type CommunityDirectory,
+} from "@/modules/community-contract";
 import { cn } from "@/lib/utils";
 import { Remote } from "./remote";
-
-const descriptions: Record<Community, string> = {
-  movie: "Discuss films, cinema and movie reviews.",
-  tv: "Talk about television, TV series and shows.",
-  album: "Share records, albums, music releases and reviews.",
-  artist: "Discuss musicians, bands and artists.",
-};
-
-export function matchingCommunities(value: string) {
-  const terms = value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return communities.filter((community) => {
-    const text = (
-      topics[community].name +
-      " " +
-      descriptions[community]
-    ).toLowerCase();
-    return terms.every((term) => text.includes(term));
-  });
-}
 
 export function CommunityRows({
   q,
   data,
 }: {
   q: string;
-  data: Pick<Discovery, "participating" | "communities">;
+  data: CommunityDirectory;
 }) {
-  const results = matchingCommunities(q);
+  const results = data.items;
   if (!results.length)
     return (
       <p role="status" className="py-4 text-muted-foreground">
@@ -51,15 +31,18 @@ export function CommunityRows({
         {results.length} {results.length === 1 ? "community" : "communities"}
       </p>
       <ul className="divide-y divide-foreground/20 border-y border-foreground/20">
-        {results.map((community) => {
-          const { name, Icon, tint } = topics[community];
-          const joined =
-            data.participating && data.communities.includes(community);
+        {results.map((record) => {
+          const community = record.slug;
+          const { name, Icon, tint } = communityPresentation(
+            community,
+            data.items,
+          );
+          const joined = data.participating && data.joined.includes(community);
           return (
             <li key={community}>
               <Link
                 prefetch={false}
-                href={"/feed?community=" + community}
+                href={communityHref(community)}
                 className="group flex min-h-11 items-center gap-3 rounded-lg py-5 sm:py-4 hover:bg-foreground/5 focus-visible:outline-2"
               >
                 <span
@@ -75,7 +58,7 @@ export function CommunityRows({
                     {name}
                   </strong>
                   <span className="mt-1 block text-sm text-muted-foreground">
-                    {descriptions[community]}
+                    {record.description}
                   </span>
                   <span className="mt-1 block text-xs font-semibold">
                     {joined ? "Joined · Open topic feed" : "View community"}
@@ -93,13 +76,13 @@ export function CommunityRows({
 
 export function CommunityResults({ q }: { q: string }) {
   return (
-    <Remote<Discovery>
-      path="discovery"
+    <Remote<CommunityDirectory>
+      path={"communities" + (q ? "?" + new URLSearchParams({ q }) : "")}
       guestMessage="Log in to explore community topics and see your joined communities."
       loading={
         <div role="status" className="divide-y divide-foreground/20">
           <span className="sr-only">Loading communities…</span>
-          {communities.map((community) => (
+          {[0, 1, 2, 3].map((community) => (
             <div
               key={community}
               aria-hidden

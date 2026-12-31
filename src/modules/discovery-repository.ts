@@ -61,6 +61,9 @@ export function saveDiscovery(
           from jsonb_array_elements_text(${JSON.stringify(command.genres)}::jsonb)
             with ordinality as choices(genre, ordinal)`;
     } else if (command.action === "join") {
+      const [record] = await db.$queryRaw<{ slug: string }[]>`
+        select slug from expression.communities where slug=${command.community}`;
+      if (!record) throw new ApiError(404, "not_found", "Community not found.");
       await db.$executeRaw`
         insert into expression.community_joins (topic)
         values (${command.community}) on conflict do nothing`;

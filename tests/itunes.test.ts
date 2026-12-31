@@ -74,7 +74,7 @@ it("rejects mixed identities, ambiguous parameters and malformed queries before 
         new Request("http://127.0.0.1/api/v1/music/catalog?kind=artist&id=42"),
       )
     ).status,
-  ).toBe(400);
+  ).toBe(410);
   expect(
     command.safeParse({
       action: "post",

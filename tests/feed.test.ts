@@ -2,6 +2,7 @@ import { expect, it, vi, beforeEach } from "vitest";
 import { GET, POST } from "@/app/api/v1/feed/route";
 import { requireMember } from "@/modules/viewer";
 import { writeFeed, timeline, participates } from "@/modules/feed-repository";
+import { verifyITunesTag } from "@/modules/itunes-catalog";
 import { lookupMusic } from "@/modules/music-catalog";
 import { feedQuery } from "@/modules/feed-contract";
 import { ApiError, unauthorized } from "@/lib/api/http";
@@ -11,6 +12,7 @@ vi.mock("@/modules/feed-repository", () => ({
   timeline: vi.fn(),
   participates: vi.fn(),
 }));
+vi.mock("@/modules/itunes-catalog", () => ({ verifyITunesTag: vi.fn() }));
 vi.mock("@/modules/music-catalog", () => ({ lookupMusic: vi.fn() }));
 const id = "10000000-0000-4000-8000-000000000001";
 const url = "http://localhost/api/v1/feed";
@@ -47,7 +49,12 @@ it.each([
   { action: "block", id: id.toUpperCase() },
   { action: "post", body: "oops" },
   { action: "post", body: "oops", audience: "members", destination: null },
-  { action: "post", body: "oops", audience: "members", destination: "other" },
+  {
+    action: "post",
+    body: "oops",
+    audience: "members",
+    destination: "invalid slug",
+  },
   { action: "post", body: "oops", audience: "private", destination: "movie" },
   { action: "post", body: "oops", audience: "mutuals", destination: "album" },
   { action: "post", body: " ", audience: "members" },
@@ -75,37 +82,22 @@ it.each([
   expect((await GET(new Request(url + "?" + q))).status).toBe(400);
   expect(timeline).not.toHaveBeenCalled();
 });
-it.each(["album", "artist"])(
-  "validates %s via the catalogue before writing",
+it.each(["album", "artist"] as const)(
+  "retires new legacy %s tags without a provider call",
   async (kind) => {
     vi.mocked(participates).mockResolvedValueOnce(true);
-    const canonical = id.slice(0, -1) + "2";
-    vi.mocked(lookupMusic).mockResolvedValueOnce({
-      kind: kind === "album" ? "release-group" : "artist",
-      provider: "musicbrainz",
-      name: "Fixture",
-      id: canonical,
-      type: null,
-      artistCredit: null,
-      firstReleaseDate: null,
-      disambiguation: null,
-      country: null,
-    });
-    const c = {
-      action: "post",
-      audience: "members",
-      body: "Thoughts",
-      attachment: { kind, id },
-    };
-    expect((await post(c)).status).toBe(200);
-    expect(lookupMusic).toHaveBeenCalledWith(
-      kind === "artist" ? kind : "release-group",
-      id,
-    );
-    expect(writeFeed).toHaveBeenCalledWith(id, {
-      ...c,
-      attachment: { kind, id: canonical },
-    });
+    expect(
+      (
+        await post({
+          action: "post",
+          audience: "members",
+          body: "Thoughts",
+          attachment: { kind, id },
+        })
+      ).status,
+    ).toBe(410);
+    expect(lookupMusic).not.toHaveBeenCalled();
+    expect(writeFeed).not.toHaveBeenCalled();
   },
 );
 
@@ -192,3 +184,20 @@ it("keeps the Feed default compatible with older clients and permits explicit Fe
   expect((await post({ ...c, destination: "feed" })).status).toBe(200);
   expect(writeFeed).toHaveBeenLastCalledWith(id, { ...c, destination: "feed" });
 });
+
+it.each(["album", "artist"] as const)(
+  "verifies only the exact iTunes %s attachment before saving",
+  async (kind) => {
+    vi.mocked(participates).mockResolvedValueOnce(true);
+    const c = {
+      action: "post",
+      audience: "members",
+      body: "Thoughts",
+      attachment: { kind: "itunes-" + kind, id: "42" },
+    };
+    expect((await post(c)).status).toBe(200);
+    expect(verifyITunesTag).toHaveBeenCalledWith(kind, "42");
+    expect(lookupMusic).not.toHaveBeenCalled();
+    expect(writeFeed).toHaveBeenCalledWith(id, c);
+  },
+);
