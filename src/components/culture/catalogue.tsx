@@ -158,10 +158,10 @@ export function Catalogue(current: Query) {
       ) : people ? (
         <PeopleResults q={q} />
       ) : music ? (
-        q ? (
+        q || kind === "artist" ? (
           <MusicResults key={kind + q} kind={kind} q={q} />
         ) : (
-          <DiscoverTrends only={kind === "artist" ? "artists" : "albums"} />
+          <DiscoverTrends only="albums" />
         )
       ) : (
         <Remote<{ items: CatalogTitle[]; page: number; pages: number }>

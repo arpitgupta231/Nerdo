@@ -1,6 +1,5 @@
 import { endpoint } from "@/lib/api/http";
-import { readLastfmChart } from "@/modules/lastfm-charts";
-
+import { readTrackChart } from "@/modules/apple-charts";
 export const GET = endpoint(async (request) =>
-  readLastfmChart("tracks", new URL(request.url).searchParams),
+  readTrackChart(new URL(request.url).searchParams),
 );

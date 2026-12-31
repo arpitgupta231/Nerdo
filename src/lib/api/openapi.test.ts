@@ -12,7 +12,6 @@ it("validates the published OpenAPI contract", async () => {
     "/catalog/{id}",
     "/communities",
     "/discover/charts/albums",
-    "/discover/charts/artists",
     "/discover/charts/tracks",
     "/discovery",
     "/feed",

@@ -6,7 +6,7 @@ import { musicStore, providerEnvironment, type MusicStore } from "./upstash";
 type Request = (
   | { source: "itunes:US"; kind: "artist" | "album" }
   | { source: "musicbrainz"; kind: "artist" | "release-group" }
-  | { source: "apple-chart:US"; kind: "album" }
+  | { source: "apple-chart:US"; kind: "album" | "track" }
 ) &
   ({ id: string } | { q: string; limit: number });
 

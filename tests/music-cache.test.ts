@@ -595,3 +595,25 @@ it("reuses one fixed chart identity across instances for fifteen minutes", async
     900,
   );
 });
+
+it("keeps the fixed track and album chart cache identities separate", async () => {
+  const album: Policy<string> = {
+    request: { source: "apple-chart:US", kind: "album", id: "top-albums" },
+    schema: z.string(),
+    busy: () => new Error("busy"),
+  };
+  const track: Policy<string> = {
+    ...album,
+    request: { source: "apple-chart:US", kind: "track", id: "top-tracks" },
+  };
+  const albums = vi.fn(async () => "album chart");
+  const tracks = vi.fn(async () => "track chart");
+  expect(await instance()(album, albums)).toBe("album chart");
+  expect(await instance()(track, tracks)).toBe("track chart");
+  expect(await instance()(album, albums)).toBe("album chart");
+  expect(await instance()(track, tracks)).toBe("track chart");
+  expect(albums).toHaveBeenCalledTimes(1);
+  expect(tracks).toHaveBeenCalledTimes(1);
+  expect(redis.finish.mock.calls).toHaveLength(2);
+  expect(redis.finish.mock.calls.map((call) => call[3])).toEqual([900, 900]);
+});

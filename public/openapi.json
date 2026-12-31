@@ -2405,188 +2405,61 @@
         }
       }
     },
-    "/discover/charts/artists": {
-      "get": {
-        "operationId": "getLastfmTopArtists",
-        "security": [],
-        "summary": "Last.fm global top artist chart",
-        "description": "Fixed first page of 10 results. Metadata and attributed links only. Returns available:false if permitted usage and server key are not configured.",
-        "responses": {
-          "200": {
-            "description": "Provider-ranked chart or disabled state",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "available": {
-                              "type": "boolean",
-                              "enum": [false]
-                            },
-                            "kind": {
-                              "type": "string",
-                              "enum": ["artists"]
-                            }
-                          },
-                          "required": ["available", "kind"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "available": {
-                              "type": "boolean",
-                              "enum": [true]
-                            },
-                            "kind": {
-                              "type": "string",
-                              "enum": ["artists"]
-                            },
-                            "items": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "rank": {
-                                    "type": "integer",
-                                    "minimum": 1,
-                                    "maximum": 10
-                                  },
-                                  "name": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 300
-                                  },
-                                  "url": {
-                                    "type": "string",
-                                    "format": "uri"
-                                  }
-                                },
-                                "required": ["rank", "name", "url"],
-                                "additionalProperties": false
-                              }
-                            }
-                          },
-                          "required": ["available", "kind", "items"],
-                          "additionalProperties": false
-                        }
-                      ]
-                    }
-                  },
-                  "required": ["data"],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Validation, authorization, resource, quota or service error",
-            "headers": {
-              "Retry-After": {
-                "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
-                "schema": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 86400
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/discover/charts/tracks": {
       "get": {
-        "operationId": "getLastfmTopTracks",
+        "operationId": "getAppleTrackChart",
         "security": [],
-        "summary": "Last.fm global top track chart",
-        "description": "Fixed first page of 10 results. Metadata and attributed links only. Returns available:false if permitted usage and server key are not configured.",
+        "summary": "Apple Music US published most-played track chart, with rank and exact outbound song links",
+        "description": "Fixed first page of up to ten songs, no query parameters. Links preserve the exact song ID in the i parameter. Metadata only; artwork and previews excluded.",
         "responses": {
           "200": {
-            "description": "Provider-ranked chart or disabled state",
+            "description": "Provider-ranked chart",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "data": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "available": {
-                              "type": "boolean",
-                              "enum": [false]
-                            },
-                            "kind": {
-                              "type": "string",
-                              "enum": ["tracks"]
-                            }
-                          },
-                          "required": ["available", "kind"],
-                          "additionalProperties": false
+                      "type": "object",
+                      "properties": {
+                        "storefront": {
+                          "type": "string",
+                          "enum": ["US"]
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "available": {
-                              "type": "boolean",
-                              "enum": [true]
-                            },
-                            "kind": {
-                              "type": "string",
-                              "enum": ["tracks"]
-                            },
-                            "items": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "rank": {
-                                    "type": "integer",
-                                    "minimum": 1,
-                                    "maximum": 10
-                                  },
-                                  "name": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 300
-                                  },
-                                  "artist": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 300
-                                  },
-                                  "url": {
-                                    "type": "string",
-                                    "format": "uri"
-                                  }
-                                },
-                                "required": ["rank", "name", "artist", "url"],
-                                "additionalProperties": false
+                        "tracks": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rank": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10
+                              },
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[1-9][0-9]{0,15}$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "artist": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
                               }
-                            }
-                          },
-                          "required": ["available", "kind", "items"],
-                          "additionalProperties": false
+                            },
+                            "required": ["rank", "id", "name", "artist", "url"],
+                            "additionalProperties": false
+                          }
                         }
-                      ]
+                      },
+                      "required": ["storefront", "tracks"],
+                      "additionalProperties": false
                     }
                   },
                   "required": ["data"],

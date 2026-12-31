@@ -1,15 +1,15 @@
 "use client";
 import Link from "next/link";
-import { ArrowUpRight, ChevronRight, Disc3, Mic2, Music2 } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Disc3, Music2 } from "lucide-react";
 import type { CatalogTitle } from "@/modules/catalog-contract";
-import { appleChart, type AppleChart } from "@/modules/apple-charts-contract";
+import {
+  appleChart,
+  appleTrackChart,
+  type AppleChart,
+  type AppleTrackChart,
+} from "@/modules/apple-charts-contract";
 import { Remote } from "./remote";
 import { itunesHref } from "./music-results";
-import {
-  lastfmChart,
-  type LastfmChart,
-  type LastfmChartKind,
-} from "@/modules/lastfm-charts-contract";
 import { Meta, Poster } from "./title";
 
 function Shelf({
@@ -173,48 +173,31 @@ function AlbumShelf() {
     </Shelf>
   );
 }
-function LastfmChartRows({
-  kind,
-  data,
-}: {
-  kind: LastfmChartKind;
-  data: LastfmChart;
-}) {
-  const chart = lastfmChart.safeParse(data).data;
-  if (!chart || chart.kind !== kind)
-    return <p role="status">Chart temporarily unavailable.</p>;
-  if (!chart.available)
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        {kind === "artists"
-          ? "Artist charts aren’t available yet. Search artists above to explore releases."
-          : "Track charts aren’t available yet."}
-      </p>
-    );
-  const Icon = kind === "artists" ? Mic2 : Music2;
+export function TrackChartRows({ data }: { data: AppleTrackChart }) {
+  const chart = appleTrackChart.safeParse(data).data;
+  if (!chart) return <p role="status">Track chart unavailable.</p>;
   return (
     <>
       <ol className="grid gap-x-5 sm:grid-cols-2">
-        {chart.items.map((item) => (
-          <li key={item.url} className="min-w-0 border-b border-foreground/10">
+        {chart.tracks.map((item) => (
+          <li key={item.id} className="min-w-0 border-b border-foreground/10">
             <a
               href={item.url}
               referrerPolicy="no-referrer"
               className="group flex items-center min-h-16 gap-3 py-3"
+              aria-label={"View " + item.name + " on Apple Music"}
             >
               <span className="w-7 shrink-0 text-xl font-bold tabular-nums text-primary">
                 {item.rank}
               </span>
-              <Icon size={26} className="shrink-0" aria-hidden />
+              <Music2 size={26} className="shrink-0" aria-hidden />
               <span className="min-w-0 flex-1 wrap-anywhere">
                 <strong className="block font-display group-hover:underline">
                   {item.name}
                 </strong>
-                {"artist" in item && (
-                  <span className="text-sm text-muted-foreground">
-                    {item.artist}
-                  </span>
-                )}
+                <span className="text-sm text-muted-foreground">
+                  {item.artist}
+                </span>
               </span>
               <ArrowUpRight size={18} aria-hidden className="shrink-0" />
             </a>
@@ -222,26 +205,37 @@ function LastfmChartRows({
         ))}
       </ol>
       <p className="text-xs text-muted-foreground">
-        Last.fm listening charts. Select an entry to open Last.fm.
+        Chart order from Apple Music. Select a track to open its Apple Music
+        page.
       </p>
     </>
   );
 }
 
-function LastfmShelf({ kind }: { kind: LastfmChartKind }) {
-  const heading = kind === "artists" ? "Trending artists" : "Trending tracks";
+function TrackShelf() {
   return (
-    <Shelf heading={heading} source="Last.fm · global">
-      <Remote<LastfmChart>
-        path={"discover/charts/" + kind}
-        loading={<Skeleton label={heading} />}
+    <Shelf heading="Top tracks" source="Apple Music · US">
+      <Remote<AppleTrackChart>
+        path="discover/charts/tracks"
+        loading={<Skeleton label="top tracks" />}
       >
-        {(data) => <LastfmChartRows kind={kind} data={data} />}
+        {(data) => <TrackChartRows data={data} />}
       </Remote>
     </Shelf>
   );
 }
-export function DiscoverTrends({ only }: { only?: "artists" | "albums" }) {
+
+function NerdoShelf() {
+  return (
+    <Shelf heading="Trending on Nerdo" source="Nerdo">
+      <p className="rounded-xl border border-foreground/15 py-6 px-4 text-sm text-muted-foreground sm:px-6">
+        We’ll need a few more ratings before trends can appear.
+      </p>
+    </Shelf>
+  );
+}
+
+export function DiscoverTrends({ only }: { only?: "albums" }) {
   return (
     <div className="space-y-8">
       {!only && (
@@ -250,9 +244,9 @@ export function DiscoverTrends({ only }: { only?: "artists" | "albums" }) {
           <ScreenShelf kind="tv" />
         </>
       )}
-      {only !== "artists" && <AlbumShelf />}
-      {only !== "albums" && <LastfmShelf kind="artists" />}
-      {!only && <LastfmShelf kind="tracks" />}
+      <AlbumShelf />
+      {!only && <TrackShelf />}
+      {!only && <NerdoShelf />}
     </div>
   );
 }

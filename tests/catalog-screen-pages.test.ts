@@ -45,28 +45,16 @@ vi.mock("@/components/culture/remote", () => ({
           },
         ],
       });
-    if (path === "discover/charts/artists")
-      return children({
-        available: true,
-        kind: "artists",
-        items: [
-          {
-            rank: 1,
-            name: "Chart musician",
-            url: "https://www.last.fm/music/Chart+musician",
-          },
-        ],
-      });
     if (path === "discover/charts/tracks")
       return children({
-        available: true,
-        kind: "tracks",
-        items: [
+        storefront: "US",
+        tracks: [
           {
             rank: 1,
+            id: "61",
             name: "Chart song",
             artist: "Chart musician",
-            url: "https://www.last.fm/music/Chart+musician/_/Chart+song",
+            url: "https://music.apple.com/us/album/chart/53?i=61",
           },
         ],
       });
@@ -154,22 +142,25 @@ it("renders provider-independent Discover shelves with accurate chart rank and n
     "Trending films",
     "Trending TV",
     "Top albums",
-    "Trending artists",
-    "Trending tracks",
+    "Top tracks",
+    "Trending on Nerdo",
+    "We’ll need a few more ratings before trends can appear.",
     "Example album",
     "Example artist",
     "Chart musician",
     "Chart song",
-    "Last.fm · global",
+    "Apple Music · US",
   ])
     expect(html).toContain(label);
   expect(html).toContain('href="/catalog/music/itunes/album/53"');
   expect(html).toContain('href="https://music.apple.com/us/album/example/53"');
   expect(html).toContain('aria-label="View Example album on Apple Music"');
-  expect(html).toContain('href="https://www.last.fm/music/Chart+musician"');
   expect(html).toContain(
-    'href="https://www.last.fm/music/Chart+musician/_/Chart+song"',
+    'href="https://music.apple.com/us/album/chart/53?i=61"',
   );
+  expect(html).toContain('aria-label="View Chart song on Apple Music"');
+  expect(html).not.toContain("Trending artists");
+  expect(html).not.toContain("Last.fm");
   expect(html).not.toContain("Music source");
   expect(html).not.toContain("source=musicbrainz");
   expect(html).not.toContain("artwork");

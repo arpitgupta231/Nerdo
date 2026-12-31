@@ -1,6 +1,6 @@
 # Optional public music cache
 
-The iTunes music GET handler and Apple Marketing Tools album chart can share normalized catalogue metadata. The historic MusicBrainz adapter remains in source for reference/rollback but its public route is retired. The same configured Redis also enforces admission before each upstream catalogue request. Cache and shared admission configuration are optional for a single-instance local or protected test environment. Keep it disabled until the target environment, provider terms and rollout have been approved. This change needs no database migration or browser configuration.
+The iTunes music GET handler and Apple Marketing Tools album and track charts can share normalized catalogue metadata. The historic MusicBrainz adapter remains in source for reference/rollback but its public route is retired. The same configured Redis also enforces admission before each upstream catalogue request. Cache and shared admission configuration are optional for a single-instance local or protected test environment. Keep it disabled until the target environment, provider terms and rollout have been approved. This change needs no database migration or browser configuration.
 
 ## Scope and retention
 
@@ -10,7 +10,7 @@ The iTunes music GET handler and Apple Marketing Tools album chart can share nor
 | US iTunes artist with discography                               | 1 hour                 |
 | US iTunes album with ordered tracks                             | 24 hours               |
 | Deprecated MusicBrainz adapter (not requested in the candidate) | 7 days                 |
-| Apple Marketing Tools US album chart (one fixed key)            | 15 minutes             |
+| Apple Marketing Tools US albums/tracks (two fixed keys)         | 15 minutes             |
 
 Each successful publication sets a fixed expiry. Hits never extend it. Discographies and tracks live inside their parent detail. The limits apply to the bounded results displayed by [Discover](music.md), with no extra provider pages or background refreshes. An optional iTunes search expansion can reuse one artist detail. A failed expansion leaves the search usable without publishing it.
 
@@ -38,7 +38,7 @@ Restart only the approved app instances after configuration changes. To disable,
 
 ## Bounds and ownership
 
-Per source there are 256 search slots and 1,024 detail slots. The full digest prefixes each value. A collision can evict an entry but cannot serve it to another query. Each value including the prefix is capped at 64 KiB of UTF-8. An additional fixed Apple chart key contributes at most 64 KiB of payload. Existing music metadata capacity remains at most 2,560 values or 160 MiB of payload per namespace plus key, lease, allocator and service overhead. Each slot can have one temporary fill key. Keep headroom for old namespace versions and overhead.
+Per source there are 256 search slots and 1,024 detail slots. The full digest prefixes each value. A collision can evict an entry but cannot serve it to another query. Each value including the prefix is capped at 64 KiB of UTF-8. Two additional fixed Apple chart identities contribute at most 128 KiB of payload. Existing music metadata capacity remains at most 2,560 values or 160 MiB of payload per namespace plus key, lease, allocator and service overhead. Each slot can have one temporary fill key. Keep headroom for old namespace versions and overhead.
 
 Each process joins identical in-flight requests and admits at most 32 distinct pending operations when configured. A miss takes a 70-second [SET NX EX](https://upstash.com/docs/redis/sdks/ts/commands/string/set) lease with a random owner and rechecks the value. A single [EVAL](https://upstash.com/docs/redis/sdks/ts/commands/scripts/eval) compares ownership before publishing with expiry and deleting the lease. A failed or skipped fill only releases its own lease. A worker that loses ownership cannot overwrite a successor. Expiry recovers abandoned leases.
 
