@@ -103,9 +103,11 @@ export function NotificationBell() {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-1.5rem)] max-w-md max-h-[85dvh] -translate-1/2 overflow-y-auto rounded-2xl border border-foreground/20 bg-background p-4 shadow-xl sm:p-6">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 h-[70dvh] w-[70vw] -translate-1/2 overflow-y-auto rounded-2xl border border-foreground/20 bg-background p-4 shadow-xl sm:p-6">
           <div className="flex items-center justify-between gap-2">
-            <Dialog.Title className="text-3xl">Notifications</Dialog.Title>
+            <Dialog.Title className="min-w-0 text-lg wrap-anywhere sm:text-3xl">
+              Notifications
+            </Dialog.Title>
             <Dialog.Close
               aria-label="Close notifications"
               className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-foreground/10"
@@ -135,7 +137,7 @@ export function NotificationBell() {
           )}
           {inbox && (
             <>
-              <div className="flex items-center justify-between gap-2 border-b border-foreground/20 pb-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-foreground/20 pb-1">
                 <p className="text-sm text-muted-foreground">
                   {unread ? count + " unread" : "All caught up"}
                 </p>
@@ -159,7 +161,10 @@ export function NotificationBell() {
               ) : (
                 <ul className="divide-y divide-foreground/20">
                   {inbox.items.map((n) => (
-                    <li key={n.id} className="flex items-center gap-3 py-2">
+                    <li
+                      key={n.id}
+                      className="flex flex-wrap items-center gap-2 py-2 sm:flex-nowrap sm:gap-3"
+                    >
                       {!n.read && (
                         <span
                           aria-label="Unread"

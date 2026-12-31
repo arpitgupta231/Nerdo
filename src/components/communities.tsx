@@ -7,7 +7,7 @@ import {
   type CommunityRecord,
 } from "@/modules/community-contract";
 import { FeedSections } from "./feed-sections";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
@@ -234,68 +234,47 @@ export function CommunityInfo({
   joined,
   participating,
   record,
+  compact = false,
 }: {
   topic: Community;
   joined: boolean;
   participating: boolean;
   record?: CommunityRecord;
+  compact?: boolean;
 }) {
   const { name, Icon, tint } = communityPresentation(
     topic,
     record ? [record] : [],
   );
   const { busy, send, status } = useDiscoveryCommand(undefined, participating);
-  return (
-    <section
-      aria-label={"About " + name}
-      className="space-y-4 rounded-xl border border-foreground/20 bg-surface/65 p-4"
-    >
-      <div className="flex items-center gap-3">
-        <span
-          className={cn(
-            "grid size-11 shrink-0 place-items-center rounded-full",
-            tint,
-          )}
-        >
-          <Icon size={22} aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-xl">About {name}</h2>
-          <p className="text-xs font-bold text-muted-foreground">
-            {joined ? "Joined" : "Not joined"}
-          </p>
-        </div>
-      </div>
-      <p className="text-sm leading-relaxed">
-        {record?.description ?? "Discuss the community topic."}
-      </p>
-      {!participating && (
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Joining also lists your handle in the member directory. Your library,
-          reviews, diary and Taste stay private.
-        </p>
+  const membershipAction = (
+    <button
+      className={cn(
+        joined ? quiet : accent,
+        joined && "border border-foreground/30",
+        compact ? "shrink-0 rounded-full px-4" : "w-full justify-center",
+        joined && !compact && "rounded-lg",
       )}
-      <button
-        className={
-          joined
-            ? cn(
-                quiet,
-                "w-full justify-center rounded-lg border border-foreground/30",
-              )
-            : cn(accent, "w-full justify-center")
-        }
-        disabled={busy}
-        aria-label={(joined ? "Leave " : "Join ") + name}
-        onClick={() =>
-          send(
-            { action: joined ? "leave" : "join", community: topic },
-            joined ? "You left " + name + "." : "Joined " + name + ".",
-          )
-        }
-      >
-        {joined ? "Leave community" : "Join community"}
-      </button>
-      {status(topic)}
+      disabled={busy}
+      aria-label={(joined ? "Leave " : "Join ") + name}
+      onClick={() =>
+        send(
+          { action: joined ? "leave" : "join", community: topic },
+          joined ? "You left " + name + "." : "Joined " + name + ".",
+        )
+      }
+    >
+      {compact
+        ? joined
+          ? "Leave"
+          : "Join"
+        : joined
+          ? "Leave community"
+          : "Join community"}
+    </button>
+  );
+  const details = (
+    <>
       <div className="space-y-2 border-t border-foreground/20 pt-4 text-sm leading-relaxed">
         <h3 className="font-display text-base font-bold">Community activity</h3>
         <p>
@@ -330,6 +309,63 @@ export function CommunityInfo({
           Read the community guidelines
         </Link>
       </div>
+    </>
+  );
+  return (
+    <section
+      aria-label={"About " + name}
+      className={cn(
+        "rounded-xl border border-foreground/20 bg-surface/65",
+        compact ? "space-y-3 p-3" : "space-y-4 p-4",
+      )}
+    >
+      <div className={cn("flex items-center", compact ? "gap-2" : "gap-3")}>
+        <span
+          className={cn(
+            "grid shrink-0 place-items-center rounded-full",
+            compact ? "size-9" : "size-11",
+            tint,
+          )}
+        >
+          <Icon size={compact ? 19 : 22} aria-hidden />
+        </span>
+        <div className={cn("min-w-0", compact && "flex-1")}>
+          <h2 className={compact ? "text-lg leading-tight" : "text-xl"}>
+            About {name}
+          </h2>
+          <p className="text-xs font-bold text-muted-foreground">
+            {joined ? "Joined" : "Not joined"}
+          </p>
+        </div>
+        {compact && membershipAction}
+      </div>
+      <p className="text-sm leading-relaxed">
+        {record?.description ?? "Discuss the community topic."}
+      </p>
+      {!participating && (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Joining also lists your handle in the member directory. Your library,
+          reviews, diary and Taste stay private.
+        </p>
+      )}
+      {!compact && membershipAction}
+      {status(topic)}
+      {compact ? (
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 border-t border-foreground/20 text-sm font-bold text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">Read more</span>
+            <span className="hidden group-open:inline">Read less</span>
+            <ChevronDown
+              aria-hidden
+              size={18}
+              className="shrink-0 transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="space-y-4">{details}</div>
+        </details>
+      ) : (
+        details
+      )}
     </section>
   );
 }

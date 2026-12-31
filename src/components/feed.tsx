@@ -534,6 +534,7 @@ export function MemberFeed({
                 </p>
                 <div className="pt-3 lg:hidden">
                   <CommunityInfo
+                    compact
                     topic={topic}
                     record={communityRecord}
                     joined={topicJoined}
