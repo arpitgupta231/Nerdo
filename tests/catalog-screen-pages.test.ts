@@ -45,6 +45,31 @@ vi.mock("@/components/culture/remote", () => ({
           },
         ],
       });
+    if (path === "discover/charts/artists")
+      return children({
+        available: true,
+        kind: "artists",
+        items: [
+          {
+            rank: 1,
+            name: "Chart musician",
+            url: "https://www.last.fm/music/Chart+musician",
+          },
+        ],
+      });
+    if (path === "discover/charts/tracks")
+      return children({
+        available: true,
+        kind: "tracks",
+        items: [
+          {
+            rank: 1,
+            name: "Chart song",
+            artist: "Chart musician",
+            url: "https://www.last.fm/music/Chart+musician/_/Chart+song",
+          },
+        ],
+      });
     if (path.startsWith("library?")) return createElement("p", null, path);
     if (path.startsWith("catalog?"))
       return children({ items: [title], page: 1, pages: 1 });
@@ -133,11 +158,18 @@ it("renders provider-independent Discover shelves with accurate chart rank and n
     "Trending tracks",
     "Example album",
     "Example artist",
-    "Artist charts aren’t available yet",
-    "Track charts aren’t available yet",
+    "Chart musician",
+    "Chart song",
+    "Last.fm · global",
   ])
     expect(html).toContain(label);
-  expect(html).toContain("https://music.apple.com/us/album/example/53");
+  expect(html).toContain('href="/catalog/music/itunes/album/53"');
+  expect(html).toContain('href="https://music.apple.com/us/album/example/53"');
+  expect(html).toContain('aria-label="View Example album on Apple Music"');
+  expect(html).toContain('href="https://www.last.fm/music/Chart+musician"');
+  expect(html).toContain(
+    'href="https://www.last.fm/music/Chart+musician/_/Chart+song"',
+  );
   expect(html).not.toContain("Music source");
   expect(html).not.toContain("source=musicbrainz");
   expect(html).not.toContain("artwork");

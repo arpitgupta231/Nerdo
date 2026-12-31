@@ -332,3 +332,37 @@ it("uses only an exact linked Wikipedia URL when no description is present", asy
     expect(await lookupWikidata("artist", "456")).toBeNull();
   }
 });
+
+it("returns only a unique direct Genius artist slug linked by Wikidata", async () => {
+  const artist = {
+    ...row,
+    geniusSlug: { type: "literal", value: "Example-artist" },
+  };
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(result(artist));
+  vi.stubGlobal("fetch", fetcher);
+  expect(await lookupWikidata("artist", "456")).toEqual({
+    itemId: "Q123",
+    description: "Example work",
+    geniusLink: "https://genius.com/artists/Example-artist",
+  });
+  const query = new URL(String(fetcher.mock.calls[0][0])).searchParams.get(
+    "query",
+  );
+  expect(query).toContain("?item wdt:P2373 ?geniusSlug");
+  expect(query).toContain("FILTER(?alternateGenius != ?geniusSlug)");
+  expect(query).toContain("FILTER(?otherGeniusOwner != ?item)");
+  expect(fetcher).toHaveBeenCalledOnce();
+  vi.stubGlobal("fetch", async () =>
+    result({ ...artist, geniusSlug: { type: "literal", value: "../invalid" } }),
+  );
+  expect(await lookupWikidata("artist", "456")).not.toHaveProperty(
+    "geniusLink",
+  );
+  vi.stubGlobal("fetch", async () =>
+    result(artist, {
+      ...artist,
+      item: { ...row.item, value: "http://www.wikidata.org/entity/Q999" },
+    }),
+  );
+  expect(await lookupWikidata("artist", "456")).toBeNull();
+});

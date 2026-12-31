@@ -39,7 +39,7 @@ it.each(["artist", "release-group"])(
       expect(html).not.toContain("Results for");
       if (kind === "release-group")
         expect(html).toContain("Loading top albums");
-      else expect(html).toContain("Artist charts aren’t available yet");
+      else expect(html).toContain("Loading Trending artists");
     }
   },
 );

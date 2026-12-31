@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { geniusArtistSlug, geniusArtistLink } from "@/modules/genius-contract";
 import { coverMbid, type CoverCandidate } from "@/modules/album-cover";
 import {
   decimalCatalogId,
@@ -32,6 +33,7 @@ const binding = z.object({
   externalId: z.object({ type: z.literal("literal"), value: z.string() }),
   description: z.unknown().optional(),
   wikipedia: z.unknown().optional(),
+  geniusSlug: z.unknown().optional(),
   releases: z.unknown().optional(),
   groups: z.unknown().optional(),
   artist: z.unknown().optional(),
@@ -46,6 +48,7 @@ export type CatalogMetadata = {
   itemId: string;
   description?: string;
   wikipedia?: string;
+  geniusLink?: string;
   cover?: CoverCandidate;
   music?: { kind: "artist" | "album"; mbid: string };
 };
@@ -93,7 +96,7 @@ async function resolveWikidata(
     (GROUP_CONCAT(DISTINCT COALESCE(?release, ""); SEPARATOR="|") AS ?releases)
     (GROUP_CONCAT(DISTINCT COALESCE(?group, ""); SEPARATOR="|") AS ?groups) ?owner ?disambiguation`
     : artist
-      ? " ?artist ?owner"
+      ? " ?artist ?owner ?geniusSlug"
       : "";
   const coverLinks = album
     ? `
@@ -101,7 +104,13 @@ async function resolveWikidata(
     OPTIONAL { ?item wdt:P5813 ?release . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }
     OPTIONAL { ?item wdt:P436 ?group . ?owner wdt:P436 ?group . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }`
     : artist
-      ? `OPTIONAL { ?item wdt:P434 ?artist . ?owner wdt:P434 ?artist . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }`
+      ? `OPTIONAL { ?item wdt:P434 ?artist . ?owner wdt:P434 ?artist . FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 } }
+      OPTIONAL {
+        ?item wdt:P2373 ?geniusSlug .
+        FILTER NOT EXISTS { ?item wdt:P31 wd:Q4167410 }
+        FILTER NOT EXISTS { ?item wdt:P2373 ?alternateGenius . FILTER(?alternateGenius != ?geniusSlug) }
+        FILTER NOT EXISTS { ?otherGeniusOwner wdt:P2373 ?geniusSlug . FILTER(?otherGeniusOwner != ?item) }
+      }`
       : "";
   const query = `SELECT DISTINCT ?item ?externalId ?description ?wikipedia${coverFields} WHERE {
     ?item wdt:${property} "${id}" ; wdt:${property} ?externalId .
@@ -194,11 +203,20 @@ async function resolveWikidata(
         }),
       })
       .safeParse(row.wikipedia).data?.value;
-    if (!text && !cover && !music && !wiki) return null;
+    const geniusSlug = artist
+      ? z
+          .object({ type: z.literal("literal"), value: geniusArtistSlug })
+          .safeParse(row.geniusSlug).data?.value
+      : undefined;
+    const geniusLink = geniusSlug
+      ? geniusArtistLink("https://genius.com/artists/" + geniusSlug, geniusSlug)
+      : null;
+    if (!text && !cover && !music && !wiki && !geniusLink) return null;
     return {
       itemId,
       ...(text && { description: text }),
       ...(wiki && { wikipedia: wiki }),
+      ...(geniusLink && { geniusLink }),
       ...(cover && { cover }),
       ...(music && { music }),
     };

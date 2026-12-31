@@ -24,15 +24,18 @@ import { useCatalogMetadata, WikidataDescription } from "./catalog-description";
 import type { CatalogMetadata } from "@/providers/catalog-wikidata";
 import { AlbumCover } from "./album-cover";
 import { RelatedPosts } from "./related-posts";
+import { GeniusLink } from "./genius-link";
 
 export function ITunesDetailPage({
   kind,
   id,
   search,
+  genius = false,
 }: {
   kind: ITunesKind;
   id: string;
   search?: MusicSearch;
+  genius?: boolean;
 }) {
   const artist = kind === "artist";
   const label = artist ? "Artist" : "Album";
@@ -48,7 +51,12 @@ export function ITunesDetailPage({
       }
     >
       {({ item }) => (
-        <ITunesContent key={item.kind + item.id} item={item} search={search} />
+        <ITunesContent
+          key={item.kind + item.id}
+          item={item}
+          search={search}
+          genius={genius}
+        />
       )}
     </Remote>
   );
@@ -57,9 +65,11 @@ export function ITunesDetailPage({
 function ITunesContent({
   item,
   search,
+  genius,
 }: {
   item: ITunesDetail;
   search?: MusicSearch;
+  genius: boolean;
 }) {
   const metadata = useCatalogMetadata(item);
   // Keep legacy MusicBrainz discussions visible only when the exact store
@@ -68,7 +78,12 @@ function ITunesContent({
     metadata?.music?.kind === item.kind ? metadata.music : undefined;
   return (
     <section className="space-y-8 wrap-anywhere sm:space-y-5">
-      <ITunesHeader item={item} search={search} metadata={metadata} />
+      <ITunesHeader
+        item={item}
+        search={search}
+        metadata={metadata}
+        genius={genius}
+      />
       {item.kind === "artist" ? (
         <section className="border-t-2 pt-7 sm:pt-5">
           <h2 className="text-3xl">Selected releases</h2>
@@ -112,10 +127,12 @@ function ITunesHeader({
   item,
   search,
   metadata,
+  genius,
 }: {
   item: ITunesDetail;
   search?: MusicSearch;
   metadata: CatalogMetadata | null;
+  genius: boolean;
 }) {
   return (
     <header className="@container border-t-2 pt-6 sm:pt-4">
@@ -172,6 +189,13 @@ function ITunesHeader({
         </div>
       </div>
       <WikidataDescription result={metadata} />
+      {item.kind === "artist" && (
+        <GeniusLink
+          id={item.id}
+          enabled={genius}
+          fallback={metadata?.geniusLink}
+        />
+      )}
       <MusicActions item={item} />
     </header>
   );

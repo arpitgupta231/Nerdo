@@ -1,9 +1,15 @@
 "use client";
 import Link from "next/link";
-import { ArrowUpRight, Disc3 } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Disc3, Mic2, Music2 } from "lucide-react";
 import type { CatalogTitle } from "@/modules/catalog-contract";
 import { appleChart, type AppleChart } from "@/modules/apple-charts-contract";
 import { Remote } from "./remote";
+import { itunesHref } from "./music-results";
+import {
+  lastfmChart,
+  type LastfmChart,
+  type LastfmChartKind,
+} from "@/modules/lastfm-charts-contract";
 import { Meta, Poster } from "./title";
 
 function Shelf({
@@ -119,9 +125,9 @@ export function AlbumChartRows({ data }: { data: AppleChart }) {
     <ol className="grid gap-x-5 sm:grid-cols-2">
       {chart.albums.map((album) => (
         <li key={album.id} className="min-w-0 border-b border-foreground/10">
-          <a
-            href={album.url}
-            referrerPolicy="no-referrer"
+          <Link
+            prefetch={false}
+            href={itunesHref("album", album.id)}
             className="group flex items-center min-h-16 gap-3 py-3"
           >
             <span className="w-7 shrink-0 text-xl font-bold tabular-nums text-primary">
@@ -136,7 +142,15 @@ export function AlbumChartRows({ data }: { data: AppleChart }) {
                 {album.artist}
               </span>
             </span>
-            <ArrowUpRight size={18} aria-hidden className="shrink-0" />
+            <ChevronRight size={18} aria-hidden className="shrink-0" />
+          </Link>
+          <a
+            href={album.url}
+            referrerPolicy="no-referrer"
+            className="ml-10 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-muted-foreground underline"
+            aria-label={"View " + album.name + " on Apple Music"}
+          >
+            Apple Music <ArrowUpRight size={14} aria-hidden />
           </a>
         </li>
       ))}
@@ -153,27 +167,77 @@ function AlbumShelf() {
         {(data) => <AlbumChartRows data={data} />}
       </Remote>
       <p className="text-xs text-muted-foreground">
-        Chart order from Apple Music. Opens the album on Apple Music.
+        Chart order from Apple Music. Select an album for Nerdo details, or
+        follow its source link.
       </p>
     </Shelf>
   );
 }
-function ArtistShelf() {
-  return (
-    <Shelf heading="Trending artists" source="Charts">
+function LastfmChartRows({
+  kind,
+  data,
+}: {
+  kind: LastfmChartKind;
+  data: LastfmChart;
+}) {
+  const chart = lastfmChart.safeParse(data).data;
+  if (!chart || chart.kind !== kind)
+    return <p role="status">Chart temporarily unavailable.</p>;
+  if (!chart.available)
+    return (
       <p role="status" className="text-sm text-muted-foreground">
-        Artist charts aren’t available yet. Search artists above to explore
-        releases.
+        {kind === "artists"
+          ? "Artist charts aren’t available yet. Search artists above to explore releases."
+          : "Track charts aren’t available yet."}
       </p>
-    </Shelf>
+    );
+  const Icon = kind === "artists" ? Mic2 : Music2;
+  return (
+    <>
+      <ol className="grid gap-x-5 sm:grid-cols-2">
+        {chart.items.map((item) => (
+          <li key={item.url} className="min-w-0 border-b border-foreground/10">
+            <a
+              href={item.url}
+              referrerPolicy="no-referrer"
+              className="group flex items-center min-h-16 gap-3 py-3"
+            >
+              <span className="w-7 shrink-0 text-xl font-bold tabular-nums text-primary">
+                {item.rank}
+              </span>
+              <Icon size={26} className="shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 wrap-anywhere">
+                <strong className="block font-display group-hover:underline">
+                  {item.name}
+                </strong>
+                {"artist" in item && (
+                  <span className="text-sm text-muted-foreground">
+                    {item.artist}
+                  </span>
+                )}
+              </span>
+              <ArrowUpRight size={18} aria-hidden className="shrink-0" />
+            </a>
+          </li>
+        ))}
+      </ol>
+      <p className="text-xs text-muted-foreground">
+        Last.fm listening charts. Select an entry to open Last.fm.
+      </p>
+    </>
   );
 }
-function TrackShelf() {
+
+function LastfmShelf({ kind }: { kind: LastfmChartKind }) {
+  const heading = kind === "artists" ? "Trending artists" : "Trending tracks";
   return (
-    <Shelf heading="Trending tracks" source="Charts">
-      <p role="status" className="text-sm text-muted-foreground">
-        Track charts aren’t available yet.
-      </p>
+    <Shelf heading={heading} source="Last.fm · global">
+      <Remote<LastfmChart>
+        path={"discover/charts/" + kind}
+        loading={<Skeleton label={heading} />}
+      >
+        {(data) => <LastfmChartRows kind={kind} data={data} />}
+      </Remote>
     </Shelf>
   );
 }
@@ -187,8 +251,8 @@ export function DiscoverTrends({ only }: { only?: "artists" | "albums" }) {
         </>
       )}
       {only !== "artists" && <AlbumShelf />}
-      {only !== "albums" && <ArtistShelf />}
-      {!only && <TrackShelf />}
+      {only !== "albums" && <LastfmShelf kind="artists" />}
+      {!only && <LastfmShelf kind="tracks" />}
     </div>
   );
 }
