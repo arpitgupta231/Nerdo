@@ -64,11 +64,11 @@ export function SiteFooter() {
         </div>
       )}
       {landing && <Attribution />}
-      <div className="flex flex-wrap justify-between gap-2 border-t border-foreground/25 py-6 text-sm font-semibold text-muted-foreground">
+      <div className="flex flex-wrap justify-between gap-2 border-t border-foreground/25 py-6 text-sm font-semibold text-muted-foreground max-sm:items-center max-sm:gap-y-1 max-sm:py-4">
         <span>© 2026 Nerdo</span>
         <nav
           aria-label="Policies and credits"
-          className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1"
+          className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 max-sm:order-last max-sm:w-full max-sm:justify-between max-sm:gap-x-2"
         >
           <Link
             href="/privacy"
