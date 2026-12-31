@@ -33,7 +33,7 @@ export default function RootLayout({
             Skip to content
           </a>
           <div className="mx-auto flex min-h-svh w-full max-w-7xl flex-col px-[clamp(0.75rem,4vw,1.25rem)] sm:px-10 lg:px-16">
-            <header className="flex flex-wrap items-center justify-between gap-x-1 border-b border-foreground/20 pt-3 sm:gap-x-3 md:py-4">
+            <header className="@container/masthead flex flex-wrap items-center justify-between gap-x-1 border-b border-foreground/20 pt-3 sm:gap-x-3 md:py-4">
               <Link
                 href="/"
                 className="inline-flex items-center gap-1.5 font-display text-3xl min-[375px]:text-4xl font-bold tracking-[-0.08em]"

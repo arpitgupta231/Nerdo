@@ -87,7 +87,7 @@ function Hero() {
         </div>
         <h1
           id="cover-title"
-          className="text-[clamp(3.4rem,16.5vw,6.5rem)] leading-[0.94] tracking-[-0.08em] md:text-[clamp(4rem,8.6vw,7.25rem)]"
+          className="text-[clamp(2.8rem,16.5vw,6.5rem)] leading-[0.94] tracking-[-0.08em] md:text-[clamp(3.25rem,8.6vw,7.25rem)]"
         >
           Your taste,
           <br />

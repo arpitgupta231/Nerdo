@@ -180,7 +180,7 @@ export function HeaderLinks({
           visibility
             ? visibility +
               " min-h-11 items-center rounded-full bg-foreground px-3 text-xs font-extrabold text-background hover:underline underline-offset-4 min-[375px]:px-4 min-[375px]:text-sm"
-            : "inline-flex min-h-12 min-w-0 items-center justify-center border-b-[3px] border-transparent pt-[3px] font-bold text-muted-foreground hover:border-foreground/30 hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground md:min-w-11"
+            : "inline-flex min-h-12 min-w-0 items-center justify-center border-b-[3px] border-transparent pt-[3px] font-bold text-muted-foreground hover:border-foreground/30 hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground @min-[40rem]/masthead:min-w-11"
         }
       >
         {label}
@@ -210,7 +210,7 @@ export function HeaderLinks({
   }
   return (
     <>
-      <div className="flex items-center gap-1 min-[375px]:gap-3 md:order-last md:gap-2 lg:gap-4">
+      <div className="flex items-center gap-1 min-[375px]:gap-3 @min-[40rem]/masthead:order-last @min-[40rem]/masthead:gap-2 @min-[55rem]/masthead:gap-4">
         <ThemeMenu />
         {state === "member" && avatar && (
           <NotificationBell key={avatar.owner} />
@@ -219,7 +219,7 @@ export function HeaderLinks({
       </div>
       <nav
         aria-label="Explore"
-        className="mt-2 grid w-full grid-cols-4 text-[.8125rem] min-[375px]:text-sm sm:text-base md:mt-0 md:flex md:w-auto md:gap-5 md:text-sm lg:gap-8 lg:text-base"
+        className="mt-2 grid w-full grid-cols-4 text-[.8125rem] min-[375px]:text-sm sm:text-base @min-[40rem]/masthead:mt-0 @min-[40rem]/masthead:flex @min-[40rem]/masthead:w-auto @min-[40rem]/masthead:gap-5 @min-[40rem]/masthead:text-sm @min-[55rem]/masthead:gap-8 @min-[55rem]/masthead:text-base"
       >
         {link("/catalog", "Discover")}
         {link("/feed", "Feed")}
