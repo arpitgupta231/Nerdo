@@ -13,9 +13,11 @@ const library = "/library?view=favourites";
 function FavouriteShelf({
   album = false,
   items,
+  readOnly = false,
 }: {
   album?: boolean;
   items: ProfileFavourite[];
+  readOnly?: boolean;
 }) {
   const title = album ? "Favourite Albums" : "Favourite Films";
   const heading = album ? "favourite-albums" : "favourite-films";
@@ -31,11 +33,22 @@ function FavouriteShelf({
         <h2 id={heading} className="font-display text-xl font-bold sm:text-2xl">
           {title}
         </h2>
-        <Link href={library} prefetch={false} className={quietInk + " text-sm"}>
-          View all
-          <span className="sr-only"> saved favourites in Library</span>
-        </Link>
+        {!readOnly && (
+          <Link
+            href={library}
+            prefetch={false}
+            className={quietInk + " text-sm"}
+          >
+            View all
+            <span className="sr-only"> saved favourites in Library</span>
+          </Link>
+        )}
       </div>
+      {readOnly && !visible.length && (
+        <p className="text-sm text-muted-foreground">
+          No favourites shared yet.
+        </p>
+      )}
       <ul className="grid grid-cols-3 gap-3 sm:gap-4">
         {visible.map(({ id, title, cover }) => (
           <li className="min-w-0" key={id}>
@@ -59,28 +72,29 @@ function FavouriteShelf({
             </Link>
           </li>
         ))}
-        {Array.from({ length: 3 - visible.length }, (_, i) => (
-          <li key={"empty-" + i} className="min-w-0">
-            <Link
-              href={discover}
-              prefetch={false}
-              aria-label={"Find a favourite " + singular}
-              className="group block min-w-0 rounded-lg"
-            >
-              <span
-                className={
-                  "grid place-items-center rounded-lg border border-dashed border-foreground/25 text-muted-foreground transition-colors group-hover:border-foreground group-hover:text-foreground " +
-                  (album ? "aspect-square" : "aspect-[2/3]")
-                }
+        {!readOnly &&
+          Array.from({ length: 3 - visible.length }, (_, i) => (
+            <li key={"empty-" + i} className="min-w-0">
+              <Link
+                href={discover}
+                prefetch={false}
+                aria-label={"Find a favourite " + singular}
+                className="group block min-w-0 rounded-lg"
               >
-                <Plus className="size-6" aria-hidden />
-              </span>
-              <span className="mt-2 block min-h-8 text-center text-xs leading-snug text-muted-foreground group-hover:underline sm:text-sm">
-                Add {singular}
-              </span>
-            </Link>
-          </li>
-        ))}
+                <span
+                  className={
+                    "grid place-items-center rounded-lg border border-dashed border-foreground/25 text-muted-foreground transition-colors group-hover:border-foreground group-hover:text-foreground " +
+                    (album ? "aspect-square" : "aspect-[2/3]")
+                  }
+                >
+                  <Plus className="size-6" aria-hidden />
+                </span>
+                <span className="mt-2 block min-h-8 text-center text-xs leading-snug text-muted-foreground group-hover:underline sm:text-sm">
+                  Add {singular}
+                </span>
+              </Link>
+            </li>
+          ))}
       </ul>
       {album && visible.some(({ cover }) => cover) && (
         <p className="mt-2 text-xs text-muted-foreground">
@@ -91,15 +105,21 @@ function FavouriteShelf({
   );
 }
 
-export function FavouriteShelves({ films, albums }: ProfileFavouritesData) {
+export function FavouriteShelves({
+  films,
+  albums,
+  readOnly = false,
+}: ProfileFavouritesData & { readOnly?: boolean }) {
   return (
     <div className="space-y-7 border-b border-foreground/20 py-6 sm:space-y-6">
-      <FavouriteShelf items={films} />
-      <FavouriteShelf album items={albums} />
-      <p className="text-xs text-muted-foreground">
-        Shows up to three of your most recently updated saved favourites in each
-        category. Manage all of them in your Library.
-      </p>
+      <FavouriteShelf items={films} readOnly={readOnly} />
+      <FavouriteShelf album items={albums} readOnly={readOnly} />
+      {!readOnly && (
+        <p className="text-xs text-muted-foreground">
+          Shows up to three of your most recently updated saved favourites in
+          each category. Manage all of them in your Library.
+        </p>
+      )}
     </div>
   );
 }

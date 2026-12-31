@@ -1,5 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
+import { FavouriteShelves } from "@/components/profile-favourites";
+import { memberOverviewFor } from "@/modules/profile-overview";
 import {
   ConnectionCounts,
   ConnectionList,
@@ -27,8 +29,12 @@ export default async function MemberProfilePage({
   if (
     !memberHandle(username) ||
     Object.keys(extra).length ||
-    (view !== undefined && view !== "followers" && view !== "following") ||
-    (after !== undefined && (!view || !memberHandle(after)))
+    (view !== undefined &&
+      view !== "posts" &&
+      view !== "followers" &&
+      view !== "following") ||
+    (after !== undefined &&
+      ((view !== "followers" && view !== "following") || !memberHandle(after)))
   )
     notFound();
   const path = memberProfilePath(username);
@@ -42,12 +48,19 @@ export default async function MemberProfilePage({
   const profile = await memberProfileFor(viewer.id, username);
   // Indistinguishable missing, blocked, and non-participating accounts.
   if (!profile) notFound();
-  const connections = view
-    ? await memberConnectionsFor(viewer.id, profile.id, view, after)
-    : null;
-  const timeline = !view
-    ? await readFeed(viewer.id, { member: profile.id })
-    : null;
+  const connectionView =
+    view === "followers" || view === "following" ? view : undefined;
+  const [connections, timeline, overview] = await Promise.all([
+    connectionView
+      ? memberConnectionsFor(viewer.id, profile.id, connectionView, after)
+      : null,
+    !connectionView ? readFeed(viewer.id, { member: profile.id }) : null,
+    !view
+      ? memberOverviewFor(viewer.id, profile.id).catch(() => undefined)
+      : null,
+  ]);
+  const visiblePosts =
+    timeline?.posts.slice(0, view === "posts" ? undefined : 3) ?? [];
 
   return (
     <section className="mx-auto -mt-4 mb-auto w-full max-w-3xl wrap-anywhere sm:-mt-6">
@@ -69,79 +82,125 @@ export default async function MemberProfilePage({
           </div>
           <MemberFollow profile={profile} />
         </div>
-        <ConnectionCounts profile={profile} path={path} view={view} />
+        <ConnectionCounts profile={profile} path={path} view={connectionView} />
       </header>
       <Rule />
-      <Link
-        href={path}
-        className={
-          "inline-flex min-h-11 items-center border-b-[3px] border-transparent text-sm font-bold aria-[current]:border-primary aria-[current]:text-foreground " +
-          quietInk
-        }
-        aria-current={!view ? "page" : undefined}
+      <nav
+        aria-label="Profile sections"
+        className="flex flex-wrap gap-x-5 border-b border-foreground/20 text-sm font-bold sm:gap-x-7 sm:text-base"
       >
-        Posts
-      </Link>
-      {view && connections ? (
+        {[
+          ["Overview", path],
+          ["Posts", path + "?view=posts"],
+        ].map(([label, href], index) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={
+              !connectionView && Number(view === "posts") === index
+                ? "page"
+                : undefined
+            }
+            className="inline-flex min-h-11 items-center border-b-[3px] border-transparent text-muted-foreground aria-[current]:border-primary aria-[current]:text-foreground"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {connectionView && connections ? (
         <ConnectionList
           data={connections}
-          view={view}
+          view={connectionView}
           path={path}
           viewerId={viewer.id}
           after={after}
         />
       ) : (
-        <section aria-label="Member posts" className="space-y-4 py-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-2xl">Posts</h2>
-            {timeline?.posts.length ? (
-              <Link href={"/feed?member=" + profile.id} className={quietInk}>
-                Discuss and interact
-              </Link>
-            ) : null}
-          </div>
-          {timeline?.posts.length ? (
-            <ul className="divide-y divide-foreground/15 border-y border-foreground/15">
-              {timeline.posts.map((post) => (
-                <li key={post.id} className="space-y-2 py-4">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    <time dateTime={post.created}>
-                      {post.created.slice(0, 10)}
-                    </time>
-                    {post.destination && post.destination !== "feed" && (
-                      <Link
-                        href={
-                          "/communities/" + encodeURIComponent(post.destination)
-                        }
-                        className="font-semibold underline underline-offset-4"
-                      >
-                        Community
-                      </Link>
-                    )}
-                  </div>
-                  <p className="whitespace-pre-wrap leading-relaxed">
-                    {post.body}
-                  </p>
-                  {post.title && (
-                    <p className="text-sm font-semibold text-muted-foreground">
-                      {post.title}
+        <>
+          {!view &&
+            (overview ? (
+              <>
+                <section aria-label="About member" className="space-y-2 pt-6">
+                  <h2 className="text-2xl">{overview.displayName}</h2>
+                  {overview.bio && (
+                    <p className="max-w-prose whitespace-pre-wrap leading-relaxed">
+                      {overview.bio}
                     </p>
                   )}
-                  <p className="text-sm text-muted-foreground">
-                    {post.hearts} hearts · {post.commentCount} replies
-                  </p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground">No visible posts yet.</p>
-          )}
-          {timeline?.more && (
-            <Link href={"/feed?member=" + profile.id} className={quietInk}>
-              View all visible posts
-            </Link>
-          )}
-        </section>
+                </section>
+                <FavouriteShelves
+                  films={overview.films}
+                  albums={overview.albums}
+                  readOnly
+                />
+              </>
+            ) : (
+              <p className="border-b border-foreground/20 py-5 text-sm text-muted-foreground">
+                {overview === undefined
+                  ? "Overview is temporarily unavailable."
+                  : "This member keeps their overview private."}
+              </p>
+            ))}
+          <section aria-label="Member posts" className="space-y-4 py-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-2xl">
+                {view === "posts" ? "Posts" : "Recent posts"}
+              </h2>
+              {timeline?.posts.length ? (
+                <Link href={"/feed?member=" + profile.id} className={quietInk}>
+                  Discuss and interact
+                </Link>
+              ) : null}
+            </div>
+            {visiblePosts.length ? (
+              <ul className="divide-y divide-foreground/15 border-y border-foreground/15">
+                {visiblePosts.map((post) => (
+                  <li key={post.id} className="space-y-2 py-4">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <time dateTime={post.created}>
+                        {post.created.slice(0, 10)}
+                      </time>
+                      {post.destination && post.destination !== "feed" && (
+                        <Link
+                          href={
+                            "/communities/" +
+                            encodeURIComponent(post.destination)
+                          }
+                          className="font-semibold underline underline-offset-4"
+                        >
+                          Community
+                        </Link>
+                      )}
+                    </div>
+                    <p className="whitespace-pre-wrap leading-relaxed">
+                      {post.body}
+                    </p>
+                    {post.title && (
+                      <p className="text-sm font-semibold text-muted-foreground">
+                        {post.title}
+                      </p>
+                    )}
+                    <p className="text-sm text-muted-foreground">
+                      {post.hearts} hearts · {post.commentCount} replies
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">No visible posts yet.</p>
+            )}
+            {!view && !!timeline?.posts.length && (
+              <Link href={path + "?view=posts"} className={quietInk}>
+                View all posts
+              </Link>
+            )}
+            {view === "posts" && timeline?.more && (
+              <Link href={"/feed?member=" + profile.id} className={quietInk}>
+                View all visible posts
+              </Link>
+            )}
+          </section>
+        </>
       )}
     </section>
   );

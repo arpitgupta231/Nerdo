@@ -926,7 +926,6 @@ export function MemberFeed({
                   </>
                 )}
               </aside>
-              {data.joined && <div className="lg:hidden">{privacy}</div>}
             </>
           )}
         </div>

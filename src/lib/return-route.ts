@@ -13,10 +13,18 @@ export function destination(value: unknown) {
   if (value === "/profile?view=posts" || value === "/taste?view=matching")
     return value;
   const path = value.split("?")[0];
+  if (value === "/profile/privacy") return value;
   if (/^\/u\/[a-z0-9_]{3,24}$/.test(path) || path === "/profile") {
     const params = new URLSearchParams(value.slice(path.length + 1));
     const view = params.get("view");
     if (!params.size) return path;
+    if (
+      view === "posts" &&
+      path.startsWith("/u/") &&
+      params.size === 1 &&
+      params.getAll("view").length === 1
+    )
+      return path + "?view=posts";
     if (view !== "followers" && view !== "following") return;
     const after = params.get("after");
     for (const key of params.keys())

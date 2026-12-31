@@ -23,6 +23,7 @@ it("validates the published OpenAPI contract", async () => {
     "/music/itunes",
     "/notifications",
     "/people",
+    "/profile-sharing",
     "/related-posts",
     "/taste",
   ]);

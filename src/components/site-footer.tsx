@@ -21,7 +21,12 @@ const sections = [
 ] as const;
 
 export function SiteFooter() {
-  const landing = usePathname() === "/";
+  const path = usePathname();
+  const landing = path === "/";
+  const memberArea =
+    path.startsWith("/feed") ||
+    path.startsWith("/communities/") ||
+    path.startsWith("/profile");
   return (
     <footer className={landing ? "mt-9 sm:mt-20" : ""}>
       {landing && (
@@ -71,6 +76,15 @@ export function SiteFooter() {
           >
             Privacy
           </Link>
+          {memberArea && (
+            <Link
+              href="/profile/privacy"
+              prefetch={false}
+              className="inline-flex min-h-11 items-center hover:underline lg:hidden"
+            >
+              Privacy &amp; blocks
+            </Link>
+          )}
           <Link
             href="/terms"
             className="inline-flex min-h-11 items-center hover:underline"

@@ -5,6 +5,7 @@ import { destination } from "@/lib/return-route";
 import { getViewer } from "@/modules/viewer";
 import { memberConnectionsFor, memberProfileFor } from "@/modules/people";
 import { readFeed } from "@/modules/feed";
+import { memberOverviewFor } from "@/modules/profile-overview";
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -21,6 +22,10 @@ vi.mock("@/modules/people", () => ({
   memberProfileFor: vi.fn(),
 }));
 vi.mock("@/modules/feed", () => ({ readFeed: vi.fn() }));
+vi.mock("@/modules/profile-overview", () => ({ memberOverviewFor: vi.fn() }));
+vi.mock("@/modules/profile-favourites", () => ({
+  profileFavouritesFor: vi.fn(),
+}));
 
 const me = "10000000-0000-4000-8000-000000000001";
 const other = "10000000-0000-4000-8000-000000000002";
@@ -54,6 +59,7 @@ beforeEach(() => {
     },
   });
   vi.mocked(memberProfileFor).mockResolvedValue(profile);
+  vi.mocked(memberOverviewFor).mockResolvedValue(null);
   vi.mocked(memberConnectionsFor).mockResolvedValue({
     people: [{ id: me, handle: "reader", following: false, mutual: false }],
   });
@@ -97,6 +103,8 @@ it("does not disclose a missing, blocked or non-participating profile", async ()
 it("renders only the social profile and viewer-visible posts", async () => {
   const html = renderToStaticMarkup(await render());
   expect(html).toContain("@luna");
+  expect(html).toContain("This member keeps their overview private.");
+  expect(html).toContain("/u/luna?view=posts");
   expect(html).toContain('href="/u/luna?view=followers"');
   expect(html).toContain('aria-label="Follow @luna"');
   expect(html).not.toContain("Secret bio");
@@ -115,15 +123,43 @@ it("renders followers with a self link and no self-follow action", async () => {
     undefined,
   );
   expect(readFeed).not.toHaveBeenCalled();
+  expect(memberOverviewFor).not.toHaveBeenCalled();
 });
 it("permits only safe profile return targets", () => {
   expect(destination("/u/luna?view=followers&after=reader")).toBe(
     "/u/luna?view=followers&after=reader",
   );
+  expect(destination("/u/luna?view=posts")).toBe("/u/luna?view=posts");
+  expect(destination("/u/luna?view=posts&after=reader")).toBeUndefined();
+  expect(destination("/profile/privacy")).toBe("/profile/privacy");
   expect(destination("/profile?view=following")).toBe(
     "/profile?view=following",
   );
   expect(destination("/u/luna?view=followers&view=following")).toBeUndefined();
   expect(destination("/u/luna?after=reader")).toBeUndefined();
   expect(destination("/u/luna?view=followers&after=../../foo")).toBeUndefined();
+});
+
+it("shows only the consented overview and does not expose account controls", async () => {
+  vi.mocked(memberOverviewFor).mockResolvedValueOnce({
+    displayName: "Luna",
+    bio: "Shared member bio",
+    films: [{ id: other, title: "Shared Film", cover: null }],
+    albums: [],
+  });
+  const html = renderToStaticMarkup(await render());
+  expect(html).toContain("Shared member bio");
+  expect(html).toContain("Shared Film");
+  expect(html).toContain("Favourite Films");
+  expect(html).not.toContain("Find a favourite");
+  expect(html).not.toContain("saved favourites in Library");
+  expect(html).not.toContain("private@example.test");
+  expect(memberOverviewFor).toHaveBeenCalledWith(me, other);
+});
+
+it("keeps the posts route distinct and does not load the overview there", async () => {
+  const html = renderToStaticMarkup(await render({ view: "posts" }));
+  expect(html).toContain("Posts");
+  expect(html).not.toContain("This member keeps their overview private.");
+  expect(memberOverviewFor).not.toHaveBeenCalled();
 });

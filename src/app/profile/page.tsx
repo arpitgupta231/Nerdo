@@ -4,6 +4,8 @@ import {
   ProfileFavouritesLoading,
 } from "@/components/profile-favourites";
 import { MemberFeed } from "@/components/feed";
+import { ProfileSharing } from "@/components/profile-sharing";
+import { profileSharingFor } from "@/modules/profile-overview";
 import { readFeed } from "@/modules/feed";
 import { communityRegistryFor } from "@/modules/community-repository";
 import { memberConnectionsFor, memberProfileFor } from "@/modules/people";
@@ -73,6 +75,10 @@ export default async function Profile({
     memberProfileFor(viewer.id, profile.username),
     timeline?.data.joined ? communityRegistryFor(viewer.id) : null,
   ]);
+  const shared =
+    social && !connectionView && !posts
+      ? await profileSharingFor(viewer.id).catch(() => null)
+      : false;
   const connections =
     connectionView && social
       ? await memberConnectionsFor(viewer.id, social.id, connectionView, after)
@@ -166,6 +172,14 @@ export default async function Profile({
           <Suspense fallback={<ProfileFavouritesLoading />}>
             <ProfileFavourites viewerId={viewer.id} />
           </Suspense>
+          {social &&
+            (shared === null ? (
+              <p className="py-4 text-sm text-muted-foreground">
+                Overview sharing is temporarily unavailable.
+              </p>
+            ) : (
+              <ProfileSharing shared={shared} handle={profile.username} />
+            ))}
           <section aria-labelledby="account-heading" className="py-7 sm:py-5">
             <h2
               id="account-heading"
@@ -189,6 +203,12 @@ export default async function Profile({
                   fullWidth={false}
                 />
               </div>
+              <Link
+                href="/profile/privacy"
+                className="flex min-h-11 items-center py-3 text-sm font-bold underline underline-offset-4"
+              >
+                Privacy &amp; blocks
+              </Link>
               <Link
                 href="/privacy"
                 className="flex min-h-11 items-center py-3 text-sm font-bold underline underline-offset-4"

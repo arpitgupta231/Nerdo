@@ -3,7 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { albumDestination, asViewer } from "@/lib/database";
 import { historicalCovers } from "@/providers/cover-art-archive";
 
-type FavouriteRow = {
+export type FavouriteRow = {
   id: string;
   kind: "movie" | "album";
   title: string;
@@ -47,12 +47,17 @@ export function profileFavouriteRows(db: Prisma.TransactionClient) {
 export async function profileFavouritesFor(
   viewerId: string,
 ): Promise<ProfileFavouritesData> {
-  const rows = await asViewer(viewerId, profileFavouriteRows);
+  return resolveFavouriteRows(await asViewer(viewerId, profileFavouriteRows));
+}
+
+export async function resolveFavouriteRows(
+  rows: FavouriteRow[],
+): Promise<ProfileFavouritesData> {
   const films = rows
     .filter((row) => row.kind === "movie")
     .slice(0, 3)
     .map(({ id, title, poster: cover }) => ({ id, title, cover }));
-  // Resolve only the owner's at-most-three exact local album UUIDs. MusicBrainz
+  // Resolve only the at-most-three authorized exact local album UUIDs. MusicBrainz
   // groups already use historical CAA artwork. Apple-only editions must not
   // guess artwork or redirect to an unrelated group.
   const albums = await Promise.all(

@@ -20,6 +20,9 @@ const viewer = {
 };
 
 vi.mock("@/modules/feed", () => ({ readFeed: vi.fn() }));
+vi.mock("@/modules/profile-overview", () => ({
+  profileSharingFor: vi.fn(async () => false),
+}));
 vi.mock("@/modules/community-repository", () => ({
   communityRegistryFor: vi.fn(async () => ({
     joined: ["tv"],
@@ -70,6 +73,8 @@ it("renders the editorial Profile page with feed and account controls, not redun
   expect(html).not.toContain('href="/spotify"');
   expect(html).toContain("member@example.test");
   expect(html).toContain("Log out");
+  expect(html).toContain("Share overview");
+  expect(html).toContain('href="/profile/privacy"');
   expect(html).toContain("Favourites for " + viewer.id);
   expect(html).toMatch(/<form class="[^"]*max-w-full[^"]*"/);
   expect(html).not.toContain("<main");

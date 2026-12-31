@@ -34,8 +34,8 @@ export default function Privacy() {
           <li>
             Your handle, display name, optional biography and any stored avatar
             to maintain your profile. Your email and profile details are shown
-            to you; participating in Feed makes your handle visible to eligible
-            participants through member profiles and search.
+            to you by default; participating in Feed makes your handle visible
+            to eligible participants through member profiles and search.
           </li>
           <li>
             Your ratings, favourites, watchlist, private reviews, diary and
@@ -63,7 +63,10 @@ export default function Privacy() {
           Only me; Mutuals and Members share with the specified participants.
           Member profiles show the social handle, follower and following counts
           and lists that the viewing participant is allowed to see, and posts
-          within their current audiences. Display names, biographies, private
+          within their current audiences. Sharing your overview is off by
+          default. If you opt in, eligible participants can see your display
+          name, biography and up to three current saved favourite films and
+          albums in your overview. You can turn this off at any time. Other
           Library and Taste data remain private. Blocking hides both members
           from one another’s profiles and connection lists. Posts sent to a
           community are also limited by community membership. Media tags do not
@@ -77,9 +80,10 @@ export default function Privacy() {
           You can edit your profile, change post audiences, delete your posts
           and replies, leave communities or Feed, block members and turn
           matching off. Leaving Feed deletes your social posts, replies,
-          reactions and follows; blocks remain. Only the overlap of selected
-          genres appears in matching, not your private Library or whole Taste
-          portrait. Others may infer interests by changing their own selections.
+          reactions and follows; blocks remain. Leaving also turns off overview
+          sharing. Only the overlap of selected genres appears in matching, not
+          your private Library or whole Taste portrait. Others may infer
+          interests by changing their own selections.
         </p>
       </section>
       <section>

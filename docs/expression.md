@@ -27,3 +27,7 @@ Run the transactional expression.test.sql with the local Supabase database tests
 ### Feed media filters
 
 Use `media=movie|tv|album|artist` with the main, following or member timeline. Visibility rules apply before the page limit. Keep the filter on older pages. A joined `community` is a separate timeline and cannot combine with media.
+
+## Member profile overview
+
+A participating member can explicitly share their overview from Profile. The share is off by default and revoked when they leave Feed or turn it off. Eligible signed-in participants see only the consented display name, biography and up to three saved film and album favourites; other account fields, ratings, reviews, diary and Taste stay private. The member overview RPC respects both directions of blocking and does not expose raw Library rows. Profile's Posts tab continues to enforce post audiences and community membership. Mobile block controls are accessible from the footer and Profile.
