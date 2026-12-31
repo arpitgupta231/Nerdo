@@ -24,6 +24,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { Collapsible } from "radix-ui";
+import { MorePosts, pageParams, useFeedPages } from "./feed-pages";
 import { FeedSections } from "./feed-sections";
 import {
   FeedTagPicker,
@@ -46,7 +47,7 @@ import {
 import type { Feed, Command, Query, attachment } from "@/modules/feed-contract";
 import type { z } from "zod";
 
-type Post = Feed["posts"][number] & { destination?: PostDestination | null };
+type Post = Feed["posts"][number];
 type Panel = { title: string; id?: string; audience?: Post["audience"] };
 type Props = {
   personal?: boolean;
@@ -164,6 +165,39 @@ export function PostDestinationPicker({
   );
 }
 
+function PostCommunity({
+  post,
+  topic,
+  directory,
+}: {
+  post: Post;
+  topic?: string;
+  directory: readonly CommunityRecord[];
+}) {
+  if (post.destination === "feed") return null;
+  const slug = post.community?.slug ?? post.destination ?? topic;
+  if (!slug) return null;
+  const name =
+    post.community?.title ?? communityPresentation(slug, directory).name;
+  return (
+    <Link
+      href={communityHref(slug)}
+      prefetch={false}
+      className="group inline-flex min-h-6 min-w-0 max-w-full items-baseline gap-1.5 text-left font-bold tracking-normal underline-offset-4 hover:underline"
+    >
+      <span
+        aria-hidden
+        className="shrink-0 text-xs font-medium text-muted-foreground"
+      >
+        in
+      </span>
+      <span className="min-w-0 underline decoration-primary/60 underline-offset-4 group-hover:decoration-primary">
+        {name}
+      </span>
+    </Link>
+  );
+}
+
 function Reference({ post: p }: { post: Post }) {
   const id = p.title_id ?? p.itunes_id ?? p.music_id;
   if (!id) return null;
@@ -220,6 +254,7 @@ export function MemberFeed({
     panel: Panel | null;
     message: string;
     error?: boolean;
+    postId?: string;
   } | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState("");
@@ -248,7 +283,11 @@ export function MemberFeed({
   const postReady = canPostTo(postDestination, joinedCommunities, audience);
   const focus = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
-  const last = data.posts.at(-1);
+  const continuous = !personal && !topic && !query.member && !query.olderReply;
+  const pages = useFeedPages(data, query);
+  const posts = continuous ? pages.posts : data.posts;
+  const last = posts.at(-1);
+  const nextPage = last ? pageParams(query, last) : "";
   const profile = query.member && data.joined ? data.people[0] : null;
   const topicJoined = !!(data.joined && data.communityJoined);
   const postsVisible = data.joined && (!topic || topicJoined);
@@ -285,9 +324,15 @@ export function MemberFeed({
     done?: () => void,
   ) {
     if (busy) return;
-    setFeedback({ panel, message: "Saving…" });
+    const postId =
+      continuous &&
+      !panel &&
+      (c.action === "heart" || c.action === "unheart" || c.action === "comment")
+        ? c.id
+        : undefined;
+    setFeedback({ panel, postId, message: "Saving…" });
     function fail(message: string) {
-      setFeedback({ panel, message, error: true });
+      setFeedback({ panel, postId, message, error: true });
     }
     start(async () => {
       try {
@@ -331,12 +376,33 @@ export function MemberFeed({
           setPanel((current) => (current === panel ? null : current));
         setFeedback({
           panel: keepOpen ? panel : null,
+          postId,
           message: c.action.startsWith("report")
             ? "Sent for review."
             : c.action === "post"
               ? "Post saved."
               : "Saved.",
         });
+        const changed =
+          continuous && c.action === "removeComment"
+            ? posts.find((p) => p.comments.some((reply) => reply.id === c.id))
+                ?.id
+            : postId;
+        if (changed) {
+          try {
+            await pages.refreshPost(changed);
+            return;
+          } catch {
+            // A saved write must not be submitted again if the read failed.
+            router.refresh();
+            return;
+          }
+        }
+        if (
+          continuous &&
+          (c.action === "report" || c.action === "reportComment")
+        )
+          return;
         if (c.action === "post") router.replace("/profile?view=posts");
         else if (["block", "leave"].includes(c.action)) router.replace("/feed");
         router.refresh();
@@ -387,7 +453,8 @@ export function MemberFeed({
               ? "all"
               : undefined
       }
-      followingHref={filtered("following=yes", query.media ? filter : "")}
+      allHref={filtered("", filter)}
+      followingHref={filtered("following=yes", filter)}
       joinedCommunities={joinedCommunities}
       activeCommunity={topic}
       communityDirectory={communityDirectory}
@@ -406,13 +473,20 @@ export function MemberFeed({
   );
   const privacy = (
     <button
-      className={quiet}
+      className={
+        continuous
+          ? quiet + " size-11 rounded-full hover:bg-foreground/10"
+          : quiet
+      }
+      title="Privacy & blocks"
       onClick={(e) =>
         open("Privacy & blocks", undefined, undefined, e.currentTarget)
       }
     >
-      <Settings2 size={17} />
-      Privacy & blocks
+      <Settings2 aria-hidden size={continuous ? 20 : 17} />
+      <span className={continuous ? "sr-only" : undefined}>
+        Privacy & blocks
+      </span>
     </button>
   );
   const replyCursor = query.olderReply;
@@ -459,6 +533,7 @@ export function MemberFeed({
           </h1>
         )}
         <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+          {continuous && data.joined && privacy}
           {!personal && data.joined && data.staff && (
             <button
               className={quiet}
@@ -481,7 +556,9 @@ export function MemberFeed({
           </button>
         </div>
       </header>
-      <div className="min-h-0 empty:hidden pb-2">{!panel ? status : null}</div>
+      <div className="min-h-0 empty:hidden pb-2">
+        {!panel && !feedback?.postId ? status : null}
+      </div>
       <div aria-busy={busy} className="min-w-0">
         <div
           className={
@@ -626,7 +703,7 @@ export function MemberFeed({
                 You haven’t shared any posts yet.
               </p>
             )}
-            {postsVisible && !data.posts.length && (
+            {postsVisible && !posts.length && (
               <div className="grid justify-items-center gap-2 py-10 text-center">
                 <MessageCircle
                   size={28}
@@ -671,33 +748,29 @@ export function MemberFeed({
               </div>
             )}
             {postsVisible &&
-              (data.posts as Post[]).map((p) => (
+              posts.map((p) => (
                 <article
                   key={p.id}
-                  className="border-b border-foreground/15 py-4"
+                  className="min-w-0 border-b border-foreground/15 pt-4 pb-3 sm:pt-5 sm:pb-4"
                 >
-                  <header className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 sm:gap-y-0 xl:grid-cols-[2rem_minmax(0,1fr)_auto_auto]">
-                    <Monogram small handle={p.handle} />
-                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
-                      <h2 className="min-w-0 font-sans text-sm font-bold tracking-tight">
+                  <header className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-2.5 sm:gap-x-3 xl:grid-cols-[2rem_minmax(0,1fr)_auto_auto]">
+                    <Monogram small handle={p.handle} className="mt-1" />
+                    <div className="min-w-0">
+                      <h2 className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 font-sans text-sm font-extrabold leading-snug tracking-normal">
                         <Link
                           href={member(p.handle)}
-                          className="inline-flex min-h-11 items-center max-sm:-my-2 sm:min-h-9 hover:underline"
+                          title={"@" + p.handle}
+                          className="block min-h-6 max-w-full truncate underline-offset-4 hover:underline"
                         >
                           @{p.handle}
                         </Link>
+                        <PostCommunity
+                          post={p}
+                          topic={topic}
+                          directory={communityDirectory}
+                        />
                       </h2>
-                      <p className="flex flex-wrap items-center gap-x-1 text-xs font-medium text-muted-foreground">
-                        {topic ? (
-                          <strong>{topicName(topic)} &middot; </strong>
-                        ) : p.destination && p.destination !== "feed" ? (
-                          <Link
-                            className="font-bold underline-offset-2 hover:underline"
-                            href={communityHref(p.destination)}
-                          >
-                            {topicName(p.destination)} &middot;
-                          </Link>
-                        ) : null}
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs font-medium text-muted-foreground">
                         <time dateTime={p.created}>
                           {formatSocialTime(p.created)}
                         </time>{" "}
@@ -743,7 +816,7 @@ export function MemberFeed({
                       />
                     </div>
                   </header>
-                  <div className="mt-2 sm:mt-1 sm:ml-10">
+                  <div className="mt-2.5 sm:ml-11">
                     <p className="max-w-[68ch] text-base leading-relaxed whitespace-pre-wrap">
                       {p.body}
                     </p>
@@ -875,10 +948,33 @@ export function MemberFeed({
                         )}
                       </Collapsible.Content>
                     </Collapsible.Root>
+                    {feedback?.postId === p.id && (
+                      <div className={feedback.error ? "pt-2" : "sr-only"}>
+                        {status}
+                      </div>
+                    )}
                   </div>
                 </article>
               ))}
-            {postsVisible && data.more && last && (
+            {postsVisible &&
+              continuous &&
+              last &&
+              (pages.more ? (
+                <MorePosts
+                  key={pages.revision + ":" + nextPage}
+                  params={nextPage}
+                  viewer={data.me}
+                  append={pages.append}
+                />
+              ) : (
+                <p
+                  role="status"
+                  className="py-6 text-center text-sm font-semibold text-muted-foreground"
+                >
+                  You’re all caught up.
+                </p>
+              ))}
+            {postsVisible && !continuous && data.more && last && (
               <Link
                 className={quiet}
                 href={
@@ -917,7 +1013,7 @@ export function MemberFeed({
               )}
             </aside>
           )}
-          {!personal && !topic && data.joined && (
+          {!personal && !topic && !continuous && data.joined && (
             <div className="mt-5 border-t border-foreground/20 pt-3">
               {privacy}
             </div>

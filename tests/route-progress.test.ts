@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import DiscoverLoading from "@/app/catalog/(discover)/loading";
+import { FeedLoading } from "@/components/feed-loading";
 import { MemberLoading } from "@/components/member-loading";
 import { RouteProgress } from "@/components/route-progress";
 
@@ -14,6 +15,7 @@ it("starts idle and exposes no invented route percentage", () => {
 });
 
 it.each([
+  ["feed", createElement(FeedLoading)],
   ["Discover", createElement(DiscoverLoading)],
   ["your taste", createElement(MemberLoading, { page: "taste" })],
   ["communities", createElement(MemberLoading, { page: "communities" })],

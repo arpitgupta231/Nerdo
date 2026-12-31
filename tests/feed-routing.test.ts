@@ -69,7 +69,9 @@ it("passes only the viewer's joined topics into Feed without changing membership
     joined: [],
     items: [],
   });
-  const page = await FeedPage({ searchParams: Promise.resolve({}) });
+  const shell = await FeedPage({ searchParams: Promise.resolve({}) });
+  const timeline = shell.props.children;
+  const page = await timeline.type(timeline.props);
   expect(readFeed).toHaveBeenCalledWith(me, {});
   expect(communityRegistryFor).toHaveBeenCalledWith(me);
   expect(page.props.joinedCommunities).toEqual([]);

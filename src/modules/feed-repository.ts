@@ -76,6 +76,9 @@ export function timeline(me: string, q: Query) {
       Omit<Feed["posts"][number], "moreReplies">[]
     >`
  select p.id,p.body,p.author,p.audience,p.destination,p.title_id,t.title,p.music_id,p.itunes_id,p.music_kind,m.handle,
+ (select json_build_object('slug',c.slug,'title',c.title) from expression.communities c
+   where c.slug = case when p.destination is null then coalesce(t.kind,p.music_kind) else p.community_slug end
+     and (p.destination is not null or expression.in_community(c.slug,p.id))) as community,
  to_char(p.created at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') created,
  (select count(*)::int from expression.hearts where post=p.id) hearts,
  exists(select from expression.hearts where post=p.id and author=auth.uid()) liked,

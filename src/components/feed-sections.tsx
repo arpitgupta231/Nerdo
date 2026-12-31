@@ -14,12 +14,14 @@ type FeedSection = "all" | "following" | "communities";
 
 export function FeedSections({
   active,
+  allHref = "/feed",
   followingHref = "/feed?following=yes",
   joinedCommunities = [],
   activeCommunity,
   communityDirectory = [],
 }: {
   active?: FeedSection;
+  allHref?: string;
   followingHref?: string;
   joinedCommunities?: readonly Community[];
   activeCommunity?: Community;
@@ -49,7 +51,7 @@ export function FeedSections({
     >
       {(
         [
-          ["all", "All", "/feed"],
+          ["all", "All", allHref],
           ["following", "Following", followingHref],
         ] as const
       ).map(([section, label, href]) => (

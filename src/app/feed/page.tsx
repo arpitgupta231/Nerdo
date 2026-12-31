@@ -4,7 +4,10 @@ import { getViewer } from "@/modules/viewer";
 import { readFeed } from "@/modules/feed";
 import { communityRegistryFor } from "@/modules/community-repository";
 import { communityHref } from "@/modules/community-contract";
-import { attachment, feedQuery } from "@/modules/feed-contract";
+import type { z } from "zod";
+import { attachment, feedQuery, type Query } from "@/modules/feed-contract";
+import { Suspense } from "react";
+import { FeedLoading } from "@/components/feed-loading";
 import { MemberFeed } from "@/components/feed";
 export const metadata = { title: "Member feed" };
 export default async function Page({
@@ -45,9 +48,32 @@ export default async function Page({
     }
     redirect("/profile?" + posts);
   }
+  return (
+    <Suspense fallback={<FeedLoading />}>
+      <Timeline
+        viewerId={viewer.id}
+        handle={viewer.profile.username}
+        query={parsed.data}
+        tag={att.data}
+      />
+    </Suspense>
+  );
+}
+
+async function Timeline({
+  viewerId,
+  handle,
+  query,
+  tag,
+}: {
+  viewerId: string;
+  handle: string;
+  query: Query;
+  tag?: z.infer<typeof attachment>;
+}) {
   const [data, registry] = await Promise.all([
-    readFeed(viewer.id, parsed.data),
-    communityRegistryFor(viewer.id),
+    readFeed(viewerId, query),
+    communityRegistryFor(viewerId),
   ]);
 
   return (
@@ -55,9 +81,9 @@ export default async function Page({
       data={data}
       joinedCommunities={registry.joined}
       communityDirectory={registry.items}
-      handle={viewer.profile.username}
-      query={parsed.data}
-      attachment={att.data}
+      handle={handle}
+      query={query}
+      attachment={tag}
     />
   );
 }

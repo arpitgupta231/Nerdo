@@ -118,6 +118,10 @@ export const feedData = z.object({
       created: z.string(),
       audience,
       destination: destination.nullable().optional(),
+      community: z
+        .object({ slug: community, title: z.string() })
+        .nullable()
+        .optional(),
       hearts: z.number().int(),
       liked: z.boolean(),
       title: z.string().nullable(),

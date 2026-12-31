@@ -153,9 +153,9 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       await db.$executeRaw`insert into expression.posts(author,body,audience,created,music_kind,music_id,destination)
         select ${author}::uuid,'Fixture '||n,'members',now()-interval '1 hour','album',gen_random_uuid(),'album' from generate_series(1,12) n`;
       await writeFeed(reader, { action: "follow", id: author });
-      await db.$executeRaw`insert into expression.posts(author,body,audience,created,music_kind,music_id)
-        values (${reader}::uuid,'Shared','members',now()-interval '1 minute','album',gen_random_uuid()),
-               (${reader}::uuid,'Earlier','members',now()-interval '2 hours','album',gen_random_uuid())`;
+      await db.$executeRaw`insert into expression.posts(author,body,audience,created,music_kind,music_id,destination)
+        values (${reader}::uuid,'Shared','members',now()-interval '1 minute','album',gen_random_uuid(),null),
+               (${reader}::uuid,'Earlier','members',now()-interval '2 hours','album',gen_random_uuid(),'feed')`;
       await writeFeed(reader, {
         action: "post",
         body: "Private",
@@ -169,12 +169,20 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
         "Shared",
         "Earlier",
       ]);
-      expect((await timeline(author, {})).posts.map((p) => p.body)).toEqual([
-        "Shared",
-        "Earlier",
+      const mixed = await timeline(author, {});
+      expect(mixed.posts).toMatchObject([
+        { body: "Shared", community: { slug: "album", title: "Albums" } },
+        { body: "Earlier", community: null },
       ]);
       const first = await timeline(reader, { member: author });
       expect(first.more).toBe(true);
+      expect(first.posts[0].community).toEqual({
+        slug: "album",
+        title: "Albums",
+      });
+      expect(
+        own.posts.find((post) => post.body === "Private")?.community,
+      ).toBeNull();
       const tail = first.posts.at(-1)!;
       const next = await timeline(reader, {
         member: author,
