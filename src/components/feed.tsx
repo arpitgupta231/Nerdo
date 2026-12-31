@@ -15,8 +15,6 @@ import {
   ArrowDown,
   ArrowUpRight,
   ChevronDown,
-  Compass,
-  Blend,
   Heart,
   LockKeyhole,
   MessageCircle,
@@ -229,6 +227,7 @@ export function MemberFeed({
   const [tag, setTag] = useState<FeedTag>();
   const selected: FeedTag | undefined = link ? { attachment: link } : tag;
   const topic = query.community;
+  const showRail = !personal && !!topic;
   const topicPath = topic ? communityHref(topic) : "/feed";
   const topicName = (slug: string) =>
     communityPresentation(slug, communityDirectory).name;
@@ -433,7 +432,10 @@ export function MemberFeed({
       className={
         personal
           ? "pt-6 sm:pt-4"
-          : "-mt-4 mx-auto mb-auto w-full max-w-6xl wrap-anywhere sm:-mt-6 lg:[--rail:18rem] xl:[--rail:20rem]"
+          : "-mt-4 mx-auto mb-auto w-full wrap-anywhere sm:-mt-6 " +
+            (showRail
+              ? "max-w-6xl lg:[--rail:18rem] xl:[--rail:20rem]"
+              : "max-w-3xl")
       }
       onFocusCapture={(e) => {
         if (e.target.closest("button[aria-haspopup=menu]"))
@@ -443,7 +445,7 @@ export function MemberFeed({
       <header
         className={
           "flex flex-wrap items-center justify-between gap-3 pb-5 sm:gap-2 sm:pb-3 " +
-          (personal ? "" : "lg:mr-[calc(var(--rail)+2rem)]")
+          (showRail ? "lg:mr-[calc(var(--rail)+2rem)]" : "")
         }
       >
         {personal ? (
@@ -483,9 +485,9 @@ export function MemberFeed({
       <div aria-busy={busy} className="min-w-0">
         <div
           className={
-            personal
-              ? ""
-              : "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:gap-8"
+            showRail
+              ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:gap-8"
+              : ""
           }
         >
           <section className="min-w-0">
@@ -899,76 +901,26 @@ export function MemberFeed({
               </Link>
             )}
           </section>
-          {!personal && (
-            <>
-              <aside
-                className={topic ? "hidden space-y-3 lg:block" : "space-y-3"}
-              >
-                {topic ? (
-                  <CommunityInfo
-                    topic={topic}
-                    record={communityRecord}
-                    joined={topicJoined}
-                    participating={data.joined}
-                  />
-                ) : (
-                  <nav
-                    aria-label="Discover more"
-                    className="space-y-1 border-t border-foreground/20 pt-4"
-                  >
-                    <h2 className="px-1 pb-2 text-xl">Discover more</h2>
-                    {[
-                      {
-                        href: "/taste?view=matching",
-                        label: "Taste matches",
-                        hint: "Meet members through shared genres",
-                        Icon: Blend,
-                      },
-                      {
-                        href: "/catalog?kind=people",
-                        label: "Find people",
-                        hint: "Search participating members in Discover",
-                        Icon: UsersRound,
-                      },
-                      {
-                        href: "/catalog",
-                        label: "Search the catalogue",
-                        hint: "Find a title or artist to post about",
-                        Icon: Compass,
-                      },
-                    ].map(({ href, label, hint, Icon }) => (
-                      <Link
-                        key={href}
-                        href={href}
-                        prefetch={false}
-                        className="group flex min-h-11 items-center gap-3 rounded-lg px-1 py-3 text-sm transition-colors hover:bg-foreground/5"
-                      >
-                        <Icon
-                          size={34}
-                          aria-hidden
-                          className="shrink-0 rounded-full bg-primary/15 p-2"
-                        />
-                        <span className="flex-1">
-                          <strong className="block group-hover:underline">
-                            {label}
-                          </strong>
-                          <span className="text-xs text-muted-foreground">
-                            {hint}
-                          </span>
-                        </span>
-                        <ArrowUpRight size={16} aria-hidden />
-                      </Link>
-                    ))}
-                  </nav>
-                )}
-                {data.joined && (
-                  <>
-                    <Rule />
-                    {privacy}
-                  </>
-                )}
-              </aside>
-            </>
+          {showRail && (
+            <aside className="hidden space-y-3 lg:block">
+              <CommunityInfo
+                topic={topic}
+                record={communityRecord}
+                joined={topicJoined}
+                participating={data.joined}
+              />
+              {data.joined && (
+                <>
+                  <Rule />
+                  {privacy}
+                </>
+              )}
+            </aside>
+          )}
+          {!personal && !topic && data.joined && (
+            <div className="mt-5 border-t border-foreground/20 pt-3">
+              {privacy}
+            </div>
           )}
         </div>
       </div>

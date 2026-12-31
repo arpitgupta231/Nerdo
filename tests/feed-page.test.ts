@@ -42,6 +42,7 @@ it("opens the Feed shell and composer without enrollment, preserving member visi
   expect(html).not.toContain("Search by handle");
   expect(html).toContain('href="/feed/communities"');
   expect(html).toContain("No joined communities yet.");
+  expect(html).not.toContain("Discover more");
 });
 it("clears empty media filters without leaving the current timeline", () => {
   for (const { query, personal, href } of [
@@ -64,7 +65,7 @@ it("clears empty media filters without leaving the current timeline", () => {
     expect(html).toContain('href="' + href + '">Clear media filter</a>');
   }
 });
-it("lists only joined communities in its dropdown and moves people search into Discover", () => {
+it("keeps joined communities and privacy controls without the Discover more panel", () => {
   const html = render({ ...empty, joined: true });
   expect(html).toContain('aria-label="Communities"');
   expect(html).toContain("<details");
@@ -74,12 +75,14 @@ it("lists only joined communities in its dropdown and moves people search into D
   for (const topic of ["tv", "artist"]) {
     expect(html).not.toContain('href="/communities/' + topic + '"');
   }
-  expect(html).toContain('href="/taste?view=matching"');
+  expect(html).not.toContain("Discover more");
+  expect(html).not.toContain('href="/taste?view=matching"');
+  expect(html).toContain("Privacy &amp; blocks");
   expect(html).toContain('href="/feed/communities"');
   expect(html).not.toContain("My posts");
   expect(html).not.toContain('href="/profile?view=posts"');
-  expect(html).toContain('href="/catalog"');
-  expect(html).toContain('href="/catalog?kind=people"');
+  expect(html).not.toContain('href="/catalog"');
+  expect(html).not.toContain('href="/catalog?kind=people"');
   expect(html).not.toContain("Search by handle");
   expect(html).not.toContain('value="community=movie"');
   expect(html).toContain('value="media=movie"');
