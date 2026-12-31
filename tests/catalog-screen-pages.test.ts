@@ -32,6 +32,32 @@ vi.mock("@/components/culture/remote", () => ({
     path: string;
     children: (data: unknown) => ReactNode;
   }) => {
+    if (path === "discover/charts/albums")
+      return children({
+        storefront: "IN",
+        albums: [
+          {
+            rank: 1,
+            id: "53",
+            name: "Example album",
+            artist: "Example artist",
+            url: "https://music.apple.com/in/album/example/53",
+          },
+        ],
+      });
+    if (path === "discover/charts/tracks")
+      return children({
+        storefront: "IN",
+        tracks: [
+          {
+            rank: 1,
+            id: "61",
+            name: "Chart song",
+            artist: "Chart musician",
+            url: "https://music.apple.com/in/album/chart/53?i=61",
+          },
+        ],
+      });
     if (path.startsWith("library?")) return createElement("p", null, path);
     if (path.startsWith("catalog?"))
       return children({ items: [title], page: 1, pages: 1 });
@@ -83,23 +109,59 @@ it("features the first browse item once and preserves the original section", () 
 });
 
 it.each([
-  ["tv", false, " A & B + # ", "/catalog?kind=tv&q=A+%26+B+%2B+%23"],
-  ["artist", true, "Miles", "/catalog?kind=artist&source=musicbrainz&q=Miles"],
-  ["movie", false, "   ", "/catalog?kind=movie&q="],
+  ["tv", " A & B + # ", "/catalog?kind=tv&q=A+%26+B+%2B+%23"],
+  ["artist", "Miles", "/catalog?kind=artist&q=Miles"],
+  ["movie", "   ", "/catalog?kind=movie&q="],
 ] as const)(
   "resets pagination and preserves the %s search destination",
-  (kind, mb, value, href) => {
+  (kind, value, href) => {
     const search = catalogSearch(
-      { kind, mb, q: "old", section: "popular", page: 4 },
+      { kind, q: "old", section: "popular", page: 4 },
       value,
     );
     expect(search.href).toBe(href);
     expect(search.results).toEqual({
       kind,
-      mb,
       q: value.trim(),
       section: value.trim() ? "search" : "trending",
       page: 1,
     });
   },
 );
+it("renders provider-independent Discover shelves with accurate chart rank and no source selector", () => {
+  const html = renderToStaticMarkup(
+    createElement(Catalogue, {
+      kind: "movie",
+      section: "trending",
+      q: "",
+      page: 1,
+      overview: true,
+    }),
+  );
+  for (const label of [
+    "Trending films",
+    "Trending TV",
+    "Top albums",
+    "Top tracks",
+    "Trending on Nerdo",
+    "We’ll need a few more ratings before trends can appear.",
+    "Example album",
+    "Example artist",
+    "Chart musician",
+    "Chart song",
+    "Apple Music · India",
+  ])
+    expect(html).toContain(label);
+  expect(html).toContain('href="/catalog/music/itunes/album/53"');
+  expect(html).toContain('href="https://music.apple.com/in/album/example/53"');
+  expect(html).toContain('aria-label="View Example album on Apple Music"');
+  expect(html).toContain(
+    'href="https://music.apple.com/in/album/chart/53?i=61"',
+  );
+  expect(html).toContain('aria-label="View Chart song on Apple Music"');
+  expect(html).not.toContain("Trending artists");
+  expect(html).not.toContain("Last.fm");
+  expect(html).not.toContain("Music source");
+  expect(html).not.toContain("source=musicbrainz");
+  expect(html).not.toContain("artwork");
+});

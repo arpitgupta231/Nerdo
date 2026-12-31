@@ -868,85 +868,14 @@
     },
     "/music/catalog": {
       "get": {
-        "operationId": "getMusicCatalog",
+        "operationId": "getLegacyMusicCatalog",
         "security": [],
-        "summary": "Search MusicBrainz or look up one MBID",
-        "description": "Supply exactly one of q or id. Search ranks exact artist names and title/artist matches before applying limit. Album search may include releases from a single matching artist lookup. Only searches accept limit. No duplicate or extra parameters.",
-        "parameters": [
-          {
-            "name": "kind",
-            "in": "query",
-            "required": true,
-            "schema": { "type": "string", "enum": ["artist", "release-group"] }
-          },
-          {
-            "name": "id",
-            "in": "query",
-            "required": false,
-            "schema": { "type": "string", "format": "uuid" }
-          },
-          {
-            "name": "q",
-            "in": "query",
-            "required": false,
-            "description": "Trimmed before minLength validation. Control characters are rejected.",
-            "schema": { "type": "string", "minLength": 2, "maxLength": 100 }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "description": "Unpadded integer between 1 and 20 (e.g. leading zeros and decimals are rejected).",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 20,
-              "default": 10
-            }
-          }
-        ],
+        "summary": "Retired live MusicBrainz catalogue",
+        "description": "Historical UUID links still resolve via stored references; new music uses /music/itunes. No network call.",
+        "deprecated": true,
         "responses": {
-          "200": {
-            "description": "Search or detail",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "item": { "$ref": "#/components/schemas/MusicItem" }
-                          },
-                          "required": ["item"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "items": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/components/schemas/MusicItem"
-                              }
-                            }
-                          },
-                          "required": ["items"],
-                          "additionalProperties": false
-                        }
-                      ]
-                    }
-                  },
-                  "required": ["data"],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Validation, authorization, resource, quota or service error",
+          "410": {
+            "description": "Live MusicBrainz catalogue retired.",
             "headers": {
               "Retry-After": {
                 "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
@@ -2342,6 +2271,364 @@
           "413": { "description": "Payload too large" },
           "415": { "description": "Unsupported media type" },
           "503": { "description": "Unavailable" }
+        }
+      }
+    },
+    "/music/legacy-album": {
+      "get": {
+        "operationId": "getHistoricalAlbum",
+        "security": [],
+        "summary": "Stored album label and verified alias references only",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stored label and aliases",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "name": { "type": "string", "nullable": true },
+                        "editions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]{0,15}$"
+                          },
+                          "maxItems": 10
+                        }
+                      },
+                      "required": ["name", "editions"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "headers": {
+              "Retry-After": {
+                "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discover/charts/albums": {
+      "get": {
+        "operationId": "getAppleAlbumChart",
+        "security": [],
+        "summary": "Apple Music India published top album chart, with rank and direct outbound links",
+        "description": "Fixed chart, no query parameters. Metadata only; artwork and previews excluded.",
+        "responses": {
+          "200": {
+            "description": "Provider-ranked chart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "storefront": { "type": "string", "enum": ["IN"] },
+                        "albums": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rank": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10
+                              },
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[1-9][0-9]{0,15}$"
+                              },
+                              "name": { "type": "string" },
+                              "artist": { "type": "string" },
+                              "url": { "type": "string", "format": "uri" }
+                            },
+                            "required": ["rank", "id", "name", "artist", "url"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["storefront", "albums"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "headers": {
+              "Retry-After": {
+                "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discover/charts/tracks": {
+      "get": {
+        "operationId": "getAppleTrackChart",
+        "security": [],
+        "summary": "Apple Music India published most-played track chart, with rank and exact outbound song links",
+        "description": "Fixed first page of up to ten songs, no query parameters. Links preserve the exact song ID in the i parameter. Metadata only; artwork and previews excluded.",
+        "responses": {
+          "200": {
+            "description": "Provider-ranked chart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "storefront": { "type": "string", "enum": ["IN"] },
+                        "tracks": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rank": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10
+                              },
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[1-9][0-9]{0,15}$"
+                              },
+                              "name": { "type": "string" },
+                              "artist": { "type": "string" },
+                              "url": { "type": "string", "format": "uri" }
+                            },
+                            "required": ["rank", "id", "name", "artist", "url"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["storefront", "tracks"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "headers": {
+              "Retry-After": {
+                "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/music/genius-artist": {
+      "get": {
+        "operationId": "getGeniusArtistLink",
+        "security": [],
+        "summary": "Verified Genius artist link for an exact iTunes artist ID",
+        "description": "Optional enrichment; disabled by default and never returns biographies, artwork or raw provider data.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,15}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exact Genius link or an unavailable enrichment state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": { "type": "string", "enum": ["ready"] },
+                            "link": { "type": "string", "format": "uri" }
+                          },
+                          "required": ["status", "link"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["disabled", "unavailable", "unlinked"]
+                            }
+                          },
+                          "required": ["status"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Validation, authorization, resource, quota or service error",
+            "headers": {
+              "Retry-After": {
+                "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/music/wikipedia-artist": {
+      "get": {
+        "operationId": "getWikipediaArtistIntro",
+        "security": [],
+        "summary": "Optional attributed CC BY-SA 4.0 artist introduction",
+        "description": "Exact iTunes artist mapping only; returns null on unavailable or unverifiable licensed excerpt. No raw provider response.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,15}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated excerpt or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "intro": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "artistId": {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,15}$"
+                            },
+                            "itemId": {
+                              "type": "string",
+                              "pattern": "^Q[1-9][0-9]{0,14}$"
+                            },
+                            "article": { "type": "string", "format": "uri" },
+                            "title": { "type": "string", "maxLength": 250 },
+                            "revision": {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]{0,15}$"
+                            },
+                            "text": {
+                              "type": "string",
+                              "minLength": 20,
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "artistId",
+                            "itemId",
+                            "article",
+                            "title",
+                            "revision",
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["intro"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 invalid request, 404 missing entry, 429 request budget or provider cooldown, 502 unexpected response, 503 provider unavailable, 500 internal error",
+            "headers": {
+              "Retry-After": {
+                "description": "Optional integer seconds to wait after a provider quota or service admission rejection (429 or 503).",
+                "schema": { "type": "integer", "minimum": 1, "maximum": 86400 }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
         }
       }
     }

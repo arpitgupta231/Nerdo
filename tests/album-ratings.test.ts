@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   findAlbum: vi.fn(),
   importAlbum: vi.fn(),
   lookupMusic: vi.fn(),
-  readITunesCatalog: vi.fn(),
+  verifyITunesTag: vi.fn(),
   albumEvidence: vi.fn(),
   updateEntry: vi.fn(),
   albumRating: vi.fn(),
@@ -30,7 +30,7 @@ vi.mock("@/modules/library-repository", async (importOriginal) => ({
 }));
 vi.mock("@/modules/music-catalog", () => ({ lookupMusic: mocks.lookupMusic }));
 vi.mock("@/modules/itunes-catalog", () => ({
-  readITunesCatalog: mocks.readITunesCatalog,
+  verifyITunesTag: mocks.verifyITunesTag,
 }));
 vi.mock("@/providers/catalog-wikidata", () => ({
   albumEvidence: mocks.albumEvidence,
@@ -57,9 +57,7 @@ beforeEach(() => {
   mocks.identity.mockResolvedValue({ user: { id: "member" } });
   mocks.profile.mockResolvedValue({ id: "member" });
   mocks.albumEvidence.mockResolvedValue({ scope: "edition" });
-  mocks.readITunesCatalog.mockResolvedValue({
-    item: { ...source, kind: "album", name: "MUSIC" },
-  });
+  mocks.verifyITunesTag.mockResolvedValue(undefined);
   mocks.importAlbum.mockImplementation(async (target) => ({ id, target }));
   mocks.updateEntry.mockResolvedValue({
     rating: 4.5,
@@ -97,49 +95,18 @@ it("creates only a server-confirmed edition and limits output to the member rati
     { id, rating: 4.5 },
   );
 });
-it("uses one group for verified Apple and MusicBrainz visits, including clear", async () => {
-  mocks.albumEvidence.mockResolvedValue({
-    scope: "group",
-    releaseId: id,
-    id: group.id,
-    itemId: "Q123",
-  });
-  mocks.lookupMusic.mockResolvedValue({
-    ...group,
-    kind: "release-group",
-    edition: { id },
-    name: "Example",
-    wikidataId: "Q123",
-  });
-  expect((await patch({ source, target: group, rating: 4.5 })).status).toBe(
-    200,
-  );
-  expect(mocks.importAlbum).toHaveBeenCalledWith(group, "Example", source.id);
+it("keeps previously stored alias ratings without provider calls", async () => {
   mocks.findAlbum.mockResolvedValue({ id, target: group });
   for (const origin of [source, group])
     expect(
-      (await patch({ source: origin, target: group, rating: null })).status,
+      (await patch({ source: origin, target: group, rating: 4.5 })).status,
     ).toBe(200);
-  expect(mocks.updateEntry).toHaveBeenLastCalledWith(expect.anything(), {
-    id,
-    rating: null,
-  });
-  expect(mocks.importAlbum).toHaveBeenCalledOnce();
+  expect(mocks.verifyITunesTag).not.toHaveBeenCalled();
+  expect(mocks.importAlbum).not.toHaveBeenCalled();
+  expect(mocks.lookupMusic).not.toHaveBeenCalled();
 });
 it("prevents stale or conflicting links from exposing, clearing or retargeting a rating", async () => {
-  mocks.albumEvidence.mockResolvedValue({
-    scope: "group",
-    releaseId: id,
-    id: group.id,
-    itemId: "Q123",
-  });
-  mocks.lookupMusic.mockResolvedValue({
-    ...group,
-    kind: "release-group",
-    edition: { id },
-    wikidataId: "Q124",
-  });
-  expect((await get()).status).toBe(409);
+  expect((await get()).status).toBe(200);
   expect((await patch({ source, target: group, rating: null })).status).toBe(
     409,
   );
@@ -150,12 +117,10 @@ it("prevents stale or conflicting links from exposing, clearing or retargeting a
   expect(mocks.albumRating).not.toHaveBeenCalled();
   expect(mocks.updateEntry).not.toHaveBeenCalled();
 });
-it("does not create a fallback identity on an outage or a mismatched store item", async () => {
-  mocks.albumEvidence.mockResolvedValueOnce(null);
-  expect((await get()).status).toBe(503);
-  mocks.readITunesCatalog.mockResolvedValue({
-    item: { kind: "album", id: "22" },
-  });
+it("does not create an identity without successful exact provider verification", async () => {
+  mocks.verifyITunesTag.mockRejectedValue(
+    new ApiError(503, "provider_unavailable", "Unavailable"),
+  );
   expect((await patch({ source, target: source, rating: 4 })).status).toBe(503);
   expect(mocks.importAlbum).not.toHaveBeenCalled();
 });
@@ -215,9 +180,9 @@ it("keeps the 30-track and 35-track Playboi Carti editions separate across membe
   mocks.findAlbum.mockImplementation(async (target) =>
     titles.has(target.id) ? { id: titles.get(target.id), target } : undefined,
   );
-  mocks.readITunesCatalog.mockImplementation(async (params) => ({
-    item: fixtures.find((x) => x.id === params.get("id")),
-  }));
+  mocks.verifyITunesTag.mockImplementation(async (_kind, key) => {
+    if (!fixtures.some((x) => x.id === key)) throw new Error("unknown");
+  });
   mocks.importAlbum.mockImplementation(async (target) => {
     const key = crypto.randomUUID();
     titles.set(target.id, key);
@@ -263,7 +228,7 @@ it("keeps the 30-track and 35-track Playboi Carti editions separate across membe
   expect(await read(source)).toMatchObject({ favourite: true, rating: 4 });
   expect(await read(deluxe)).toMatchObject({ favourite: false, rating: 3.5 });
   expect(titles.size).toBe(2);
-  expect(mocks.readITunesCatalog.mock.calls.map(([p]) => p.get("id"))).toEqual([
+  expect(mocks.verifyITunesTag.mock.calls.map(([, key]) => key)).toEqual([
     deluxe.id,
     source.id,
   ]);

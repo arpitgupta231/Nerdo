@@ -1,21 +1,13 @@
 import "server-only";
 import { ApiError } from "@/lib/api/http";
 import { asViewer, findAlbum, importAlbum } from "@/lib/database";
-import { albumEvidence } from "@/providers/catalog-wikidata";
 import type { AlbumSource, AlbumRating } from "./album-contract";
 import { withMember } from "./library";
 import { albumRating, updateEntry } from "./library-repository";
-import { lookupMusic } from "./music-catalog";
-import { readITunesCatalog } from "./itunes-catalog";
+import { verifyITunesTag } from "./itunes-catalog";
 
 type Change = Pick<AlbumRating, "target"> &
   Partial<Pick<AlbumRating, "rating" | "favourite">>;
-const unavailable = () =>
-  new ApiError(
-    503,
-    "unavailable",
-    "We couldn't verify this album for ratings. Try again later.",
-  );
 const changed = () =>
   new ApiError(
     409,
@@ -28,52 +20,23 @@ const changed = () =>
 async function resolve(source: AlbumSource, change?: Change) {
   const stored = await findAlbum(source);
   if (stored) return stored;
-  const evidence =
-    source.provider === "itunes"
-      ? await albumEvidence(source.id)
-      : { scope: "group" as const, id: source.id, itemId: undefined };
-  if (!evidence) throw unavailable();
-  const target: AlbumSource =
-    evidence.scope === "group"
-      ? { provider: "musicbrainz", id: evidence.id }
-      : source;
+  // Old alias mappings are authoritative; a new store identity is one edition.
+  // Never infer a new cross-provider identity from names or remote metadata.
+  const target = source;
   if (change) assertTarget(target, change.target);
   const create =
     change &&
     ((change.rating !== undefined && change.rating !== null) ||
       change.favourite === true);
-  if (create && source.provider === "itunes") {
-    const result = await readITunesCatalog(
-      new URLSearchParams({ kind: "album", id: source.id }),
+  if (!create) return { target };
+  if (source.provider !== "itunes")
+    throw new ApiError(
+      410,
+      "legacy_catalogue",
+      "New ratings use the iTunes catalogue. Existing ratings are preserved.",
     );
-    if (
-      result.item?.kind !== "album" ||
-      result.item.provider !== "itunes" ||
-      result.item.id !== source.id
-    )
-      throw unavailable();
-  }
-  if (evidence.scope === "edition") {
-    if (!create) return { target };
-    // Only a reference, never a copy of Apple metadata or promotional assets.
-    return importAlbum(source, "Album edition " + source.id);
-  }
-  const item = await lookupMusic("release-group", target.id);
-  if (
-    item.kind !== "release-group" ||
-    item.provider !== "musicbrainz" ||
-    item.id !== target.id ||
-    ("releaseId" in evidence &&
-      (item.edition?.id !== evidence.releaseId ||
-        item.wikidataId !== evidence.itemId))
-  )
-    throw changed();
-  if (!create) return (await findAlbum(target)) ?? { target };
-  return importAlbum(
-    target,
-    [item.name, item.artistCredit].filter(Boolean).join(" - "),
-    source.provider === "itunes" ? source.id : undefined,
-  );
+  await verifyITunesTag("album", source.id);
+  return importAlbum(source, "Album edition " + source.id);
 }
 
 function assertTarget(actual: AlbumSource, expected: AlbumSource) {

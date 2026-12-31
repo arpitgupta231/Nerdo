@@ -66,6 +66,8 @@ vi.mock("@/components/culture/remote", () => ({
     ) => ReactNode;
     path: string;
   }) => {
+    if (path.startsWith("music/legacy-album?"))
+      return children({ name: "Saved album", editions: ["53"] } as never);
     if (path.startsWith("library/album?"))
       return createElement("span", null, "Rating panel");
     if (path.startsWith("music/itunes?")) {
@@ -132,14 +134,10 @@ it.each([
         await Discover({ searchParams: Promise.resolve({ kind, q, source }) }),
       );
     const browse = await discover();
-    expect(browse).toContain("source=musicbrainz");
+    expect(browse).not.toContain("source=musicbrainz");
     expect(browse).not.toContain("/feed?");
     const canonical = await discover("musicbrainz");
-    expect(canonical).toContain(
-      "/catalog/music/" + segment + "/" + id + "?q=a+%26+b",
-    );
-    expect(canonical).toContain('name="source" value="musicbrainz"');
-    expect(canonical).not.toContain("/music/itunes/");
+    expect(canonical).toEqual(browse);
     const html = renderToStaticMarkup(createElement(MusicResults, { kind, q }));
     expect(html).toContain(
       "/catalog/music/itunes/" +
@@ -155,16 +153,11 @@ it.each([
         searchParams: Promise.resolve({ q }),
       }),
     );
-    expect(page).toContain(
-      'href="/catalog?kind=' + kind + '&amp;source=musicbrainz&amp;q=a+%26+b"',
-    );
+    expect(page).toContain('href="/catalog?kind=' + kind + '&amp;q=a+%26+b"');
     expect(page).toContain("<h1");
-    expect(page).toContain("/feed?kind=" + segment + "&amp;id=" + id);
-    expect(page).toContain(
-      segment === "album"
-        ? "Representative edition"
-        : "No additional artist information",
-    );
+    expect(page).toContain("Historical catalogue reference");
+    expect(page).toContain("https://musicbrainz.org/");
+    expect(page).not.toContain("/api/v1/music/catalog");
   },
 );
 async function itunesPage(kind: string, id: string, from?: string) {

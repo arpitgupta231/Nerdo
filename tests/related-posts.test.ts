@@ -30,7 +30,7 @@ const data: RelatedPostsData = {
       body: "Original review <script>unsafe</script>",
       handle: "test",
       audience: "private",
-      created: "2026-12-30T10:00:00.000Z",
+      created: "2026-12-31T18:30:00.000Z",
     },
   ],
 };
@@ -103,6 +103,9 @@ it("keeps the guest/empty page uncluttered and renders authorized posts as text"
   expect(html).toContain("@test");
   expect(html).toContain("/feed?member=" + viewer);
   expect(html).toContain("Only me");
+  expect(html).toContain("1 Jan 2027, 00:00");
+  expect(html).toMatch(/datetime="2026-12-31T18:30:00\.000Z"/i);
+  expect(html).not.toContain("00:00 UTC");
   expect(html).toContain("&lt;script&gt;unsafe&lt;/script&gt;");
   expect(html).not.toContain("<script>");
 });

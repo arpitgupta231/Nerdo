@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { AlbumRatingPanel } from "./album-rating";
 import { AlbumCover } from "./album-cover";
-import { historicalCovers } from "@/providers/cover-art-archive";
 import type { ReactNode } from "react";
 import {
   ArtistLoading,
@@ -141,11 +140,7 @@ export function MusicDetails({
     <section aria-label={item.name + " details"} className="wrap-anywhere">
       <header className="@container border-t-2 pt-6 sm:pt-4">
         <div className={musicRow}>
-          <AlbumCover
-            key={item.id}
-            name={item.name}
-            sources={historicalCovers(item.id, item.edition?.id)}
-          />
+          <AlbumCover key={item.id} name={item.name} sources={[]} />
           <div className="min-w-0 grow">
             <p className={detailLabel}>{item.type || "Album"}</p>
             <h1 className={detailTitle}>{item.name}</h1>

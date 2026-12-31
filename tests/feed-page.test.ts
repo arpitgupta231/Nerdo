@@ -7,7 +7,7 @@ import {
   PostDestinationPicker,
   canPostTo,
 } from "@/components/feed";
-import type { Feed } from "@/modules/feed-contract";
+import type { Feed, Query } from "@/modules/feed-contract";
 import { destination } from "@/lib/return-route";
 import { registryFixture } from "./community-fixtures";
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
@@ -209,3 +209,58 @@ it("uses conflict-safe destructive classes, avoids outer fieldset, and keeps old
   expect(post).not.toContain("Album");
   expect(html).toContain('href="/feed?olderReply=' + reply + '"');
 });
+
+const timestampCases: { personal: boolean; query: Query }[] = [
+  { personal: false, query: {} },
+  { personal: true, query: { member: me } },
+  { personal: false, query: { community: "album" } },
+];
+it.each(timestampCases)(
+  "shows the India upload time in feed, personal posts and community posts",
+  ({ personal, query }) => {
+    const instant = "2026-12-31T18:30:00.000Z";
+    const html = renderToStaticMarkup(
+      createElement(MemberFeed, {
+        data: {
+          ...empty,
+          joined: true,
+          communityJoined: query.community ? true : undefined,
+          posts: [
+            {
+              author: me,
+              handle: "luna",
+              id: me,
+              created: instant,
+              body: "Midnight post",
+              title_id: null,
+              title: null,
+              music_id: null,
+              music_kind: null,
+              audience: "members",
+              moreReplies: false,
+              comments: [],
+              commentCount: 0,
+              hearts: 0,
+              liked: false,
+            },
+          ],
+        },
+        handle: "luna",
+        personal,
+        query,
+        joinedCommunities: ["album"],
+        communityDirectory: registryFixture,
+        communityRecord: query.community
+          ? registryFixture.find((item) => item.slug === "album")
+          : undefined,
+      }),
+    );
+    expect(html).toContain("Midnight post");
+    expect(html).toContain("1 Jan 2027, 00:00");
+    expect(html).toMatch(
+      /<time datetime="2026-12-31T18:30:00\.000Z">1 Jan 2027, 00:00<\/time>/i,
+    );
+    expect(html).not.toContain("00:00 UTC");
+    expect(html).not.toContain("00:00 IST");
+  },
+);

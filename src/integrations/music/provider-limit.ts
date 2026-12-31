@@ -3,10 +3,15 @@ import { randomUUID } from "node:crypto";
 import type { Redis } from "@upstash/redis";
 import { redisFromSettings, providerEnvironment } from "./upstash";
 
-type MusicProvider = "musicbrainz" | "itunes";
+type MusicProvider = "musicbrainz" | "itunes" | "genius" | "wikipedia";
 const maxDelay = 86_400_000;
 const musicLeaseMs = 20_000;
-const gaps = { musicbrainz: 1000, itunes: 3500 };
+const gaps = {
+  musicbrainz: 1000,
+  itunes: 3500,
+  genius: 60000,
+  wikipedia: 1000,
+};
 
 // The TTL, measured by Redis, determines admission, not client clocks.
 // A negative return means an occupied (in-flight) slot; a positive return is
@@ -132,7 +137,12 @@ export function createProviderGate(
       const owner = randomUUID();
       const gap = gaps[provider];
       let wait = await evaluate(acquireMusic, [key], [owner, musicLeaseMs]);
-      if (wait > 0 && wait <= gap) {
+      if (
+        provider !== "genius" &&
+        provider !== "wikipedia" &&
+        wait > 0 &&
+        wait <= gap
+      ) {
         await new Promise((resolve) => setTimeout(resolve, wait));
         // No unbounded queue or retries; a racing worker is allowed to win.
         wait = await evaluate(acquireMusic, [key], [owner, musicLeaseMs]);

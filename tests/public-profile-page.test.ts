@@ -163,3 +163,43 @@ it("keeps the posts route distinct and does not load the overview there", async 
   expect(html).not.toContain("This member keeps their overview private.");
   expect(memberOverviewFor).not.toHaveBeenCalled();
 });
+
+it("shows India timestamps consistently on public overview and posts", async () => {
+  const fixture = {
+    me,
+    joined: true,
+    staff: false,
+    people: [],
+    blocks: [],
+    reports: [],
+    moreReports: false,
+    more: false,
+    posts: [
+      {
+        author: other,
+        handle: "luna",
+        id: other,
+        created: "2026-12-31T18:30:00.000Z",
+        body: "Midnight public post",
+        title_id: null,
+        title: null,
+        music_id: null,
+        music_kind: null,
+        audience: "members" as const,
+        moreReplies: false,
+        comments: [],
+        commentCount: 0,
+        hearts: 0,
+        liked: false,
+      },
+    ],
+  };
+  for (const query of [{}, { view: "posts" }]) {
+    vi.mocked(readFeed).mockResolvedValueOnce(fixture);
+    const html = renderToStaticMarkup(await render(query));
+    expect(html).toContain("Midnight public post");
+    expect(html).toContain("1 Jan 2027, 00:00");
+    expect(html).toMatch(/datetime="2026-12-31T18:30:00\.000Z"/i);
+    expect(html).not.toContain("00:00 UTC");
+  }
+});
