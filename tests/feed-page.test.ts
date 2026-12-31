@@ -224,6 +224,7 @@ it.each(timestampCases)(
         data: {
           ...empty,
           joined: true,
+          communityJoined: query.community ? true : undefined,
           posts: [
             {
               author: me,
