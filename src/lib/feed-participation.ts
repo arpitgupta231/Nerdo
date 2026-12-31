@@ -1,3 +1,11 @@
+import type { Audience } from "@/modules/feed-contract";
+
+export const audienceLabels = {
+  private: "Only me",
+  mutuals: "Mutuals",
+  members: "Members",
+} satisfies Record<Audience, string>;
+
 // Use only from a deliberate, disclosed social action. Page visits and
 // catalogue searches must never enroll someone in the member directory.
 export async function enableFeedParticipation(): Promise<boolean> {

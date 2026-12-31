@@ -7,9 +7,14 @@ import {
 import type { Community } from "@/modules/discovery-contract";
 import { memberProfilePath } from "@/modules/people-contract";
 import { CommunityInfo } from "./communities";
-import { enableFeedParticipation } from "@/lib/feed-participation";
+import {
+  audienceLabels,
+  enableFeedParticipation,
+} from "@/lib/feed-participation";
 import { formatSocialTime } from "@/lib/social-time";
 import Link from "next/link";
+import Image from "next/image";
+import { PostBody } from "./post-body";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import {
@@ -60,7 +65,6 @@ type Props = {
   query: Query;
   attachment?: z.infer<typeof attachment>;
 };
-const labels = { private: "Only me", mutuals: "Mutuals", members: "Members" };
 const actionStyle =
   "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-bold tabular-nums text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground aria-disabled:cursor-wait";
 
@@ -89,7 +93,7 @@ export function Audience({
         className="min-h-11 cursor-pointer appearance-none bg-transparent pr-6 font-bold"
         onChange={(e) => change(e.target.value as Post["audience"])}
       >
-        {Object.entries(labels).map(([v, name]) => (
+        {Object.entries(audienceLabels).map(([v, name]) => (
           <option key={v} value={v}>
             {name}
           </option>
@@ -199,7 +203,58 @@ function PostCommunity({
 function Reference({ post: p }: { post: Post }) {
   const id = p.title_id ?? p.itunes_id ?? p.music_id;
   if (!id) return null;
-  const { Icon, tint } = topics[p.music_kind ?? "movie"];
+  const { Icon, tint } = topics[p.review?.kind ?? p.music_kind ?? "movie"];
+  const href = catalog(
+    p.itunes_id
+      ? p.music_kind === "artist"
+        ? "itunes-artist"
+        : "itunes-album"
+      : (p.music_kind ?? "title"),
+    id,
+  );
+  if (p.review) {
+    const { kind, date, poster, artists } = p.review;
+    const label = { movie: "Movie", tv: "TV show", album: "Album" }[kind];
+    return (
+      <Link
+        href={href}
+        prefetch={false}
+        className="group mb-3 flex max-w-[68ch] items-center gap-3 rounded-xl border border-foreground/20 bg-surface p-2.5 transition-colors hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-focus"
+      >
+        {kind !== "album" && poster ? (
+          <Image
+            src={poster}
+            alt=""
+            width={44}
+            height={66}
+            unoptimized
+            className="h-[66px] w-11 shrink-0 rounded-md object-cover"
+          />
+        ) : (
+          <span
+            className={
+              "grid size-12 shrink-0 place-items-center rounded-lg " + tint
+            }
+          >
+            <Icon size={25} aria-hidden />
+          </span>
+        )}
+        <span className="min-w-0 flex-1 wrap-anywhere">
+          <span className="block text-xs font-semibold text-muted-foreground">
+            {[label, date?.slice(0, 4), ...artists].filter(Boolean).join(" · ")}
+          </span>
+          <span className="block font-display text-lg leading-tight font-bold tracking-tight group-hover:underline">
+            {p.title ?? label}
+          </span>
+        </span>
+        <ArrowUpRight
+          size={18}
+          aria-hidden
+          className="shrink-0 text-muted-foreground"
+        />
+      </Link>
+    );
+  }
   const fallback =
     p.music_kind === "artist"
       ? "Artist"
@@ -208,14 +263,7 @@ function Reference({ post: p }: { post: Post }) {
         : "Title";
   return (
     <Link
-      href={catalog(
-        p.itunes_id
-          ? p.music_kind === "artist"
-            ? "itunes-artist"
-            : "itunes-album"
-          : (p.music_kind ?? "title"),
-        id,
-      )}
+      href={href}
       prefetch={false}
       className="group col-span-full inline-flex min-h-11 w-fit max-w-full items-center gap-2 font-display text-lg leading-tight font-bold tracking-tight sm:col-start-2 xl:col-span-1 xl:col-start-3 xl:max-w-80"
     >
@@ -495,7 +543,9 @@ export function MemberFeed({
       : panel?.title === "Block member"
         ? "Remove both follows and hide each other’s posts, replies and reactions?"
         : panel?.title === "Delete post"
-          ? "Delete this post and all replies?"
+          ? posts.find((post) => post.id === id)?.review
+            ? "Delete this post and all replies? The review will stay private in your Library."
+            : "Delete this post and all replies?"
           : panel?.title === "Delete reply"
             ? "Delete this reply?"
             : undefined;
@@ -634,8 +684,8 @@ export function MemberFeed({
                   </h2>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                     Show posts from participating members. This also lists @
-                    {handle} in the member directory. Your library, reviews,
-                    diary and Taste stay private.
+                    {handle} in the member directory. Existing reviews stay
+                    private. Choose who sees each new review before saving.
                   </p>
                 </div>
                 <button
@@ -777,11 +827,11 @@ export function MemberFeed({
                           {p.audience === "private" && (
                             <LockKeyhole size={12} aria-hidden />
                           )}
-                          {labels[p.audience]}
+                          {audienceLabels[p.audience]}
                         </span>
                       </p>
                     </div>
-                    <Reference post={p} />
+                    {!p.review && <Reference post={p} />}
                     <div className="col-end-[-1] row-start-1">
                       <Options
                         label={"Post options for @" + p.handle}
@@ -815,9 +865,8 @@ export function MemberFeed({
                     </div>
                   </header>
                   <div className="mt-2.5 sm:ml-11">
-                    <p className="max-w-[68ch] text-base leading-relaxed whitespace-pre-wrap">
-                      {p.body}
-                    </p>
+                    {p.review && <Reference post={p} />}
+                    <PostBody body={p.body} review={p.review} />
                     <Collapsible.Root defaultOpen={!!replyCursor}>
                       <div className="mt-2 -ml-3 flex flex-wrap items-center gap-1">
                         <button
@@ -1100,8 +1149,8 @@ export function MemberFeed({
                   <p className="rounded-lg bg-primary/10 p-3 text-sm leading-relaxed">
                     Posting also enables member participation and lists @
                     {handle} in the member directory. Your audience still
-                    controls who can read this post; your library, reviews,
-                    diary and Taste stay private.
+                    controls who can read this post. Joining keeps your existing
+                    reviews, diary and Taste private.
                   </p>
                 )}
                 <Rule />
@@ -1236,7 +1285,7 @@ export function MemberFeed({
                   name="audience"
                   defaultValue={panel.audience}
                 >
-                  {Object.entries(labels).map(([v, label]) => (
+                  {Object.entries(audienceLabels).map(([v, label]) => (
                     <option key={v} value={v}>
                       {label}
                     </option>

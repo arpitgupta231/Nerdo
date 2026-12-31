@@ -1,6 +1,12 @@
 # Private cultural library
 
-These operations require a verified cookie session or bearer token and a completed profile. Requests use the [v1 envelope](api.md). All IDs are Nerdo UUIDs. Never send an owner ID. Private reviews and lists stay with the member. Other members see only the aggregate rating and vote count on a title.
+These operations require a verified cookie session or bearer token and a completed profile. Requests use the [v1 envelope](api.md). All IDs are Nerdo UUIDs. Never send an owner ID. Library records are owner-only. Eligible readers can see a shared review and rating through its [Feed post](expression.md#written-reviews).
+
+## Review audience
+
+The entry, shelf and album responses include `reviewAudience`. For a new review this is the suggested audience (`members` for a Feed participant, otherwise null). Show the choice before saving. On either Library PATCH endpoint send `reviewAudience` with the new review text to automatically create a tagged Feed post for `members`, `mutuals` or `private` (Only me). Omitting it on creation keeps the review in Library only, including for older clients. Nonparticipants remain private. A rating by itself never publishes.
+
+For an existing review the field reports the current post audience or null for an unlinked review. Edits preserve the audience. Change it with the Feed audience command. A stale save requesting a narrower audience than the current post returns 409 and rolls back. The post reflects edits to text, rating and spoiler state. Clearing the review removes its post and replies without clearing independent Library data.
 
 ## Reads
 
@@ -30,7 +36,7 @@ Deleting a collection removes its memberships only. Favourites, watchlist status
 
 Use `GET /api/v1/library/album?provider=itunes&id=1802175271` or supply `provider=musicbrainz` and a release-group UUID. The member must have completed onboarding. The response contains `target` (provider and id), the member's nullable `rating`, boolean `favourite`, the nullable `average` and `ratingCount`. No other member's entry or review is returned.
 
-PATCH the same endpoint without query parameters. Send `source` with the original provider and id, the exact `target` from the read, and at least one of `rating` from 0.5 to 5 in half steps (null to clear), or boolean `favourite`. The two fields are independent; updating one does not clear the other. The server resolves the identity independently. A stale target returns 409. A failed identity check cannot be used to change or clear a different vote. The [album identity rules](music.md#album-ratings) apply before the first import.
+PATCH the same endpoint without query parameters. Send `source` with the original provider and id, the exact `target` from the read, and at least one of `rating`, `review`, `watchlist` or `favourite`. The fields are independent. The server resolves the identity independently. A stale target returns 409. A failed identity check cannot be used to change or clear a different vote. The [album identity rules](music.md#album-ratings) apply before the first import.
 
 Album rows in the ratings and favourites lists use kind `album`. Opening their Nerdo UUID routes to the verified group or the original edition. Only the exact edition is rated when no edition-level crosswalk exists. No schema or policy changes are required.
 

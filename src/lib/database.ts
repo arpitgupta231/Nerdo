@@ -19,11 +19,14 @@ const shared = globalThis as typeof globalThis & {
 function client() {
   const connectionString = getDatabaseUrl();
   const max = getDatabasePoolMax();
-  // Next dev preserves globals when it reloads the generated Prisma module.
-  // A client from the previous generation still builds queries with the old defaults.
+  // Production page and API bundles can load distinct constructors from the
+  // same build. Retiring that shared pool interrupts concurrent refreshes.
+  // Keep the generation check for development hot reloads.
   const previous = shared.nerdoDb;
   if (
-    previous?.constructor === PrismaClient &&
+    previous &&
+    (process.env.NODE_ENV === "production" ||
+      previous.constructor === PrismaClient) &&
     shared.nerdoDbUrl === connectionString &&
     shared.nerdoDbPoolMax === max
   )

@@ -321,7 +321,7 @@ export function TastePortrait({
             </p>
             <p className="mt-2 max-w-prose text-sm">
               Diary logs count every watch and listen. Reviews without a rating
-              count as activity only. Your review text stays private. Missing
+              count as activity only. Taste never uses review text. Missing
               credits and unknown languages are skipped.
             </p>
           </details>

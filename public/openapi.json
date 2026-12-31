@@ -646,6 +646,12 @@
                         },
                         "ratingCount": {
                           "type": "integer"
+                        },
+                        "reviewAudience": {
+                          "type": "string",
+                          "enum": ["members", "mutuals", "private", null],
+                          "nullable": true,
+                          "description": "Current Feed audience for this review, or the suggested audience for a new review. Null means Library only."
                         }
                       },
                       "required": [
@@ -677,7 +683,7 @@
             }
           }
         },
-        "description": "A rating or review creates a diary entry when none exists. Updates preserve every log and show the current rating and review."
+        "description": "A rating or review creates a diary entry when none exists. Updates preserve every log and show the current rating and review. A narrower requested audience than the existing review post returns 409 without saving."
       }
     },
     "/library/diary": {
@@ -1297,7 +1303,8 @@
                                 "type": "string"
                               },
                               "body": {
-                                "type": "string"
+                                "type": "string",
+                                "maxLength": 5000
                               },
                               "created": {
                                 "type": "string",
@@ -1397,6 +1404,9 @@
                                 "type": "string",
                                 "pattern": "^[1-9][0-9]{0,15}$",
                                 "description": "Exact iTunes store ID (positive safe integer); mutually exclusive with title and MusicBrainz references."
+                              },
+                              "review": {
+                                "$ref": "#/components/schemas/PostReview"
                               }
                             },
                             "required": [
@@ -2221,7 +2231,7 @@
             "description": "Album missing"
           },
           "409": {
-            "description": "Album scope changed or link conflict"
+            "description": "Album scope changed, link conflict or narrower requested review audience"
           },
           "429": {
             "description": "Provider rate limit"
@@ -2283,8 +2293,33 @@
                   },
                   "watchlist": {
                     "type": "boolean"
+                  },
+                  "reviewAudience": {
+                    "type": "string",
+                    "enum": ["members", "mutuals", "private"],
+                    "description": "Initial Feed audience for a new written review by a participant. Omit for Library only. Edits preserve the current post audience."
                   }
-                }
+                },
+                "allOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "not": {
+                          "required": ["reviewAudience"]
+                        }
+                      },
+                      {
+                        "required": ["review"],
+                        "properties": {
+                          "review": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -2494,7 +2529,8 @@
                                 "type": "string"
                               },
                               "body": {
-                                "type": "string"
+                                "type": "string",
+                                "maxLength": 5000
                               },
                               "created": {
                                 "type": "string",
@@ -2503,6 +2539,9 @@
                               "audience": {
                                 "type": "string",
                                 "enum": ["private", "mutuals", "members"]
+                              },
+                              "review": {
+                                "$ref": "#/components/schemas/PostReview"
                               }
                             },
                             "required": [
@@ -3439,7 +3478,7 @@
     "/library/reviews": {
       "get": {
         "operationId": "reviewHistory",
-        "summary": "Read prior versions of my private review, newest replacement first, ten per page",
+        "summary": "Read my private review history, newest replacement first, ten per page",
         "security": [
           {
             "browser": []
@@ -3978,6 +4017,12 @@
                   "type": "string",
                   "format": "date-time",
                   "nullable": true
+                },
+                "reviewAudience": {
+                  "type": "string",
+                  "enum": ["members", "mutuals", "private", null],
+                  "nullable": true,
+                  "description": "Current Feed audience for this review, or the suggested audience for a new review. Null means Library only."
                 }
               },
               "required": [
@@ -4058,6 +4103,12 @@
               },
               "watchlist": {
                 "type": "boolean"
+              },
+              "reviewAudience": {
+                "type": "string",
+                "enum": ["members", "mutuals", "private", null],
+                "nullable": true,
+                "description": "Current Feed audience for this review, or the suggested audience for a new review. Null means Library only."
               }
             },
             "required": [
@@ -4190,12 +4241,37 @@
           },
           "watchlist": {
             "type": "boolean"
+          },
+          "reviewAudience": {
+            "type": "string",
+            "enum": ["members", "mutuals", "private"],
+            "description": "Initial Feed audience for a new written review by a participant. Omit for Library only. Edits preserve the current post audience."
           }
         },
         "required": ["id"],
         "additionalProperties": false,
         "minProperties": 2,
-        "description": "Include review when changing spoiler. Send null to clear a rating or review."
+        "description": "Include review when changing spoiler. Send null to clear a rating or review.",
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "not": {
+                  "required": ["reviewAudience"]
+                }
+              },
+              {
+                "required": ["review"],
+                "properties": {
+                  "review": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ]
+          }
+        ]
       },
       "MusicItem": {
         "type": "object",
@@ -4656,8 +4732,51 @@
           },
           "watchlist": {
             "type": "boolean"
+          },
+          "reviewAudience": {
+            "type": "string",
+            "enum": ["members", "mutuals", "private", null],
+            "nullable": true,
+            "description": "Current Feed audience for this review, or the suggested audience for a new review. Null means Library only."
           }
         }
+      },
+      "PostReview": {
+        "type": "object",
+        "nullable": true,
+        "additionalProperties": false,
+        "description": "Review metadata for a linked Feed post. The current review text is in body. Keep spoiler text concealed until the reader chooses to reveal it.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["movie", "tv", "album"]
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 5,
+            "multipleOf": 0.5,
+            "nullable": true
+          },
+          "spoiler": {
+            "type": "boolean"
+          },
+          "date": {
+            "type": "string",
+            "nullable": true
+          },
+          "poster": {
+            "type": "string",
+            "nullable": true
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["kind", "rating", "spoiler", "date", "poster", "artists"]
       }
     }
   }

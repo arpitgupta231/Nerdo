@@ -3,19 +3,15 @@
 import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 import { useViewerScope } from "@/components/navigation";
+import { PostBody } from "@/components/post-body";
 import { formatSocialTime } from "@/lib/social-time";
+import { audienceLabels } from "@/lib/feed-participation";
 import {
   relatedPostsData,
   type RelatedPostsData,
   type RelatedPostsQuery,
 } from "@/modules/related-posts-contract";
 import { Remote } from "./remote";
-
-const audiences = {
-  private: "Only me",
-  mutuals: "Mutuals",
-  members: "Members",
-} as const;
 
 export function RelatedPostsList({
   data,
@@ -51,12 +47,10 @@ export function RelatedPostsList({
                 {formatSocialTime(post.created)}
               </time>
               <span className="rounded-full border border-foreground/20 px-2 py-1 text-xs font-semibold">
-                {audiences[post.audience]}
+                {audienceLabels[post.audience]}
               </span>
             </div>
-            <p className="max-w-prose leading-relaxed whitespace-pre-wrap">
-              {post.body}
-            </p>
+            <PostBody body={post.body} review={post.review} />
           </li>
         ))}
       </ul>
@@ -73,6 +67,7 @@ export function RelatedPosts({
   return (
     <Remote<RelatedPostsData>
       key={viewerScope}
+      refreshOnReview
       path={"related-posts?" + new URLSearchParams({ kind, id })}
       loading={<></>}
       failureDisclosure="Related posts temporarily unavailable"

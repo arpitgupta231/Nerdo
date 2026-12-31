@@ -1,5 +1,8 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
+import type { Audience } from "@/modules/feed-contract";
+import { audienceLabels } from "@/lib/feed-participation";
 import {
   X,
   Bookmark,
@@ -290,6 +293,8 @@ export function Personal({
   );
 }
 
+type ReviewFields = Pick<LibraryEntry, "review" | "spoiler" | "reviewAudience">;
+
 export function ActivityForms({
   group,
   entry,
@@ -298,8 +303,8 @@ export function ActivityForms({
   album = false,
 }: {
   group: string;
-  entry: Pick<LibraryEntry, "review" | "spoiler">;
-  patch: (input: Pick<LibraryEntry, "review" | "spoiler">) => void;
+  entry: ReviewFields;
+  patch: (input: ReviewFields) => void;
   add: (fields: { date: string; note: string }, reset: () => void) => void;
   album?: boolean;
 }) {
@@ -311,7 +316,14 @@ export function ActivityForms({
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-bold [&::-webkit-details-marker]:hidden">
           <PenLine aria-hidden size={17} />
-          {entry.review ? "My review" : "Write a review"}{" "}
+          <span className="min-w-0">
+            {entry.review ? "My review" : "Write a review"}
+            {entry.review && entry.reviewAudience && (
+              <span className="block text-xs font-medium text-muted-foreground">
+                Feed · {audienceLabels[entry.reviewAudience]}
+              </span>
+            )}
+          </span>
           {entry.spoiler && (
             <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold">
               Spoilers
@@ -324,7 +336,7 @@ export function ActivityForms({
           />
         </summary>
         <form
-          key={String(entry.review) + entry.spoiler}
+          key={String(entry.review) + entry.spoiler + entry.reviewAudience}
           className="space-y-1.5"
           onSubmit={(event) => {
             event.preventDefault();
@@ -332,10 +344,13 @@ export function ActivityForms({
             patch({
               review: String(fields.get("review")).trim(),
               spoiler: fields.has("spoiler"),
+              ...(fields.has("reviewAudience") && {
+                reviewAudience: fields.get("reviewAudience") as Audience,
+              }),
             });
           }}
         >
-          <label className="block">
+          <label className="grid gap-1.5">
             My review
             <textarea
               className={fieldClass + " text-base sm:text-sm"}
@@ -354,6 +369,42 @@ export function ActivityForms({
             />
             Contains spoilers
           </label>
+          {entry.reviewAudience ? (
+            entry.review ? (
+              <p className="pb-2 text-sm text-muted-foreground">
+                Your review and rating update the{" "}
+                <Link
+                  className="font-semibold underline underline-offset-4"
+                  href="/profile?view=posts"
+                >
+                  Feed post
+                </Link>{" "}
+                ({audienceLabels[entry.reviewAudience]}).
+              </p>
+            ) : (
+              <label className="grid gap-1.5 pb-2">
+                <span className="font-semibold">Feed audience</span>
+                <select
+                  name="reviewAudience"
+                  defaultValue={entry.reviewAudience}
+                  className={fieldClass + " min-h-11 text-base sm:text-sm"}
+                >
+                  {Object.entries(audienceLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-sm text-muted-foreground">
+                  Your review will appear in Feed with any rating you give it.
+                </span>
+              </label>
+            )
+          ) : (
+            <p className="pb-2 text-sm text-muted-foreground">
+              Only you can see this review in your Library.
+            </p>
+          )}
           <Button size="sm">Save review</Button>
           {entry.review && (
             <Button
@@ -361,7 +412,13 @@ export function ActivityForms({
               size="sm"
               type="button"
               onClick={() => {
-                if (confirm("Delete this review?"))
+                if (
+                  confirm(
+                    entry.reviewAudience
+                      ? "Delete this review, its Feed post and all replies?"
+                      : "Delete this review?",
+                  )
+                )
                   patch({ review: null, spoiler: false });
               }}
             >

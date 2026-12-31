@@ -37,6 +37,7 @@ const message = (error: unknown) =>
 
 export function Remote<T>({
   path,
+  refreshOnReview,
   missing,
   loading,
   guestMessage,
@@ -44,6 +45,7 @@ export function Remote<T>({
   children,
 }: {
   path: string;
+  refreshOnReview?: boolean;
   guestMessage?: string;
   failureDisclosure?: string;
   missing?: ReactNode;
@@ -51,6 +53,12 @@ export function Remote<T>({
   children: (value: T, refresh: () => void) => ReactNode;
 }) {
   const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!refreshOnReview) return;
+    const reload = () => setRetry((n) => n + 1);
+    window.addEventListener("nerdo:review-change", reload);
+    return () => window.removeEventListener("nerdo:review-change", reload);
+  }, [refreshOnReview]);
   return (
     <Load
       key={path + ":" + retry}
@@ -220,6 +228,8 @@ export function useLibraryAction({ customSuccessFocus = false } = {}) {
       });
       if (customSuccessFocus) trigger.current = null;
       done(data);
+      if ("review" in payload || "rating" in payload)
+        window.dispatchEvent(new Event("nerdo:review-change"));
       setNotice(success);
       router.refresh();
     } catch (error) {

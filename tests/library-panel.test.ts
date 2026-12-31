@@ -1,9 +1,30 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { Personal } from "@/components/culture/personal";
+import { ActivityForms, Personal } from "@/components/culture/personal";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+it("discloses the initial Feed audience only to participants writing a new review", () => {
+  const editor = (
+    review: string | null,
+    reviewAudience: "members" | "private" | null,
+  ) =>
+    renderToStaticMarkup(
+      createElement(ActivityForms, {
+        group: "fixture",
+        entry: { review, spoiler: false, reviewAudience },
+        patch: vi.fn(),
+        add: vi.fn(),
+      }),
+    );
+  expect(editor(null, "members")).toContain('value="members" selected=""');
+  expect(editor(null, "members")).toContain("Only me");
+  expect(editor(null, null)).not.toContain("Feed audience");
+  expect(editor("Legacy", null)).toContain("Only you");
+  expect(editor("Shared", "private")).toContain("/profile?view=posts");
+  expect(editor("Shared", "private")).toContain("Feed · Only me");
+  expect(editor("Shared", "private")).not.toContain('name="reviewAudience"');
+});
 function panel(rating: number | null) {
   return renderToStaticMarkup(
     createElement(Personal, {

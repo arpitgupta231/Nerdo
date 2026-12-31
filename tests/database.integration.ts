@@ -1,4 +1,6 @@
 import { timeline, writeFeed } from "@/modules/feed-repository";
+import { feedData } from "@/modules/feed-contract";
+import { relatedPosts } from "@/modules/related-posts-repository";
 import { expect, it } from "vitest";
 import { asViewer } from "@/lib/database";
 import { findProfile } from "@/modules/profile-repository";
@@ -30,6 +32,111 @@ it("scopes Prisma to the authenticated role and isolates pooled viewer identitie
 });
 
 const url = new URL(process.env.DATABASE_URL!);
+it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
+  "keeps one review thread across Library edits, ratings and Feed audience changes",
+  async () => {
+    const db = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url.href }),
+    });
+    const writer = crypto.randomUUID(),
+      reader = crypto.randomUUID(),
+      id = crypto.randomUUID();
+    const save = (
+      fields: Omit<Parameters<typeof library.updateEntry>[1], "id">,
+    ) => asViewer(writer, (tx) => library.updateEntry(tx, { id, ...fields }));
+    const read = async () =>
+      feedData
+        .parse(await timeline(reader, { media: "tv" }))
+        .posts.filter((post) => post.author === writer);
+    try {
+      for (const uid of [writer, reader]) {
+        await db.$executeRaw`insert into auth.users(id) values (${uid}::uuid)`;
+        await db.$executeRaw`insert into public.profiles(id,username,display_name)
+          values (${uid}::uuid,${"qa_" + uid.slice(0, 8)},'Fixture')`;
+        await writeFeed(uid, { action: "join" });
+      }
+      await db.$executeRaw`insert into public.catalog_titles(id,kind,title) values (${id}::uuid,'tv','Pilot')`;
+      const { reviewAudience } = await save({ rating: 4.5 });
+      expect(reviewAudience).toBe("members");
+      expect(await read()).toEqual([]);
+      const publish = () =>
+        save({
+          review: "First watch",
+          reviewAudience: "members",
+          spoiler: true,
+        });
+      await Promise.all([publish(), publish()]);
+      const posts = await read();
+      expect(posts).toHaveLength(1);
+      const [post] = posts;
+      expect(post).toMatchObject({
+        title_id: id,
+        title: "Pilot",
+        destination: "feed",
+        community: null,
+        body: "First watch",
+        review: { rating: 4.5, kind: "tv", spoiler: true },
+      });
+      await expect(
+        save({ review: "Private draft", reviewAudience: "private" }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect((await read())[0].body).toBe("First watch");
+      await writeFeed(reader, { action: "heart", id: post.id });
+      await writeFeed(reader, {
+        action: "comment",
+        id: post.id,
+        body: "I agree",
+      });
+      await save({ review: "Another look", spoiler: false });
+      await save({ rating: null });
+      expect(await read()).toMatchObject([
+        {
+          id: post.id,
+          created: post.created,
+          body: "Another look",
+          review: { rating: null, spoiler: false },
+          hearts: 1,
+          liked: true,
+          comments: [{ body: "I agree" }],
+        },
+      ]);
+      expect(
+        (await relatedPosts(reader, { kind: "title", id })).posts,
+      ).toMatchObject([
+        {
+          id: post.id,
+          body: "Another look",
+          review: { rating: null, spoiler: false },
+        },
+      ]);
+      await writeFeed(writer, {
+        action: "audience",
+        id: post.id,
+        audience: "private",
+      });
+      expect(
+        await save({ review: "Only me", reviewAudience: "members" }),
+      ).toMatchObject({ reviewAudience: "private" });
+      expect(await read()).toEqual([]);
+      expect(
+        await asViewer(writer, (tx) =>
+          library.list(tx, { view: "diary", page: 1 }),
+        ),
+      ).toMatchObject({
+        total: 1,
+        items: [{ review: "Only me", reviewAudience: "private" }],
+      });
+      await save({ review: null });
+      expect((await timeline(writer, { member: writer })).posts).toEqual([]);
+      expect(await tasteFor(writer)).toMatchObject({ ratings: 0, viewings: 1 });
+    } finally {
+      for (const uid of [writer, reader])
+        await db.$executeRaw`delete from auth.users where id=${uid}::uuid`;
+      await db.$executeRaw`delete from public.catalog_titles where id=${id}::uuid`;
+      await db.$disconnect();
+    }
+  },
+);
 it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
   "writes and removes a private library on disposable local Postgres",
   async () => {

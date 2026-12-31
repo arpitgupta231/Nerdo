@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ApiError } from "@/lib/api/http";
+import { audience } from "./feed-contract";
 
 const id = z.uuid();
 const text = (max: number) =>
@@ -49,21 +50,26 @@ export function libraryQuery(request: Request) {
   return parsed.data;
 }
 const ratingValue = z.number().min(0.5).max(5).multipleOf(0.5).nullable();
-export const entryPatch = z
+export const activityPatch = z
   .strictObject({
-    id,
     rating: ratingValue.optional(),
     review: text(5000).min(1).nullable().optional(),
+    reviewAudience: audience.optional(),
     spoiler: z.boolean().optional(),
     favourite: z.boolean().optional(),
     watchlist: z.boolean().optional(),
   })
   .refine(
     (v) =>
-      Object.keys(v).length > 1 &&
+      (v.rating !== undefined ||
+        v.review !== undefined ||
+        v.favourite !== undefined ||
+        v.watchlist !== undefined) &&
+      (v.reviewAudience === undefined || typeof v.review === "string") &&
       (v.spoiler === undefined || v.review !== undefined) &&
       !(v.review === null && v.spoiler),
   );
+export const entryPatch = activityPatch.safeExtend({ id });
 export const logEntry = z.strictObject({
   id,
   date: z.iso

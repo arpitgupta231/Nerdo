@@ -29,6 +29,7 @@ vi.mock("@/lib/database", () => ({
 vi.mock("@/modules/library-repository", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/library-repository")>()),
   albumRating: mocks.albumRating,
+  initialReviewAudience: async () => "members",
   addLog: mocks.addLog,
   updateEntry: mocks.updateEntry,
 }));
@@ -91,6 +92,7 @@ it("creates only a server-confirmed edition and returns only the current memberâ
   const initial = await get();
   expect((await initial.json()).data).toEqual({
     target: source,
+    reviewAudience: "members",
     rating: null,
     favourite: false,
     ...defaults,
@@ -353,12 +355,19 @@ function listen(payload: object) {
 it("saves and clears private album reviews through the resolved member entry", async () => {
   const identity = { source, target: source };
   expect(
-    (await patch({ ...identity, review: "  private ", spoiler: true })).status,
+    (
+      await patch({
+        ...identity,
+        review: "  private ",
+        spoiler: true,
+        reviewAudience: "private",
+      })
+    ).status,
   ).toBe(200);
   expect(mocks.importAlbum).toHaveBeenCalledWith(source, details);
   expect(mocks.updateEntry).toHaveBeenCalledWith(
     expect.objectContaining({ id: "member" }),
-    { id, review: "private", spoiler: true },
+    { id, review: "private", spoiler: true, reviewAudience: "private" },
   );
   mocks.findAlbum.mockResolvedValue({ id, target: source });
   expect((await patch({ ...identity, review: null })).status).toBe(200);
@@ -374,6 +383,8 @@ it("rejects orphan spoiler flags, empty reviews, forged metadata and invalid lis
     { review: null, spoiler: true },
     { review: " " },
     { review: "x".repeat(5001) },
+    { reviewAudience: "members", rating: 5 },
+    { reviewAudience: "public", review: "text" },
     { rating: 3, title: "forged" },
   ]) {
     expect((await patch({ source, target: source, ...input })).status).toBe(

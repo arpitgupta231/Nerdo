@@ -59,8 +59,12 @@ export default function Privacy() {
       <section>
         <h2>Control what you share</h2>
         <p>
-          Feed participation and taste matching are optional. Posts start as
-          Only me; Mutuals and Members share with the specified participants.
+          Feed participation and taste matching are optional. Standalone posts
+          start as Only me. If you participate in Feed, saving a new written
+          review also posts it with its media tag and current rating, if any.
+          The review editor starts at Members. You can choose Mutuals or Only me
+          before saving. Edits and rating changes update that post. Deleting the
+          review removes the post and its replies. Rating alone creates no post.
           Member profiles show the social handle, follower and following counts
           and lists that the viewing participant is allowed to see, and posts
           within their current audiences. Sharing your overview is off by

@@ -57,6 +57,9 @@ it("keeps spoiler and review writes consistent", () => {
     { review: null, spoiler: true },
     { review: " " },
     { review: "a".repeat(5001) },
+    { reviewAudience: "members", rating: 4 },
+    { reviewAudience: "members", review: null },
+    { reviewAudience: "everyone", review: "draft" },
     {},
   ])
     expect(entryPatch.safeParse({ id, ...input }).success).toBe(false);
@@ -99,11 +102,14 @@ it("uses the verified viewer and sends only the requested updates", async () => 
   member();
   const review = "It's great!";
   mocks.query
+    .mockResolvedValueOnce([])
     .mockResolvedValueOnce([
       { rating: 4, review, favourite: true, watchlist: false, spoiler: false },
     ])
     .mockResolvedValueOnce([{ average: 4, ratingCount: 1 }]);
-  const response = await PATCH(json("PATCH", { id, review }));
+  const response = await PATCH(
+    json("PATCH", { id, review, reviewAudience: "mutuals" }),
+  );
   expect(response.status).toBe(200);
   expect((await response.json()).data).toMatchObject({
     average: 4,
@@ -111,9 +117,10 @@ it("uses the verified viewer and sends only the requested updates", async () => 
   });
   expect(mocks.asViewer).toHaveBeenCalledWith(owner, expect.any(Function));
   expect(mocks.revalidatePath.mock.calls.flat()).toEqual(
-    expect.arrayContaining(["/profile", "/library", "/taste"]),
+    expect.arrayContaining(["/profile", "/library", "/taste", "/feed"]),
   );
-  const args = mocks.query.mock.calls[0];
+  expect(mocks.query.mock.calls[0]).toContain("mutuals");
+  const args = mocks.query.mock.calls[1];
   expect(args).toContain(review);
   const updates = (args.at(-1) as Prisma.Sql).text;
   expect(updates).toContain("review=excluded.review");

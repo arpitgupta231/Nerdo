@@ -138,8 +138,8 @@ export function Communities({ data }: { data: CommunityDirectory }) {
         {!data.participating && (
           <p className="mt-3 rounded-lg bg-primary/10 p-3 text-sm leading-relaxed">
             Joining a topic also enables member participation and shares your
-            handle with other members. Your library, reviews, diary and Taste
-            stay private.
+            handle with other members. Your library, existing reviews, diary and
+            Taste stay private.
           </p>
         )}
         {data.items.length > 0 && (
@@ -381,7 +381,7 @@ export function CommunityInfo({
       {!participating && (
         <p className="text-xs leading-relaxed text-muted-foreground">
           Joining also lists your handle in the member directory. Your library,
-          reviews, diary and Taste stay private.
+          existing reviews, diary and Taste stay private.
         </p>
       )}
       {!compact && membershipAction}

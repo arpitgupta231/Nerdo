@@ -23,7 +23,20 @@ async function one<T>(rows: Promise<T[]>) {
   if (!item) throw missing();
   return item;
 }
-const state = Prisma.sql`e.rating,e.review,coalesce(e.spoiler,false) as spoiler,
+// Before the first review, show the proposed audience only to an active member.
+// Once saved, the post is the sole source of audience and withdrawal state.
+const newReviewAudience = Prisma.sql`case when exists(
+  select from expression.members where id=auth.uid()
+) then 'members' end`;
+export async function initialReviewAudience(db: DB) {
+  const row = await one(db.$queryRaw<Pick<LibraryEntry, "reviewAudience">[]>`
+    select ${newReviewAudience} as "reviewAudience"`);
+  return row.reviewAudience;
+}
+const reviewAudience = Prisma.sql`case when e.review is null then ${newReviewAudience}
+ else (select p.audience from expression.posts p
+       where p.author=auth.uid() and p.review_title_id=t.id) end as "reviewAudience"`;
+const state = Prisma.sql`e.rating,e.review,${reviewAudience},coalesce(e.spoiler,false) as spoiler,
  coalesce(e.favourite,false) as favourite,coalesce(e.watchlist,false) as watchlist`;
 
 export function collections(db: DB, titleId: string | null = null) {
@@ -136,6 +149,7 @@ export async function list(
         title,
         rating,
         review,
+        reviewAudience,
         spoiler,
         favourite,
         watchlist,
@@ -147,6 +161,7 @@ export async function list(
         title,
         rating,
         review,
+        reviewAudience,
         spoiler,
         favourite,
         watchlist,
@@ -178,6 +193,10 @@ export async function updateEntry(
     changes.push(Prisma.sql`watchlist=excluded.watchlist`);
   if (input.favourite !== undefined)
     changes.push(Prisma.sql`favourite=excluded.favourite`);
+  // The trigger consumes this only on the transition from no review to text.
+  // Scope it to this viewer transaction and clear it on an omitted audience.
+  if (input.review)
+    await db.$queryRaw`select set_config('nerdo.review_audience',${input.reviewAudience ?? ""},true)`;
   const updated = await one(db.$queryRaw<LibraryEntry[]>`
  insert into public.library_entries (user_id,title_id,rating,review,spoiler,favourite,watchlist)
  select auth.uid(),t.id,${input.rating ?? null}::float8,${input.review ?? null}::text,
@@ -199,10 +218,26 @@ export async function updateEntry(
       : Prisma.empty;
   // Read the AFTER-trigger aggregate in the same round trip.
   const aggregate = await one(db.$queryRaw<
-    Pick<UpdatedEntry, "average" | "ratingCount">[]
+    Pick<UpdatedEntry, "average" | "ratingCount" | "reviewAudience">[]
   >`
-    ${log} select average,rating_count as "ratingCount" from public.catalog_titles where id=${input.id}::uuid
+    ${log} select t.average,t.rating_count as "ratingCount",${reviewAudience}
+    from public.catalog_titles t join public.library_entries e on e.title_id=t.id
+    where t.id=${input.id}::uuid and e.user_id=auth.uid()
   `);
+  // Another tab can create a post while the new-review editor is open.
+  // Roll back the edit if its text would reach a wider audience than selected.
+  if (
+    input.reviewAudience &&
+    aggregate.reviewAudience &&
+    input.reviewAudience !== aggregate.reviewAudience &&
+    (input.reviewAudience === "private" ||
+      aggregate.reviewAudience === "members")
+  )
+    throw new ApiError(
+      409,
+      "conflict",
+      "The review audience changed. Reload before saving.",
+    );
   return { ...updated, ...aggregate };
 }
 
@@ -257,19 +292,8 @@ export async function setMembership(
 }
 
 export function albumRating(db: DB, id: string) {
-  return one(db.$queryRaw<
-    Pick<
-      UpdatedEntry,
-      | "rating"
-      | "favourite"
-      | "average"
-      | "ratingCount"
-      | "review"
-      | "spoiler"
-      | "watchlist"
-    >[]
-  >`
- select e.rating,e.review,coalesce(e.watchlist,false) as watchlist,coalesce(e.spoiler,false) as spoiler,coalesce(e.favourite,false) as favourite,t.average,t.rating_count as "ratingCount" from public.catalog_titles t
+  return one(db.$queryRaw<UpdatedEntry[]>`
+ select ${state},t.average,t.rating_count as "ratingCount" from public.catalog_titles t
  left join public.library_entries e on e.title_id=t.id and e.user_id=auth.uid()
  where t.id=${id}::uuid and t.kind='album'`);
 }
