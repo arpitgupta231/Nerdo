@@ -7,7 +7,8 @@ import type { Community } from "./discovery-contract";
 // Both readers use the same post RLS and public catalogue metadata. Neither
 // reads another member's Library, revision history or diary.
 export const reviewFields = Prisma.sql`case when p.review_title_id is not null then
-  json_build_object('kind',t.kind,'rating',p.review_rating,'spoiler',p.review_spoiler,
+  json_build_object('kind',t.kind,'rating',p.review_rating,
+    'repeat',coalesce((to_jsonb(p)->>'review_repeat')::boolean,false),'spoiler',p.review_spoiler,
     'date',t.date,'poster',t.poster,'artists',t.artists) end as review`;
 
 // Check before calling a provider. The eventual write is independently protected by RLS.

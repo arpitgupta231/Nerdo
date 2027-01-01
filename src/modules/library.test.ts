@@ -53,6 +53,10 @@ it("keeps spoiler and review writes consistent", () => {
     entryPatch.parse({ id, review: " Hello ", spoiler: true }).review,
   ).toBe("Hello");
   for (const input of [
+    { repeatOn: "2025-01-01", rating: 4 },
+    { repeatOn: null, review: null },
+    { repeatOn: "9999-12-31", review: "Hello" },
+    { repeatOn: true, review: "Hello" },
     { spoiler: true },
     { review: null, spoiler: true },
     { review: " " },

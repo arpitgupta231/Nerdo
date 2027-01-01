@@ -66,8 +66,27 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
           matches((await relatedPosts(reader, { kind: "title", id })).posts),
         ).toBe(visible);
       };
+      const repeatOn = "2001-01-01";
+      const logs = () =>
+        asViewer(writer, (tx) => library.list(tx, { view: "diary", page: 1 }));
+      await expect(
+        save({ review: "First", repeatOn, reviewAudience: "members" }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect((await logs()).total).toBe(0);
       await save({ review: "Personal", reviewAudience: "private" });
       expect((await timeline(writer, { member: writer })).posts).toEqual([]);
+      expect((await logs()).total).toBe(1);
+      expect(await save({ review: "Private repeat", repeatOn })).toMatchObject({
+        reviewRepeat: true,
+      });
+      expect((await timeline(writer, { member: writer })).posts).toEqual([]);
+      const privateLog = (await logs()).items.find(
+        (row) => row.date === repeatOn,
+      )!;
+      await asViewer(writer, (tx) =>
+        library.removeLog(tx, { id: privateLog.diaryId! }),
+      );
+      expect((await save({ review: "Personal" })).reviewRepeat).toBe(false);
       await save({ review: null });
       await save({ review: "One way", reviewAudience: "followers", rating: 4 });
       await surfaces(false);
@@ -175,9 +194,26 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
         review: { rating: 4.5, kind: "tv", spoiler: true },
       });
       await expect(
-        save({ review: "Private draft", reviewAudience: "private" }),
+        save({ review: "Private draft", reviewAudience: "private", repeatOn }),
       ).rejects.toMatchObject({ status: 409 });
+      expect((await logs()).total).toBe(1);
       expect((await read())[0].body).toBe("First watch");
+      expect(post.review?.repeat).toBe(false);
+      const repeat = () =>
+        save({
+          review: "First watch",
+          repeatOn,
+          previousReviewAudience: "members",
+          reviewAudience: "members",
+        });
+      await Promise.all([repeat(), repeat()]);
+      await repeat();
+      expect((await logs()).total).toBe(2);
+      expect((await read())[0].review?.repeat).toBe(true);
+      expect(
+        (await relatedPosts(reader, { kind: "title", id })).posts[0].review
+          ?.repeat,
+      ).toBe(true);
       await writeFeed(reader, { action: "heart", id: post.id });
       await writeFeed(reader, {
         action: "comment",
@@ -191,7 +227,7 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
           id: post.id,
           created: post.created,
           body: "Another look",
-          review: { rating: null, spoiler: false },
+          review: { rating: null, spoiler: false, repeat: true },
           hearts: 1,
           liked: true,
           comments: [{ body: "I agree" }],
@@ -203,9 +239,18 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
         {
           id: post.id,
           body: "Another look",
-          review: { rating: null, spoiler: false },
+          review: { rating: null, spoiler: false, repeat: true },
         },
       ]);
+      expect((await logs()).total).toBe(2);
+      await save({ review: "Another look", repeatOn: null });
+      expect((await read())[0].review?.repeat).toBe(false);
+      const repeatLog = (await logs()).items.find(
+        (row) => row.date === repeatOn,
+      )!;
+      await asViewer(writer, (tx) =>
+        library.removeLog(tx, { id: repeatLog.diaryId! }),
+      );
       await writeFeed(writer, {
         action: "audience",
         id: post.id,
@@ -267,7 +312,19 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
       expect(await read()).toMatchObject([
         { id: post.id, audience: "members" },
       ]);
-      await save({ review: null });
+      const [confirmation, deletion] = await Promise.allSettled([
+        repeat(),
+        save({ review: null }),
+      ]);
+      expect(deletion.status).toBe("fulfilled");
+      if (confirmation.status === "rejected")
+        expect(confirmation.reason).toMatchObject({ status: 409 });
+      expect((await logs()).total).toBe(
+        confirmation.status === "fulfilled" ? 2 : 1,
+      );
+      expect(
+        await asViewer(writer, (tx) => library.entry(tx, id)),
+      ).toMatchObject({ review: null, reviewRepeat: false });
       await expect(
         save({
           review: "Deleted",

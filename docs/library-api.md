@@ -30,6 +30,10 @@ Send JSON bodies, including on DELETE. A successful PATCH on the library returns
 
 Ratings are native values from 0.5 through 5 in half-star steps. Null clears a rating or review. Supply spoiler alongside review to change its warning. Reviews must contain 1–5,000 characters after trimming, subject to the API body-size limit. Clients must conceal spoiler text until the owner explicitly reveals it. A review belongs to a title, while repeat diary entries record individual viewings with optional notes. Diary dates accept the next UTC day to accommodate local time zones.
 
+The owner can send `repeatOn` with written review text on either Library PATCH endpoint when `canRepeat` is true. A date uses the Diary date rules and confirms a new watch or listen after a previous log. Retries while labeled reuse that entry. Omit the field on routine edits. Null removes the label and keeps the Diary entry. Deleting the linked log clears the label. Deleting the review leaves the Diary intact. No historical review is labeled automatically.
+
+Owner responses include `reviewRepeat` for the editor. A shared post exposes only `review.repeat` under its existing audience. Private saving never publishes the log or creates a post.
+
 Deleting a collection removes its memberships only. Favourites, watchlist status, ratings, diary entries and reviews remain independent.
 
 ## Album ratings

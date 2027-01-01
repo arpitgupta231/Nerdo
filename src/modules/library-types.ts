@@ -4,6 +4,8 @@ import type { ReviewRoute } from "./feed-contract";
 export type LibraryEntry = {
   rating: number | null;
   review: string | null;
+  reviewRepeat?: boolean;
+  canRepeat?: boolean;
   reviewAudience?: ReviewRoute | null;
   spoiler: boolean;
   favourite: boolean;

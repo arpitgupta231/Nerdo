@@ -21,6 +21,11 @@ export function PostBody({ body, review }: Post) {
             {review.rating} / 5
           </span>
         )}
+        {review.repeat && (
+          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+            {review.kind === "album" ? "Relistened" : "Rewatched"}
+          </span>
+        )}
       </div>
       {review.spoiler ? (
         <details key={body}>

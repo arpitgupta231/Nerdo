@@ -33,11 +33,17 @@ export async function initialReviewAudience(db: DB) {
     select ${newReviewAudience} as "reviewAudience"`);
   return row.reviewAudience;
 }
-const reviewAudience = Prisma.sql`case when e.review is null then ${newReviewAudience}
+// Keep existing reads and edits available while the Preview awaits migration.
+const repeatAvailable = Prisma.sql`to_regprocedure('expression.set_review_repeat(uuid,date,uuid)') is not null`;
+const reviewState = Prisma.sql`
+ (to_jsonb(e)->>'review_repeat_id' is not null) as "reviewRepeat",
+ (${repeatAvailable} and exists(select from public.diary d
+   where d.user_id=auth.uid() and d.title_id=t.id)) as "canRepeat",
+ case when e.review is null then ${newReviewAudience}
  else (select case when p.audience='members' and p.destination<>'feed'
        then 'community:'||p.destination else p.audience end from expression.posts p
        where p.author=auth.uid() and p.review_title_id=t.id) end as "reviewAudience"`;
-const state = Prisma.sql`e.rating,e.review,${reviewAudience},coalesce(e.spoiler,false) as spoiler,
+const state = Prisma.sql`e.rating,e.review,${reviewState},coalesce(e.spoiler,false) as spoiler,
  coalesce(e.favourite,false) as favourite,coalesce(e.watchlist,false) as watchlist`;
 
 export function collections(db: DB, titleId: string | null = null) {
@@ -151,6 +157,8 @@ export async function list(
         rating,
         review,
         reviewAudience,
+        canRepeat,
+        reviewRepeat,
         spoiler,
         favourite,
         watchlist,
@@ -163,6 +171,8 @@ export async function list(
         rating,
         review,
         reviewAudience,
+        canRepeat,
+        reviewRepeat,
         spoiler,
         favourite,
         watchlist,
@@ -203,6 +213,20 @@ export async function updateEntry(
         : (input.reviewAudience ?? "");
     await db.$queryRaw`select set_config('nerdo.review_audience',${initial},true)`;
   }
+  // Check before the first-activity trigger can create an initial log.
+  let priorLog: string | undefined;
+  if (input.repeatOn !== undefined) {
+    const [prior] = await db.$queryRaw<{ ready: boolean; id: string }[]>`
+      select id,${repeatAvailable} as ready from public.diary
+      where user_id=auth.uid() and title_id=${input.id}::uuid limit 1`;
+    if (!prior?.ready)
+      throw new ApiError(
+        409,
+        "conflict",
+        "Reload your Diary before logging a repeat.",
+      );
+    priorLog = prior.id;
+  }
   const updated = await one(db.$queryRaw<LibraryEntry[]>`
  insert into public.library_entries (user_id,title_id,rating,review,spoiler,favourite,watchlist)
  select auth.uid(),t.id,${input.rating ?? null}::float8,${input.review ?? null}::text,
@@ -223,6 +247,16 @@ export async function updateEntry(
         "The review audience changed. Reload before saving.",
       );
   }
+  if (priorLog && input.repeatOn !== undefined) {
+    const [result] = await db.$queryRaw<{ saved: boolean }[]>`
+      select expression.set_review_repeat(${input.id}::uuid,${input.repeatOn}::date,${priorLog}::uuid) as saved`;
+    if (!result?.saved)
+      throw new ApiError(
+        409,
+        "conflict",
+        "The review changed. Reload before saving.",
+      );
+  }
   // The upsert holds the (owner, title) lock until commit. The next statement
   // sees any prior writer's log, even when two first ratings race. Reuse manual
   // logs too. Diary reads join the current review/rating without copying either.
@@ -237,9 +271,16 @@ export async function updateEntry(
       : Prisma.empty;
   // Read the AFTER-trigger aggregate in the same round trip.
   const aggregate = await one(db.$queryRaw<
-    Pick<UpdatedEntry, "average" | "ratingCount" | "reviewAudience">[]
+    Pick<
+      UpdatedEntry,
+      | "average"
+      | "ratingCount"
+      | "reviewAudience"
+      | "canRepeat"
+      | "reviewRepeat"
+    >[]
   >`
-    ${log} select t.average,t.rating_count as "ratingCount",${reviewAudience}
+    ${log} select t.average,t.rating_count as "ratingCount",${reviewState}
     from public.catalog_titles t join public.library_entries e on e.title_id=t.id
     where t.id=${input.id}::uuid and e.user_id=auth.uid()
   `);

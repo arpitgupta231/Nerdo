@@ -652,6 +652,12 @@
                           "pattern": "^(members|mutuals|private|followers|community:(?!feed$)[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?)$",
                           "nullable": true,
                           "description": "Current Feed audience for this review, or the suggested audience for a new review. Null means Library only."
+                        },
+                        "reviewRepeat": {
+                          "type": "boolean"
+                        },
+                        "canRepeat": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -2308,6 +2314,12 @@
                     "type": "string",
                     "pattern": "^(members|mutuals|private|followers|community:(?!feed$)[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?)$",
                     "description": "Current audience displayed when editing a linked review. The review and audience are saved together. A stale or missing link returns 409."
+                  },
+                  "repeatOn": {
+                    "type": "string",
+                    "format": "date",
+                    "nullable": true,
+                    "description": "Explicitly log a repeat on this date with a written review. Requires a prior Diary entry. Null removes the label and keeps the log. Omit to preserve."
                   }
                 },
                 "allOf": [
@@ -2338,6 +2350,24 @@
                       },
                       {
                         "required": ["reviewAudience"]
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "not": {
+                          "required": ["repeatOn"]
+                        }
+                      },
+                      {
+                        "required": ["review"],
+                        "properties": {
+                          "review": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
                       }
                     ]
                   }
@@ -4050,6 +4080,12 @@
                   "pattern": "^(members|mutuals|private|followers|community:(?!feed$)[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?)$",
                   "nullable": true,
                   "description": "Current Feed audience for this review, or the suggested audience for a new review. Null means Library only."
+                },
+                "reviewRepeat": {
+                  "type": "boolean"
+                },
+                "canRepeat": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -4136,6 +4172,12 @@
                 "pattern": "^(members|mutuals|private|followers|community:(?!feed$)[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?)$",
                 "nullable": true,
                 "description": "Current Feed audience for this review, or the suggested audience for a new review. Null means Library only."
+              },
+              "reviewRepeat": {
+                "type": "boolean"
+              },
+              "canRepeat": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -4278,6 +4320,12 @@
             "type": "string",
             "pattern": "^(members|mutuals|private|followers|community:(?!feed$)[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?)$",
             "description": "Current audience displayed when editing a linked review. The review and audience are saved together. A stale or missing link returns 409."
+          },
+          "repeatOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Explicitly log a repeat on this date with a written review. Requires a prior Diary entry. Null removes the label and keeps the log. Omit to preserve."
           }
         },
         "required": ["id"],
@@ -4312,6 +4360,24 @@
               },
               {
                 "required": ["reviewAudience"]
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "not": {
+                  "required": ["repeatOn"]
+                }
+              },
+              {
+                "required": ["review"],
+                "properties": {
+                  "review": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
               }
             ]
           }
@@ -4782,6 +4848,12 @@
             "pattern": "^(members|mutuals|private|followers|community:(?!feed$)[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?)$",
             "nullable": true,
             "description": "Current Feed audience for this review, or the suggested audience for a new review. Null means Library only."
+          },
+          "reviewRepeat": {
+            "type": "boolean"
+          },
+          "canRepeat": {
+            "type": "boolean"
           }
         }
       },
@@ -4818,6 +4890,11 @@
             "items": {
               "type": "string"
             }
+          },
+          "repeat": {
+            "type": "boolean",
+            "default": false,
+            "description": "Explicitly confirmed rewatch or relisten."
           }
         },
         "required": ["kind", "rating", "spoiler", "date", "poster", "artists"]

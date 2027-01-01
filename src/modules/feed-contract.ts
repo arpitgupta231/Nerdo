@@ -21,6 +21,7 @@ export type Audience = z.infer<typeof audience>;
 export const postReview = z.object({
   kind: z.enum(["movie", "tv", "album"]),
   rating: z.number().min(0.5).max(5).multipleOf(0.5).nullable(),
+  repeat: z.boolean().optional(),
   spoiler: z.boolean(),
   date: z.string().nullable(),
   poster: z.string().nullable(),

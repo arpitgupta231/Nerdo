@@ -302,7 +302,10 @@ export function Personal({
   );
 }
 
-type ReviewFields = Pick<LibraryEntry, "review" | "spoiler" | "reviewAudience">;
+type ReviewFields = Pick<
+  LibraryEntry,
+  "review" | "spoiler" | "reviewAudience" | "reviewRepeat" | "canRepeat"
+>;
 
 function ReviewActions({
   entry,
@@ -375,7 +378,10 @@ export function ActivityForms({
   group: string;
   entry: ReviewFields;
   patch: (
-    input: ReviewFields & { previousReviewAudience?: ReviewRoute },
+    input: ReviewFields & {
+      previousReviewAudience?: ReviewRoute;
+      repeatOn?: string | null;
+    },
   ) => void;
   add: (fields: { date: string; note: string }, reset: () => void) => void;
   album?: boolean;
@@ -418,7 +424,12 @@ export function ActivityForms({
           />
         </summary>
         <form
-          key={String(entry.review) + entry.spoiler + entry.reviewAudience}
+          key={
+            String(entry.review) +
+            entry.spoiler +
+            entry.reviewAudience +
+            entry.reviewRepeat
+          }
           className="space-y-1.5"
           onSubmit={(event) => {
             event.preventDefault();
@@ -434,6 +445,10 @@ export function ActivityForms({
             patch({
               review: String(fields.get("review")).trim(),
               spoiler: fields.has("spoiler"),
+              ...(entry.canRepeat &&
+                fields.has("repeat") !== !!entry.reviewRepeat && {
+                  repeatOn: fields.has("repeat") ? today() : null,
+                }),
               ...(entry.review &&
                 entry.reviewAudience && {
                   previousReviewAudience: entry.reviewAudience,
@@ -461,6 +476,23 @@ export function ActivityForms({
             />
             Contains spoilers
           </label>
+          {entry.canRepeat && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                name="repeat"
+                defaultChecked={entry.reviewRepeat}
+              />
+              <span>
+                {album ? "Relistened" : "Rewatched"}
+                <span className="block text-xs text-muted-foreground">
+                  {entry.reviewRepeat
+                    ? "Removing the label keeps your Diary entry."
+                    : "Adds a new Diary entry for today."}
+                </span>
+              </span>
+            </label>
+          )}
           <ReviewActions entry={entry} directory={directory} />
           {entry.review && entry.reviewAudience && (
             <Link
