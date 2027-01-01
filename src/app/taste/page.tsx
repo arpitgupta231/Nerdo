@@ -5,6 +5,8 @@ import { via } from "@/lib/return-route";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/modules/viewer";
 import { portraitFor } from "@/modules/taste-repository";
+import { tasteSharingFor } from "@/modules/taste-sharing-repository";
+import { TasteSharing } from "@/components/taste-sharing";
 import { discoveryPage } from "@/modules/discovery";
 import { TasteMatching } from "@/components/communities";
 import {
@@ -35,7 +37,23 @@ export default async function Taste({
 }
 
 async function Portrait({ id, username }: { id: string; username: string }) {
-  return <TastePortrait username={username} portrait={await portraitFor(id)} />;
+  const [portrait, state] = await Promise.all([
+    portraitFor(id),
+    tasteSharingFor(id).catch(() => null),
+  ]);
+  return (
+    <TastePortrait
+      username={username}
+      portrait={portrait}
+      sharing={
+        state ? (
+          <TasteSharing state={state} />
+        ) : (
+          <p role="status">Taste sharing is unavailable. Try again later.</p>
+        )
+      }
+    />
+  );
 }
 
 async function Matching({ id, username }: { id: string; username: string }) {

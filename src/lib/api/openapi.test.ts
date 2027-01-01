@@ -32,5 +32,6 @@ it("validates the published OpenAPI contract", async () => {
     "/profile-sharing",
     "/related-posts",
     "/taste",
+    "/taste/sharing",
   ]);
 });

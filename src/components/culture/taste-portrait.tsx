@@ -226,9 +226,11 @@ export function TasteSections({ active }: { active: "portrait" | "matching" }) {
 export function TastePortrait({
   username,
   portrait,
+  sharing,
 }: {
   username: string;
   portrait: Portrait;
+  sharing?: React.ReactNode;
 }) {
   const { titleCount, genres, directors, artists, decades, languages } =
     portrait;
@@ -249,6 +251,7 @@ export function TastePortrait({
         )}
       </header>
       <TasteSections active="portrait" />
+      {sharing}
       {titleCount === 0 ? (
         <section className="space-y-5 border-l-4 border-primary bg-foreground/5 p-5 sm:space-y-4 sm:p-8">
           <h2 className="text-3xl">What did you watch or play last?</h2>
@@ -327,8 +330,7 @@ export function TastePortrait({
           </details>
           <aside className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-foreground/30 pt-4 max-sm:gap-y-4 max-sm:pt-6">
             <p className="max-w-md text-sm">
-              Your taste stays private. You choose which genres to use for
-              matching.
+              You choose which genres to use for matching.
             </p>
             <Link
               className={accent + " max-w-full text-center"}
