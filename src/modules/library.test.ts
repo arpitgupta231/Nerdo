@@ -60,6 +60,9 @@ it("keeps spoiler and review writes consistent", () => {
     { reviewAudience: "members", rating: 4 },
     { reviewAudience: "members", review: null },
     { reviewAudience: "everyone", review: "draft" },
+    { reviewAudience: "community:feed", review: "draft" },
+    { reviewAudience: "community:", review: "draft" },
+    { reviewAudience: "followers", rating: 4 },
     { previousReviewAudience: "members", review: "draft" },
     {
       previousReviewAudience: "unknown",

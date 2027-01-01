@@ -14,14 +14,17 @@ import {
 import { formatSocialTime } from "@/lib/social-time";
 import Link from "next/link";
 import Image from "next/image";
-import { Audience } from "./audience";
+import {
+  PostDestinationPicker,
+  canPostTo,
+  type PostDestination,
+} from "./audience";
 import { PostBody } from "./post-body";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import {
   ArrowDown,
   ArrowUpRight,
-  ChevronDown,
   Heart,
   LockKeyhole,
   MessageCircle,
@@ -67,65 +70,6 @@ type Props = {
 };
 const actionStyle =
   "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-bold tabular-nums text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground aria-disabled:cursor-wait";
-
-type PostDestination = "feed" | Community;
-
-export function canPostTo(
-  destination: PostDestination,
-  joined: readonly Community[],
-  audience: Post["audience"],
-) {
-  return (
-    destination === "feed" ||
-    (joined.includes(destination) && audience === "members")
-  );
-}
-
-export function PostDestinationPicker({
-  value,
-  joined,
-  change,
-  disabled = false,
-  communityDirectory = [],
-}: {
-  value: PostDestination;
-  joined: readonly Community[];
-  change: (next: PostDestination) => void;
-  disabled?: boolean;
-  communityDirectory?: readonly CommunityRecord[];
-}) {
-  return (
-    <label className="relative flex min-w-0 w-fit max-w-full min-h-11 items-center gap-2 rounded-lg border border-foreground/25 bg-surface px-3 text-sm">
-      <span className="shrink-0 font-semibold text-muted-foreground">
-        Post to
-      </span>
-      <select
-        aria-label="Post destination"
-        value={value}
-        disabled={disabled}
-        className="min-h-11 min-w-0 cursor-pointer appearance-none bg-transparent pr-6 font-bold"
-        onChange={(e) => change(e.target.value as PostDestination)}
-      >
-        <option value="feed">Feed</option>
-        {joined.map((key) => (
-          <option key={key} value={key}>
-            {communityPresentation(key, communityDirectory).name}
-          </option>
-        ))}
-        {value !== "feed" && !joined.includes(value) && (
-          <option value={value} disabled>
-            {communityPresentation(value, communityDirectory).name} (not joined)
-          </option>
-        )}
-      </select>
-      <ChevronDown
-        aria-hidden
-        size={15}
-        className="pointer-events-none absolute right-3"
-      />
-    </label>
-  );
-}
 
 function PostCommunity({
   post,
@@ -282,11 +226,11 @@ export function MemberFeed({
     const params = [base, value].filter(Boolean).join("&");
     return params ? "/feed?" + params : "/feed";
   }
-  const [audience, setAudience] = useState<Post["audience"]>("private");
+
   const [postDestination, setPostDestination] = useState<PostDestination>(
-    topic && joinedCommunities.includes(topic) ? topic : "feed",
+    topic && joinedCommunities.includes(topic) ? `community:${topic}` : "",
   );
-  const postReady = canPostTo(postDestination, joinedCommunities, audience);
+  const postReady = canPostTo(postDestination, joinedCommunities);
   const focus = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const continuous = !personal && !topic && !query.member && !query.olderReply;
@@ -306,9 +250,10 @@ export function MemberFeed({
     if (!panel) {
       if (title === "New post" && !draft.trim() && !selected) {
         setPostDestination(
-          topic && joinedCommunities.includes(topic) ? topic : "feed",
+          topic && joinedCommunities.includes(topic)
+            ? `community:${topic}`
+            : "",
         );
-        setAudience("private");
       }
       const candidate =
         trigger ??
@@ -321,14 +266,7 @@ export function MemberFeed({
     setFeedback(null);
     setPanel({ title, id, audience });
   }
-  function send(
-    c:
-      | Command
-      | (Extract<Command, { action: "post" }> & {
-          destination: PostDestination;
-        }),
-    done?: () => void,
-  ) {
+  function send(c: Command, done?: () => void) {
     if (busy) return;
     const postId =
       continuous &&
@@ -370,10 +308,7 @@ export function MemberFeed({
           // A reopened composer may already contain a different draft.
           setDraft((current) => (current === c.body ? "" : current));
           setTag((current) => (current === tag ? undefined : current));
-          setPostDestination("feed");
-          setAudience((current) =>
-            current === c.audience ? "private" : current,
-          );
+          setPostDestination("");
         }
         const keepOpen = ["follow", "unfollow", "unblock", "review"].includes(
           c.action,
@@ -1033,9 +968,10 @@ export function MemberFeed({
           description={destructiveCopy}
           close={() => {
             if (panel.title === "New post" && !draft.trim() && !selected) {
-              setAudience("private");
               setPostDestination(
-                topic && joinedCommunities.includes(topic) ? topic : "feed",
+                topic && joinedCommunities.includes(topic)
+                  ? `community:${topic}`
+                  : "",
               );
               setDraft("");
             }
@@ -1067,12 +1003,6 @@ export function MemberFeed({
                     change={setPostDestination}
                     disabled={busy}
                   />
-                  {postDestination !== "feed" && (
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      Post to {topicName(postDestination)}. Choose Members to
-                      share with joined members; a media tag is optional.
-                    </p>
-                  )}
                 </div>
                 <div className="space-y-1">
                   <textarea
@@ -1123,17 +1053,17 @@ export function MemberFeed({
                     send({
                       action: "post",
                       body: draft,
-                      audience,
-                      destination: postDestination,
+                      audience:
+                        postDestination === "followers"
+                          ? "followers"
+                          : "members",
+                      destination: postDestination.startsWith("community:")
+                        ? postDestination.slice(10)
+                        : "feed",
                       attachment: selected?.attachment,
                     });
                   }}
                 >
-                  <Audience
-                    value={audience}
-                    change={setAudience}
-                    disabled={busy}
-                  />
                   <button
                     className={accent}
                     disabled={!draft.trim() || !postReady || busy}
@@ -1142,27 +1072,16 @@ export function MemberFeed({
                     Post
                   </button>
                 </form>
-                {!postReady && (
-                  <p
-                    role="status"
-                    className="text-sm font-semibold text-muted-foreground"
-                  >
-                    {postDestination !== "feed" &&
-                    !joinedCommunities.includes(postDestination)
-                      ? "Choose Feed or a community you’ve joined."
-                      : "A community post uses the Members audience. Media tags are optional."}
-                  </p>
-                )}
                 <p className="text-sm">
-                  {audience === "members"
-                    ? postDestination === "feed"
-                      ? "Everyone who joined the feed can read this."
-                      : "Joined members of " +
-                        topicName(postDestination) +
-                        " can read this, including in their main Feed."
-                    : audience === "mutuals"
-                      ? "Only people you follow who also follow you can read this."
-                      : "Only you can read this post."}
+                  {!postReady
+                    ? "Choose where to post."
+                    : postDestination === "followers"
+                      ? "Only your followers can read this."
+                      : postDestination === "members"
+                        ? "Everyone who joined the Feed can read this."
+                        : "Only eligible members of " +
+                          topicName(postDestination.slice(10)) +
+                          " can read this."}
                 </p>
               </div>
             ) : panel.title === "Privacy & blocks" ? (
@@ -1245,11 +1164,17 @@ export function MemberFeed({
                   name="audience"
                   defaultValue={panel.audience}
                 >
-                  {Object.entries(audienceLabels).map(([v, label]) => (
-                    <option key={v} value={v}>
-                      {label}
-                    </option>
-                  ))}
+                  {Object.entries(audienceLabels)
+                    .filter(
+                      ([v]) =>
+                        v !== "followers" ||
+                        posts.find((p) => p.id === id)?.destination === "feed",
+                    )
+                    .map(([v, label]) => (
+                      <option key={v} value={v}>
+                        {label}
+                      </option>
+                    ))}
                 </select>
                 <button className={accent} aria-disabled={busy}>
                   Save audience

@@ -13,11 +13,11 @@ Choose a light or dark theme, or follow your device settings.
 
 ## Connect on your terms
 
-The opt-in **Feed** lets you follow members, reply to posts and leave hearts. Write a text post or tag one movie, TV show, artist or album. Standalone posts default to **Only me**. Choose **Mutuals** for people you follow who follow you back, or **Members** for everyone in the Feed.
+The opt-in **Feed** lets you follow members, reply to posts and leave hearts. Write a text post or tag one movie, TV show, artist or album. Use **Post to** to choose Feed, Followers or one of your joined communities. Followers includes people who follow you even when you don’t follow them back.
 
-For Feed participants, **Post** saves a written review to the Library and shows it as a tagged post in the main Feed and under **Profile → Posts**. Choose **Members** or **Mutuals** to share, or select **Only me** and **Save privately** to keep it off the main Feed. Your rating appears with the review. A rating alone never creates a post. Existing private reviews stay private.
+For Feed participants, **Post** saves a written review to the Library and shows it as a tagged post in the main Feed and under **Profile → Posts**. Choose a destination or **Save privately**. A posted review includes your rating when available. Rating alone never creates a post. Older private and mutuals-only permissions are preserved.
 
-Join a **Community** to see posts that other participants have shared with Members and tagged for that topic. You can report posts and replies. Blocking someone removes follows in both directions and hides each person’s posts, replies and reactions from the other.
+Join a **Community** to see posts that other participants have sent to that community. You can report posts and replies. Blocking someone removes follows in both directions and hides each person’s posts, replies and reactions from the other.
 
 Turn on **Taste matching** by choosing one to five genres. Matches show the genres you picked in common. Your Library, diary and Taste portrait stay private. Turning matching off clears your picks.
 

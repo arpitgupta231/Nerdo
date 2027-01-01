@@ -1,10 +1,10 @@
 import type { Title } from "./culture-types";
-import type { Audience } from "./feed-contract";
+import type { ReviewRoute } from "./feed-contract";
 
 export type LibraryEntry = {
   rating: number | null;
   review: string | null;
-  reviewAudience?: Audience | null;
+  reviewAudience?: ReviewRoute | null;
   spoiler: boolean;
   favourite: boolean;
   watchlist: boolean;

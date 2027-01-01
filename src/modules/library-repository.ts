@@ -34,7 +34,8 @@ export async function initialReviewAudience(db: DB) {
   return row.reviewAudience;
 }
 const reviewAudience = Prisma.sql`case when e.review is null then ${newReviewAudience}
- else (select p.audience from expression.posts p
+ else (select case when p.audience='members' and p.destination<>'feed'
+       then 'community:'||p.destination else p.audience end from expression.posts p
        where p.author=auth.uid() and p.review_title_id=t.id) end as "reviewAudience"`;
 const state = Prisma.sql`e.rating,e.review,${reviewAudience},coalesce(e.spoiler,false) as spoiler,
  coalesce(e.favourite,false) as favourite,coalesce(e.watchlist,false) as watchlist`;
@@ -196,9 +197,10 @@ export async function updateEntry(
   // The trigger consumes this only on the transition from no review to text.
   // Scope it to this viewer transaction and clear it on an omitted audience.
   if (input.review) {
-    const initial = input.previousReviewAudience
-      ? ""
-      : (input.reviewAudience ?? "");
+    const initial =
+      input.previousReviewAudience || input.reviewAudience === "private"
+        ? ""
+        : (input.reviewAudience ?? "");
     await db.$queryRaw`select set_config('nerdo.review_audience',${initial},true)`;
   }
   const updated = await one(db.$queryRaw<LibraryEntry[]>`
@@ -211,11 +213,10 @@ export async function updateEntry(
   // A linked edit must still match the audience the editor displayed. The
   // Library write and its trigger roll back together if the post changed.
   if (input.previousReviewAudience && input.reviewAudience) {
-    const changed = await db.$executeRaw`
-      update expression.posts set audience=${input.reviewAudience}
-      where author=auth.uid() and review_title_id=${input.id}::uuid
-        and audience=${input.previousReviewAudience}`;
-    if (changed !== 1)
+    const [result] = await db.$queryRaw<{ changed: boolean }[]>`
+      select expression.route_review(${input.id}::uuid,
+        ${input.previousReviewAudience},${input.reviewAudience}) as changed`;
+    if (!result?.changed)
       throw new ApiError(
         409,
         "conflict",
@@ -242,14 +243,18 @@ export async function updateEntry(
     from public.catalog_titles t join public.library_entries e on e.title_id=t.id
     where t.id=${input.id}::uuid and e.user_id=auth.uid()
   `);
-  // Another tab can create a post while the new-review editor is open.
-  // Roll back the edit if its text would reach a wider audience than selected.
+  // Another tab can publish first. Never overwrite text across unrelated
+  // groups or widen an existing audience when a new-review form is stale.
   if (
     input.reviewAudience &&
-    aggregate.reviewAudience &&
     input.reviewAudience !== aggregate.reviewAudience &&
-    (input.reviewAudience === "private" ||
-      aggregate.reviewAudience === "members")
+    (input.reviewAudience.startsWith("community:") ||
+      input.reviewAudience === "followers" ||
+      (aggregate.reviewAudience &&
+        (input.reviewAudience === "private" ||
+          aggregate.reviewAudience === "members" ||
+          aggregate.reviewAudience.startsWith("community:") ||
+          aggregate.reviewAudience === "followers")))
   )
     throw new ApiError(
       409,

@@ -132,8 +132,7 @@ export function Communities({ data }: { data: CommunityDirectory }) {
         </div>
         <p className="mt-3 max-w-prose text-sm leading-relaxed">
           Join to read posts shared with the topic. Choose a community as your
-          post destination and <strong>Members</strong> as its audience. Media
-          tags are optional.
+          destination under <strong>Post to</strong>. Media tags are optional.
         </p>
         {!data.participating && (
           <p className="mt-3 rounded-lg bg-primary/10 p-3 text-sm leading-relaxed">

@@ -100,7 +100,8 @@ export function timeline(me: string, q: Query) {
  and (${member}::uuid is null or p.author=${member}::uuid)
  and (${!!member || !!older} or p.author<>auth.uid()
       or (${!q.following && !q.community} and p.review_title_id is not null
-          and p.audience in ('members','mutuals')))
+          and p.audience in ('members','mutuals','followers')
+          and (p.destination='feed' or expression.in_community(p.destination,p.id))))
  and (${!q.following} or exists(select from expression.follows where owner=auth.uid() and target=p.author))
  and (${q.before ?? null}::timestamptz is null or (p.created,p.id)<(${q.before ?? null}::timestamptz,${q.last ?? null}::uuid))
  order by p.created desc,p.id desc limit 11`;

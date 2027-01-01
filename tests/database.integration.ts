@@ -56,6 +56,98 @@ it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
         await writeFeed(uid, { action: "join" });
       }
       await db.$executeRaw`insert into public.catalog_titles(id,kind,title) values (${id}::uuid,'tv','Pilot')`;
+      await db.$executeRaw`insert into expression.community_joins(owner,topic,joined_at) values (${writer}::uuid,'album',now()-interval '1 minute')`;
+      const surfaces = async (visible: boolean) => {
+        const matches = (posts: { author: string }[]) =>
+          posts.some((p) => p.author === writer);
+        for (const query of [{}, { media: "tv" as const }, { member: writer }])
+          expect(matches((await timeline(reader, query)).posts)).toBe(visible);
+        expect(
+          matches((await relatedPosts(reader, { kind: "title", id })).posts),
+        ).toBe(visible);
+      };
+      await save({ review: "Personal", reviewAudience: "private" });
+      expect((await timeline(writer, { member: writer })).posts).toEqual([]);
+      await save({ review: null });
+      await save({ review: "One way", reviewAudience: "followers", rating: 4 });
+      await surfaces(false);
+      await writeFeed(reader, { action: "follow", id: writer });
+      await surfaces(true);
+      expect(
+        (await timeline(reader, { following: "yes" })).posts[0].review?.rating,
+      ).toBe(4);
+      await writeFeed(reader, { action: "unfollow", id: writer });
+      await surfaces(false);
+      await save({
+        review: "Independent of the TV tag",
+        previousReviewAudience: "followers",
+        reviewAudience: "community:album",
+      });
+      await surfaces(false);
+      await saveDiscovery(reader, { action: "join", community: "album" });
+      await surfaces(true);
+      expect(
+        (await timeline(reader, { community: "album" })).posts[0].title_id,
+      ).toBe(id);
+      expect((await timeline(reader, { community: "tv" })).posts).toEqual([]);
+      const thread = (await read())[0];
+      await writeFeed(reader, { action: "heart", id: thread.id });
+      await writeFeed(reader, {
+        action: "comment",
+        id: thread.id,
+        body: "Topic reply",
+      });
+      const reply = (await read())[0].comments[0].id;
+      expect(
+        (await timeline(reader, { olderReply: reply })).posts,
+      ).toHaveLength(1);
+      await writeFeed(writer, { action: "block", id: reader });
+      await surfaces(false);
+      expect((await timeline(reader, { olderReply: reply })).posts).toEqual([]);
+      await writeFeed(writer, { action: "unblock", id: reader });
+      await surfaces(true);
+      await saveDiscovery(reader, { action: "leave", community: "album" });
+      await surfaces(false);
+      expect((await timeline(reader, { olderReply: reply })).posts).toEqual([]);
+      await writeFeed(writer, {
+        action: "audience",
+        id: thread.id,
+        audience: "private",
+      });
+      await save({
+        review: "Private edit",
+        previousReviewAudience: "private",
+        reviewAudience: "private",
+      });
+      expect((await timeline(writer, { member: writer })).posts).toMatchObject([
+        {
+          id: thread.id,
+          body: "Private edit",
+          destination: "album",
+          audience: "private",
+        },
+      ]);
+      await surfaces(false);
+      await save({ review: null });
+      const race = await Promise.allSettled([
+        save({ review: "A", reviewAudience: "followers" }),
+        save({ review: "B", reviewAudience: "community:album" }),
+      ]);
+      expect(race.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      const current = (await asViewer(writer, (tx) => library.entry(tx, id)))
+        .reviewAudience!;
+      await Promise.allSettled([
+        save({ review: null }),
+        save({
+          review: "Edit",
+          previousReviewAudience: current,
+          reviewAudience: "members",
+        }),
+      ]);
+      expect((await timeline(writer, { member: writer })).posts).toEqual([]);
+      expect(
+        (await asViewer(writer, (tx) => library.entry(tx, id))).review,
+      ).toBeNull();
       const { reviewAudience } = await save({ rating: 4.5 });
       expect(reviewAudience).toBe("members");
       expect(await read()).toEqual([]);

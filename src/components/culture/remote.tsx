@@ -233,9 +233,9 @@ export function useLibraryAction({ customSuccessFocus = false } = {}) {
       if ("reviewAudience" in payload && data && typeof data === "object")
         setNotice(
           "reviewAudience" in data &&
-            (data.reviewAudience === "members" ||
-              data.reviewAudience === "mutuals")
-            ? "Posted to Feed"
+            data.reviewAudience &&
+            data.reviewAudience !== "private"
+            ? "Review posted"
             : "Saved privately",
         );
       else setNotice(success);

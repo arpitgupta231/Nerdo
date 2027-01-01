@@ -9,7 +9,14 @@ const text = (max: number) =>
     .min(1)
     .max(max)
     .refine((value) => !value.includes("\0"));
-export const audience = z.enum(["private", "mutuals", "members"]);
+export const audience = z.enum(["private", "mutuals", "members", "followers"]);
+export const reviewRoute = z.union([
+  audience,
+  z
+    .templateLiteral(["community:", z.string()])
+    .refine((v) => community.safeParse(v.slice(10)).success),
+]);
+export type ReviewRoute = z.infer<typeof reviewRoute>;
 export type Audience = z.infer<typeof audience>;
 export const postReview = z.object({
   kind: z.enum(["movie", "tv", "album"]),

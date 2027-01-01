@@ -1,9 +1,17 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Audience as AudienceSelector } from "../audience";
-import type { Audience } from "@/modules/feed-contract";
-import { audienceLabels } from "@/lib/feed-participation";
+import {
+  PostDestinationPicker,
+  canPostTo,
+  type PostDestination,
+} from "../audience";
+import type { ReviewRoute } from "@/modules/feed-contract";
+import {
+  communityDirectory,
+  type CommunityDirectory,
+} from "@/modules/community-contract";
+import { reviewLabel } from "@/lib/feed-participation";
 import {
   X,
   Bookmark,
@@ -296,41 +304,63 @@ export function Personal({
 
 type ReviewFields = Pick<LibraryEntry, "review" | "spoiler" | "reviewAudience">;
 
-function ReviewActions({ entry }: { entry: ReviewFields }) {
-  const [audience, setAudience] = useState(entry.reviewAudience);
-  const shared = audience === "members" || audience === "mutuals";
+function ReviewActions({
+  entry,
+  directory,
+}: {
+  entry: ReviewFields;
+  directory?: CommunityDirectory;
+}) {
+  const [route, setRoute] = useState<PostDestination>(
+    entry.reviewAudience ?? "",
+  );
+  const joined = directory?.joined ?? [];
   return (
     <>
-      {audience ? (
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          {audience === "members"
-            ? "All Feed members can see your review and rating."
-            : audience === "mutuals"
-              ? "Only people you follow who follow you back can see your review and rating."
-              : "Only you can see this review. It stays off the main Feed."}
-        </p>
-      ) : (
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Only you can see this review in your Library.{" "}
-          {!entry.review && (
-            <>
-              To post, first choose “Show member posts” in{" "}
-              <Link className="font-semibold underline" href="/feed">
-                Feed
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        {!entry.reviewAudience ? (
+          <>
+            Only you can see this review in your Library.{" "}
+            {!entry.review && (
+              <Link href="/feed" className="underline">
+                Join Feed to post new reviews.
               </Link>
-              .
-            </>
-          )}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-2 py-1">
-        {audience && (
-          <AudienceSelector review value={audience} change={setAudience} />
+            )}
+          </>
+        ) : route === "private" ? (
+          "This review is private. Choose a destination to share it."
+        ) : route === "followers" ? (
+          "Your followers can see this review and rating."
+        ) : route === "mutuals" ? (
+          "Only mutual followers can see this review and rating."
+        ) : route === "members" ? (
+          "All Feed members can see this review and rating."
+        ) : (
+          "Only eligible community members can see this review and rating."
         )}
-        <Button size="sm" type="submit">
-          {shared ? "Post" : "Save privately"}
-        </Button>
-      </div>
+      </p>
+      {entry.reviewAudience && (
+        <div className="flex flex-wrap items-center gap-2 py-1">
+          <PostDestinationPicker
+            review
+            value={route}
+            joined={joined}
+            communityDirectory={directory?.items}
+            change={setRoute}
+          />
+          <Button size="sm" type="submit" disabled={!canPostTo(route, joined)}>
+            Post
+          </Button>
+        </div>
+      )}
+      <Button
+        variant={entry.reviewAudience ? "ghost" : "default"}
+        size="sm"
+        type="submit"
+        name="privateSave"
+      >
+        Save privately
+      </Button>
     </>
   );
 }
@@ -344,13 +374,25 @@ export function ActivityForms({
 }: {
   group: string;
   entry: ReviewFields;
-  patch: (input: ReviewFields & { previousReviewAudience?: Audience }) => void;
+  patch: (
+    input: ReviewFields & { previousReviewAudience?: ReviewRoute },
+  ) => void;
   add: (fields: { date: string; note: string }, reset: () => void) => void;
   album?: boolean;
 }) {
+  const [directory, setDirectory] = useState<CommunityDirectory>();
   return (
     <>
       <details
+        onToggle={(e) => {
+          if (!e.currentTarget.open || !entry.reviewAudience) return;
+          void fetch("/api/v1/communities", { cache: "no-store" })
+            .then((r) => r.json())
+            .then((result) =>
+              setDirectory(communityDirectory.parse(result.data)),
+            )
+            .catch(() => setDirectory(undefined));
+        }}
         name={group}
         className="group border-t border-foreground/20 open:pb-3"
       >
@@ -360,7 +402,7 @@ export function ActivityForms({
             {entry.review ? "My review" : "Write a review"}
             {entry.review && entry.reviewAudience && (
               <span className="block text-xs font-medium text-muted-foreground">
-                Feed · {audienceLabels[entry.reviewAudience]}
+                {reviewLabel(entry.reviewAudience)}
               </span>
             )}
           </span>
@@ -381,6 +423,14 @@ export function ActivityForms({
           onSubmit={(event) => {
             event.preventDefault();
             const fields = new FormData(event.currentTarget);
+            const privateSave =
+              (event.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                "name",
+              ) === "privateSave";
+            const route = privateSave
+              ? "private"
+              : fields.get("reviewAudience");
+            if (!route) return;
             patch({
               review: String(fields.get("review")).trim(),
               spoiler: fields.has("spoiler"),
@@ -388,9 +438,7 @@ export function ActivityForms({
                 entry.reviewAudience && {
                   previousReviewAudience: entry.reviewAudience,
                 }),
-              ...(fields.has("reviewAudience") && {
-                reviewAudience: fields.get("reviewAudience") as Audience,
-              }),
+              reviewAudience: route as ReviewRoute,
             });
           }}
         >
@@ -413,7 +461,7 @@ export function ActivityForms({
             />
             Contains spoilers
           </label>
-          <ReviewActions entry={entry} />
+          <ReviewActions entry={entry} directory={directory} />
           {entry.review && entry.reviewAudience && (
             <Link
               className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"

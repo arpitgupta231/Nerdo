@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ApiError } from "@/lib/api/http";
-import { audience } from "./feed-contract";
+import { reviewRoute } from "./feed-contract";
 
 const id = z.uuid();
 const text = (max: number) =>
@@ -54,8 +54,8 @@ export const activityPatch = z
   .strictObject({
     rating: ratingValue.optional(),
     review: text(5000).min(1).nullable().optional(),
-    reviewAudience: audience.optional(),
-    previousReviewAudience: audience.optional(),
+    reviewAudience: reviewRoute.optional(),
+    previousReviewAudience: reviewRoute.optional(),
     spoiler: z.boolean().optional(),
     favourite: z.boolean().optional(),
     watchlist: z.boolean().optional(),

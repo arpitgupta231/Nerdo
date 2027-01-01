@@ -69,7 +69,7 @@ it("links every topic, labels each action and explains visibility before joining
   ]) {
     expect(html).toContain('aria-label="' + action + '"');
   }
-  expect(html).toContain("<strong>Members</strong>");
+  expect(html).toContain("<strong>Post to</strong>");
   expect(html).toContain("Leaving removes your posts from the topic.");
   expect(html).toContain("If you rejoin, only your new posts");
   expect(html).toContain('href="/taste?view=matching"');

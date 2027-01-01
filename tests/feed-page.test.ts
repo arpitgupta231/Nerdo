@@ -1,12 +1,8 @@
-import { Audience } from "@/components/audience";
+import { PostDestinationPicker, canPostTo } from "@/components/audience";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { it, vi, expect } from "vitest";
-import {
-  MemberFeed,
-  PostDestinationPicker,
-  canPostTo,
-} from "@/components/feed";
+import { MemberFeed } from "@/components/feed";
 import type { Feed, Query } from "@/modules/feed-contract";
 import { destination } from "@/lib/return-route";
 import { registryFixture } from "./community-fixtures";
@@ -175,26 +171,28 @@ it("shows only the chosen community information and direct join action", () => {
   );
 });
 
-it("offers honest post destinations and requires the joined destination and Members audience independently of tags", () => {
+it("offers honest post destinations and checks membership independently of tags", () => {
   const html = renderToStaticMarkup(
     createElement(PostDestinationPicker, {
-      value: "feed",
+      value: "members",
       joined: ["album", "artist"],
       change: () => {},
     }),
   );
   expect(html).toContain('aria-label="Post destination"');
-  expect(html).toContain('<option value="feed" selected="">Feed');
-  expect(html).toContain('<option value="album">Albums');
-  expect(html).toContain('<option value="artist">Artists');
-  expect(html).not.toContain('<option value="movie">');
-  expect(canPostTo("feed", [], "private")).toBe(true);
-  expect(canPostTo("album", ["album"], "members")).toBe(true);
-  expect(canPostTo("album", [], "members")).toBe(false);
-  expect(canPostTo("album", ["album"], "private")).toBe(false);
-  expect(canPostTo("album", ["album"], "mutuals")).toBe(false);
+  expect(html).toContain('<option value="members" selected="">Feed');
+  expect(html).toContain('<option value="community:album">Albums');
+  expect(html).toContain('<option value="community:artist">Artists');
+  expect(html).not.toContain('<option value="community:movie">');
+  expect(html).toContain('value="followers">Followers');
+  expect(html).not.toContain("Mutuals");
+  expect(html).not.toContain("Only me");
+  expect(canPostTo("members", [])).toBe(true);
+  expect(canPostTo("followers", [])).toBe(true);
+  expect(canPostTo("community:album", ["album"])).toBe(true);
+  expect(canPostTo("community:album", [])).toBe(false);
 });
-it("defaults to private and renders only internal catalogue links and safe text", () => {
+it("renders only internal catalogue links and safe text", () => {
   const html = render({
     ...empty,
     joined: true,
@@ -219,11 +217,7 @@ it("defaults to private and renders only internal catalogue links and safe text"
       },
     ],
   });
-  expect(
-    renderToStaticMarkup(
-      createElement(Audience, { value: "private", change: () => {} }),
-    ),
-  ).toMatch(/<option value="private" selected="">Only me/);
+
   expect(html).toContain("/catalog/music/album/" + me);
   expect(html).toContain("&lt;b&gt;Test&lt;/b&gt;");
   expect(html).toContain("last=" + me);

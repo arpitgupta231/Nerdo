@@ -14,7 +14,7 @@ import type {
 import { Rating, ActivityForms } from "./personal";
 import { useLibraryAction } from "./remote";
 import { ReviewHistory } from "./review-history";
-import { audienceLabels } from "@/lib/feed-participation";
+import { reviewLabel } from "@/lib/feed-participation";
 
 type ItemProps = {
   row: LibraryRow;
@@ -128,7 +128,7 @@ export function LibraryItem(props: ItemProps) {
           )}
           {review && row.reviewAudience && (
             <span className="text-xs font-semibold text-muted-foreground">
-              Feed review · {audienceLabels[row.reviewAudience]}
+              Review · {reviewLabel(row.reviewAudience)}
             </span>
           )}
         </div>
