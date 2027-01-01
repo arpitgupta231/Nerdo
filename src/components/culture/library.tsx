@@ -35,7 +35,7 @@ const emptyShelves: Record<string, [string, string]> = {
   ],
   reviews: [
     "Write your first review",
-    "Open a movie, TV show or album to write a private review. You can flag spoilers, too.",
+    "Open a movie, TV show or album to write a review. You can flag spoilers, too.",
   ],
   collection: [
     "No titles here yet",

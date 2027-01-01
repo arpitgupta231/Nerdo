@@ -59,11 +59,16 @@ export default function Privacy() {
       <section>
         <h2>Control what you share</h2>
         <p>
-          Feed participation and taste matching are optional. Posts start as
-          Only me; Mutuals and Members share with the specified participants.
-          Member profiles show the social handle, follower and following counts
-          and lists that the viewing participant is allowed to see, and posts
-          within their current audiences. Sharing your overview is off by
+          Feed participation and taste matching are optional. Choose Feed for
+          participating members, Followers for people who follow you, or a
+          community you have joined. Posting a review includes its media tag and
+          current rating, if any. Save privately keeps the review out of shared
+          feeds. Existing Only me and Mutuals permissions stay in place until
+          you change them. Edits and rating changes update that post. Deleting
+          the review removes the post and its replies. Rating alone creates no
+          post. Member profiles show the social handle, follower and following
+          counts and lists that the viewing participant is allowed to see, and
+          posts within their current audiences. Sharing your overview is off by
           default. If you opt in, eligible participants can see your display
           name, biography and up to three current saved favourite films and
           albums in your overview. You can turn this off at any time. Other

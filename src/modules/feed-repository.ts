@@ -4,6 +4,13 @@ import { ApiError } from "@/lib/api/http";
 import type { Command, Feed, Query } from "./feed-contract";
 import type { Community } from "./discovery-contract";
 
+// Both readers use the same post RLS and public catalogue metadata. Neither
+// reads another member's Library, revision history or diary.
+export const reviewFields = Prisma.sql`case when p.review_title_id is not null then
+  json_build_object('kind',t.kind,'rating',p.review_rating,
+    'repeat',coalesce((to_jsonb(p)->>'review_repeat')::boolean,false),'spoiler',p.review_spoiler,
+    'date',t.date,'poster',t.poster,'artists',t.artists) end as review`;
+
 // Check before calling a provider. The eventual write is independently protected by RLS.
 export function participates(me: string, topic?: Community) {
   return asViewer(
@@ -76,6 +83,7 @@ export function timeline(me: string, q: Query) {
       Omit<Feed["posts"][number], "moreReplies">[]
     >`
  select p.id,p.body,p.author,p.audience,p.destination,p.title_id,t.title,p.music_id,p.itunes_id,p.music_kind,m.handle,
+ ${reviewFields},
  (select json_build_object('slug',c.slug,'title',c.title) from expression.communities c
    where c.slug = case when p.destination is null then coalesce(t.kind,p.music_kind) else p.community_slug end
      and (p.destination is not null or expression.in_community(c.slug,p.id))) as community,
@@ -86,11 +94,15 @@ export function timeline(me: string, q: Query) {
  (select coalesce(json_agg(c),'[]') from (select r.id,r.author,r.body,u.handle from expression.comments r join expression.members u on u.id=r.author
   where r.post=p.id and (${older}::uuid is null or (r.created,r.id)<(select created,id from expression.comments where id=${older}::uuid))
   order by r.created desc,r.id desc limit 31)c) comments
- from expression.posts p join expression.members m on m.id=p.author left join public.catalog_titles t on t.id=p.title_id
+ from expression.posts p join expression.members m on m.id=p.author
+ left join public.catalog_titles t on t.id=coalesce(p.title_id,p.review_title_id)
  where (${older}::uuid is null or p.id=(select post from expression.comments where id=${older}::uuid))
  ${topicFilter}
  and (${member}::uuid is null or p.author=${member}::uuid)
- and (${!!member || !!older} or p.author<>auth.uid())
+ and (${!!member || !!older} or p.author<>auth.uid()
+      or (${!q.following && !q.community} and p.review_title_id is not null
+          and p.audience in ('members','mutuals','followers')
+          and (p.destination='feed' or expression.in_community(p.destination,p.id))))
  and (${!q.following} or exists(select from expression.follows where owner=auth.uid() and target=p.author))
  and (${q.before ?? null}::timestamptz is null or (p.created,p.id)<(${q.before ?? null}::timestamptz,${q.last ?? null}::uuid))
  order by p.created desc,p.id desc limit 11`;

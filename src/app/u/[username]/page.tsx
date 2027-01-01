@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { Heart, LockKeyhole, MessageCircle } from "lucide-react";
 import { FavouriteShelves } from "@/components/profile-favourites";
+import { PostBody } from "@/components/post-body";
 import { memberOverviewFor } from "@/modules/profile-overview";
 import {
   ConnectionCounts,
@@ -177,9 +178,7 @@ export default async function MemberProfilePage({
                         </Link>
                       )}
                     </div>
-                    <p className="whitespace-pre-wrap leading-relaxed">
-                      {post.body}
-                    </p>
+                    <PostBody body={post.body} review={post.review} />
                     {post.title && (
                       <p className="text-sm font-semibold text-muted-foreground">
                         {post.title}

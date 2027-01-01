@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { attachment, audience } from "./feed-contract";
+import { attachment, audience, postReview } from "./feed-contract";
 
 // Exact canonical identifiers only: a Nerdo screen UUID, or the MusicBrainz
 // artist/release-group UUID, or an exact iTunes artist/edition identifier.
@@ -13,6 +13,7 @@ export const relatedPostsData = z.object({
         author: z.uuid(),
         handle: z.string(),
         body: z.string(),
+        review: postReview.nullish(),
         created: z.iso.datetime(),
         audience,
       }),

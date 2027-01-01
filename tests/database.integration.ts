@@ -1,4 +1,6 @@
 import { timeline, writeFeed } from "@/modules/feed-repository";
+import { feedData } from "@/modules/feed-contract";
+import { relatedPosts } from "@/modules/related-posts-repository";
 import { expect, it } from "vitest";
 import { asViewer } from "@/lib/database";
 import { findProfile } from "@/modules/profile-repository";
@@ -30,6 +32,317 @@ it("scopes Prisma to the authenticated role and isolates pooled viewer identitie
 });
 
 const url = new URL(process.env.DATABASE_URL!);
+it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
+  "keeps one review thread across Library edits, ratings and Feed audience changes",
+  async () => {
+    const db = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url.href }),
+    });
+    const writer = crypto.randomUUID(),
+      reader = crypto.randomUUID(),
+      id = crypto.randomUUID();
+    const save = (
+      fields: Omit<Parameters<typeof library.updateEntry>[1], "id">,
+    ) => asViewer(writer, (tx) => library.updateEntry(tx, { id, ...fields }));
+    const read = async () =>
+      feedData
+        .parse(await timeline(reader, { media: "tv" }))
+        .posts.filter((post) => post.author === writer);
+    try {
+      for (const uid of [writer, reader]) {
+        await db.$executeRaw`insert into auth.users(id) values (${uid}::uuid)`;
+        await db.$executeRaw`insert into public.profiles(id,username,display_name)
+          values (${uid}::uuid,${"qa_" + uid.slice(0, 8)},'Fixture')`;
+        await writeFeed(uid, { action: "join" });
+      }
+      await db.$executeRaw`insert into public.catalog_titles(id,kind,title) values (${id}::uuid,'tv','Pilot')`;
+      await db.$executeRaw`insert into expression.community_joins(owner,topic,joined_at) values (${writer}::uuid,'album',now()-interval '1 minute')`;
+      const surfaces = async (visible: boolean) => {
+        const matches = (posts: { author: string }[]) =>
+          posts.some((p) => p.author === writer);
+        for (const query of [{}, { media: "tv" as const }, { member: writer }])
+          expect(matches((await timeline(reader, query)).posts)).toBe(visible);
+        expect(
+          matches((await relatedPosts(reader, { kind: "title", id })).posts),
+        ).toBe(visible);
+      };
+      const repeatOn = "2001-01-01";
+      const logs = () =>
+        asViewer(writer, (tx) => library.list(tx, { view: "diary", page: 1 }));
+      await expect(
+        save({ review: "First", repeatOn, reviewAudience: "members" }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect((await logs()).total).toBe(0);
+      await save({ review: "Personal", reviewAudience: "private" });
+      expect((await timeline(writer, { member: writer })).posts).toEqual([]);
+      expect((await logs()).total).toBe(1);
+      expect(await save({ review: "Private repeat", repeatOn })).toMatchObject({
+        reviewRepeat: true,
+      });
+      expect((await timeline(writer, { member: writer })).posts).toEqual([]);
+      const privateLog = (await logs()).items.find(
+        (row) => row.date === repeatOn,
+      )!;
+      await asViewer(writer, (tx) =>
+        library.removeLog(tx, { id: privateLog.diaryId! }),
+      );
+      expect((await save({ review: "Personal" })).reviewRepeat).toBe(false);
+      await save({ review: null });
+      await save({ review: "One way", reviewAudience: "followers", rating: 4 });
+      await surfaces(false);
+      await writeFeed(reader, { action: "follow", id: writer });
+      await surfaces(true);
+      expect(
+        (await timeline(reader, { following: "yes" })).posts[0].review?.rating,
+      ).toBe(4);
+      await writeFeed(reader, { action: "unfollow", id: writer });
+      await surfaces(false);
+      await save({
+        review: "Independent of the TV tag",
+        previousReviewAudience: "followers",
+        reviewAudience: "community:album",
+      });
+      await surfaces(false);
+      await saveDiscovery(reader, { action: "join", community: "album" });
+      await surfaces(true);
+      expect(
+        (await timeline(reader, { community: "album" })).posts[0].title_id,
+      ).toBe(id);
+      expect((await timeline(reader, { community: "tv" })).posts).toEqual([]);
+      const thread = (await read())[0];
+      await writeFeed(reader, { action: "heart", id: thread.id });
+      await writeFeed(reader, {
+        action: "comment",
+        id: thread.id,
+        body: "Topic reply",
+      });
+      const reply = (await read())[0].comments[0].id;
+      expect(
+        (await timeline(reader, { olderReply: reply })).posts,
+      ).toHaveLength(1);
+      await writeFeed(writer, { action: "block", id: reader });
+      await surfaces(false);
+      expect((await timeline(reader, { olderReply: reply })).posts).toEqual([]);
+      await writeFeed(writer, { action: "unblock", id: reader });
+      await surfaces(true);
+      await saveDiscovery(reader, { action: "leave", community: "album" });
+      await surfaces(false);
+      expect((await timeline(reader, { olderReply: reply })).posts).toEqual([]);
+      await writeFeed(writer, {
+        action: "audience",
+        id: thread.id,
+        audience: "private",
+      });
+      await save({
+        review: "Private edit",
+        previousReviewAudience: "private",
+        reviewAudience: "private",
+      });
+      expect((await timeline(writer, { member: writer })).posts).toMatchObject([
+        {
+          id: thread.id,
+          body: "Private edit",
+          destination: "album",
+          audience: "private",
+        },
+      ]);
+      await surfaces(false);
+      await save({ review: null });
+      const race = await Promise.allSettled([
+        save({ review: "A", reviewAudience: "followers" }),
+        save({ review: "B", reviewAudience: "community:album" }),
+      ]);
+      expect(race.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      const current = (await asViewer(writer, (tx) => library.entry(tx, id)))
+        .reviewAudience!;
+      await Promise.allSettled([
+        save({ review: null }),
+        save({
+          review: "Edit",
+          previousReviewAudience: current,
+          reviewAudience: "members",
+        }),
+      ]);
+      expect((await timeline(writer, { member: writer })).posts).toEqual([]);
+      expect(
+        (await asViewer(writer, (tx) => library.entry(tx, id))).review,
+      ).toBeNull();
+      const { reviewAudience } = await save({ rating: 4.5 });
+      expect(reviewAudience).toBe("members");
+      expect(await read()).toEqual([]);
+      const publish = () =>
+        save({
+          review: "First watch",
+          reviewAudience: "members",
+          spoiler: true,
+        });
+      await Promise.all([publish(), publish()]);
+      const posts = await read();
+      expect(posts).toHaveLength(1);
+      const [post] = posts;
+      expect((await timeline(writer, {})).posts).toEqual(posts);
+      expect((await timeline(writer, { media: "tv" })).posts).toEqual(posts);
+      expect((await timeline(writer, { media: "movie" })).posts).toEqual([]);
+      expect((await timeline(writer, { following: "yes" })).posts).toEqual([]);
+      expect((await timeline(writer, { community: "tv" })).posts).toEqual([]);
+      expect(post).toMatchObject({
+        title_id: id,
+        title: "Pilot",
+        destination: "feed",
+        community: null,
+        body: "First watch",
+        review: { rating: 4.5, kind: "tv", spoiler: true },
+      });
+      await expect(
+        save({ review: "Private draft", reviewAudience: "private", repeatOn }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect((await logs()).total).toBe(1);
+      expect((await read())[0].body).toBe("First watch");
+      expect(post.review?.repeat).toBe(false);
+      const repeat = () =>
+        save({
+          review: "First watch",
+          repeatOn,
+          previousReviewAudience: "members",
+          reviewAudience: "members",
+        });
+      await Promise.all([repeat(), repeat()]);
+      await repeat();
+      expect((await logs()).total).toBe(2);
+      expect((await read())[0].review?.repeat).toBe(true);
+      expect(
+        (await relatedPosts(reader, { kind: "title", id })).posts[0].review
+          ?.repeat,
+      ).toBe(true);
+      await writeFeed(reader, { action: "heart", id: post.id });
+      await writeFeed(reader, {
+        action: "comment",
+        id: post.id,
+        body: "I agree",
+      });
+      await save({ review: "Another look", spoiler: false });
+      await save({ rating: null });
+      expect(await read()).toMatchObject([
+        {
+          id: post.id,
+          created: post.created,
+          body: "Another look",
+          review: { rating: null, spoiler: false, repeat: true },
+          hearts: 1,
+          liked: true,
+          comments: [{ body: "I agree" }],
+        },
+      ]);
+      expect(
+        (await relatedPosts(reader, { kind: "title", id })).posts,
+      ).toMatchObject([
+        {
+          id: post.id,
+          body: "Another look",
+          review: { rating: null, spoiler: false, repeat: true },
+        },
+      ]);
+      expect((await logs()).total).toBe(2);
+      await save({ review: "Another look", repeatOn: null });
+      expect((await read())[0].review?.repeat).toBe(false);
+      const repeatLog = (await logs()).items.find(
+        (row) => row.date === repeatOn,
+      )!;
+      await asViewer(writer, (tx) =>
+        library.removeLog(tx, { id: repeatLog.diaryId! }),
+      );
+      await writeFeed(writer, {
+        action: "audience",
+        id: post.id,
+        audience: "private",
+      });
+      expect(
+        await save({ review: "Only me", reviewAudience: "members" }),
+      ).toMatchObject({ reviewAudience: "private" });
+      expect(await read()).toEqual([]);
+      expect((await timeline(writer, {})).posts).toEqual([]);
+      await expect(
+        save({
+          review: "Stale",
+          previousReviewAudience: "members",
+          reviewAudience: "members",
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect((await timeline(writer, { member: writer })).posts).toMatchObject([
+        { id: post.id, audience: "private", body: "Only me" },
+      ]);
+      expect(
+        await asViewer(writer, (tx) =>
+          library.list(tx, { view: "diary", page: 1 }),
+        ),
+      ).toMatchObject({
+        total: 1,
+        items: [{ review: "Only me", reviewAudience: "private" }],
+      });
+      await save({
+        review: "Friends",
+        previousReviewAudience: "private",
+        reviewAudience: "mutuals",
+      });
+      expect((await timeline(writer, {})).posts).toMatchObject([
+        {
+          id: post.id,
+          audience: "mutuals",
+          body: "Friends",
+          hearts: 1,
+          commentCount: 1,
+        },
+      ]);
+      await writeFeed(reader, { action: "follow", id: writer });
+      expect(await read()).toEqual([]);
+      await writeFeed(writer, { action: "follow", id: reader });
+      expect(await read()).toMatchObject([{ id: post.id, body: "Friends" }]);
+      await save({
+        review: "Private again",
+        previousReviewAudience: "mutuals",
+        reviewAudience: "private",
+      });
+      expect(await read()).toEqual([]);
+      expect((await timeline(writer, {})).posts).toEqual([]);
+      await save({
+        review: "All",
+        previousReviewAudience: "private",
+        reviewAudience: "members",
+      });
+      expect(await read()).toMatchObject([
+        { id: post.id, audience: "members" },
+      ]);
+      const [confirmation, deletion] = await Promise.allSettled([
+        repeat(),
+        save({ review: null }),
+      ]);
+      expect(deletion.status).toBe("fulfilled");
+      if (confirmation.status === "rejected")
+        expect(confirmation.reason).toMatchObject({ status: 409 });
+      expect((await logs()).total).toBe(
+        confirmation.status === "fulfilled" ? 2 : 1,
+      );
+      expect(
+        await asViewer(writer, (tx) => library.entry(tx, id)),
+      ).toMatchObject({ review: null, reviewRepeat: false });
+      await expect(
+        save({
+          review: "Deleted",
+          previousReviewAudience: "members",
+          reviewAudience: "members",
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect((await timeline(writer, {})).posts).toEqual([]);
+      expect((await timeline(writer, { member: writer })).posts).toEqual([]);
+      expect(await tasteFor(writer)).toMatchObject({ ratings: 0, viewings: 1 });
+    } finally {
+      for (const uid of [writer, reader])
+        await db.$executeRaw`delete from auth.users where id=${uid}::uuid`;
+      await db.$executeRaw`delete from public.catalog_titles where id=${id}::uuid`;
+      await db.$disconnect();
+    }
+  },
+);
 it.skipIf(!["localhost", "127.0.0.1"].includes(url.hostname))(
   "writes and removes a private library on disposable local Postgres",
   async () => {

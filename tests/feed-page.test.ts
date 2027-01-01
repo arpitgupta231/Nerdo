@@ -1,12 +1,8 @@
+import { PostDestinationPicker, canPostTo } from "@/components/audience";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { it, vi, expect } from "vitest";
-import {
-  MemberFeed,
-  Audience,
-  PostDestinationPicker,
-  canPostTo,
-} from "@/components/feed";
+import { MemberFeed } from "@/components/feed";
 import type { Feed, Query } from "@/modules/feed-contract";
 import { destination } from "@/lib/return-route";
 import { registryFixture } from "./community-fixtures";
@@ -23,6 +19,70 @@ const empty: Feed = {
   moreReports: false,
   reports: [],
 };
+it.each([
+  ["movie", "/catalog/" + me],
+  ["tv", "/catalog/" + me],
+  ["album", "/catalog/music/itunes/album/42"],
+  ["album", "/catalog/music/album/" + me],
+] as const)(
+  "renders a linked %s review and keeps interactions on the post (%s)",
+  (kind, href) => {
+    const album = kind === "album";
+    const store = href.includes("itunes");
+    const html = render({
+      ...empty,
+      joined: true,
+      posts: [
+        {
+          id: me,
+          author: "10000000-0000-4000-8000-000000000002",
+          handle: "mira",
+          created: "2026-12-24T00:00:00.000Z",
+          body: "An <unexpected> ending",
+          title: "Nightfall",
+          title_id: album ? null : me,
+          music_id: album && !store ? me : null,
+          itunes_id: store ? "42" : null,
+          music_kind: album ? "album" : null,
+          review: {
+            kind,
+            rating: album ? null : 4.5,
+            spoiler: !album,
+            poster: null,
+            date: "2025",
+            artists: album ? ["Luna"] : [],
+          },
+          audience: "members",
+          hearts: 2,
+          liked: true,
+          commentCount: 0,
+          comments: [],
+          moreReplies: false,
+        },
+      ],
+    });
+    const post = html.match(/<article[^]*?<\/article>/)?.[0] ?? "";
+    expect(post).toContain("@mira");
+    expect(post).toContain('href="' + href + '"');
+    expect(post).toContain("Nightfall");
+    expect(post).toContain("2 likes");
+    expect(post).toContain("Reply");
+    expect(post).toContain("An &lt;unexpected&gt; ending");
+    if (album) {
+      expect(post).toContain("Album · 2025 · Luna");
+      expect(post).not.toContain(" / 5");
+      expect(post).not.toContain("Reveal spoiler");
+    } else {
+      expect(post).toContain(
+        kind === "movie" ? "Movie · 2025" : "TV show · 2025",
+      );
+      expect(post).toContain("4.5 / 5");
+      expect(post).toMatch(
+        /<details><summary[^>]*>Reveal spoiler review<\/summary><p[^>]*>An /,
+      );
+    }
+  },
+);
 function render(data: Feed) {
   return renderToStaticMarkup(
     createElement(MemberFeed, {
@@ -111,26 +171,28 @@ it("shows only the chosen community information and direct join action", () => {
   );
 });
 
-it("offers honest post destinations and requires the joined destination and Members audience independently of tags", () => {
+it("offers honest post destinations and checks membership independently of tags", () => {
   const html = renderToStaticMarkup(
     createElement(PostDestinationPicker, {
-      value: "feed",
+      value: "members",
       joined: ["album", "artist"],
       change: () => {},
     }),
   );
   expect(html).toContain('aria-label="Post destination"');
-  expect(html).toContain('<option value="feed" selected="">Feed');
-  expect(html).toContain('<option value="album">Albums');
-  expect(html).toContain('<option value="artist">Artists');
-  expect(html).not.toContain('<option value="movie">');
-  expect(canPostTo("feed", [], "private")).toBe(true);
-  expect(canPostTo("album", ["album"], "members")).toBe(true);
-  expect(canPostTo("album", [], "members")).toBe(false);
-  expect(canPostTo("album", ["album"], "private")).toBe(false);
-  expect(canPostTo("album", ["album"], "mutuals")).toBe(false);
+  expect(html).toContain('<option value="members" selected="">Feed');
+  expect(html).toContain('<option value="community:album">Albums');
+  expect(html).toContain('<option value="community:artist">Artists');
+  expect(html).not.toContain('<option value="community:movie">');
+  expect(html).toContain('value="followers">Followers');
+  expect(html).not.toContain("Mutuals");
+  expect(html).not.toContain("Only me");
+  expect(canPostTo("members", [])).toBe(true);
+  expect(canPostTo("followers", [])).toBe(true);
+  expect(canPostTo("community:album", ["album"])).toBe(true);
+  expect(canPostTo("community:album", [])).toBe(false);
 });
-it("defaults to private and renders only internal catalogue links and safe text", () => {
+it("renders only internal catalogue links and safe text", () => {
   const html = render({
     ...empty,
     joined: true,
@@ -155,11 +217,7 @@ it("defaults to private and renders only internal catalogue links and safe text"
       },
     ],
   });
-  expect(
-    renderToStaticMarkup(
-      createElement(Audience, { value: "private", change: () => {} }),
-    ),
-  ).toMatch(/<option value="private" selected="">Only me/);
+
   expect(html).toContain("/catalog/music/album/" + me);
   expect(html).toContain("&lt;b&gt;Test&lt;/b&gt;");
   expect(html).toContain("last=" + me);

@@ -5,7 +5,7 @@ Nerdo is a web app in development for discovering movies, TV shows and music. Ke
 ## Discover and keep track
 
 - **Discover** trending movies and TV shows, search for a title and explore its cast and directors. Search for artists and albums, browse discographies and open album tracklists.
-- **Build your Library** with a watchlist, favourites and custom collections. Rate movies, TV shows and albums in half-star steps up to five stars. Write private movie and TV reviews and flag spoilers.
+- **Build your Library** with a watchlist, favourites and custom collections. Rate movies, TV shows and albums in half-star steps up to five stars. Write reviews and flag spoilers.
 - **Keep a viewing diary** with a date and private note for each watch. Log a rewatch without replacing the first entry.
 - **Explore your Taste portrait** to see which genres and directors stand out. The portrait shows the movies and shows behind each result and how your ratings, favourites and diary entries contributed.
 
@@ -13,9 +13,11 @@ Choose a light or dark theme, or follow your device settings.
 
 ## Connect on your terms
 
-The opt-in **Feed** lets you follow members, reply to posts and leave hearts. Write a text post or tag one movie, TV show, artist or album. Posts default to **Only me**. Choose **Mutuals** for people you follow who follow you back, or **Members** for everyone in the Feed.
+The opt-in **Feed** lets you follow members, reply to posts and leave hearts. Write a text post or tag one movie, TV show, artist or album. Use **Post to** to choose Feed, Followers or one of your joined communities. Followers includes people who follow you even when you don’t follow them back.
 
-Join a **Community** to see posts that other participants have shared with Members and tagged for that topic. You can report posts and replies. Blocking someone removes follows in both directions and hides each person’s posts, replies and reactions from the other.
+For Feed participants, **Post** saves a written review to the Library and shows it as a tagged post in the main Feed and under **Profile → Posts**. Choose a destination or **Save privately**. A posted review includes your rating when available. Rating alone never creates a post. Older private and mutuals-only permissions are preserved.
+
+Join a **Community** to see posts that other participants have sent to that community. You can report posts and replies. Blocking someone removes follows in both directions and hides each person’s posts, replies and reactions from the other.
 
 Turn on **Taste matching** by choosing one to five genres. Matches show the genres you picked in common. Your Library, diary and Taste portrait stay private. Turning matching off clears your picks.
 

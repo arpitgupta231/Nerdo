@@ -1,6 +1,12 @@
 # Private cultural library
 
-These operations require a verified cookie session or bearer token and a completed profile. Requests use the [v1 envelope](api.md). All IDs are Nerdo UUIDs. Never send an owner ID. Private reviews and lists stay with the member. Other members see only the aggregate rating and vote count on a title.
+These operations require a verified cookie session or bearer token and a completed profile. Requests use the [v1 envelope](api.md). All IDs are Nerdo UUIDs. Never send an owner ID. Library records are owner-only. Eligible readers can see a shared review and rating through its [Feed post](expression.md#written-reviews).
+
+## Review audience
+
+The entry, shelf and album responses include `reviewAudience`. For a new review this is the suggested audience (`members` for a Feed participant, otherwise null). Show the choice before saving. Both PATCH endpoints accept `reviewAudience` with text. Use `members` for Feed, `followers` for one-way followers, or `community:<slug>` for a joined community. `private` saves a new review without creating a thread. Legacy `mutuals` keeps its original meaning. Rating-only saves never publish.
+
+For an existing review the field reports the current post audience or null for an unlinked review. Edits preserve the audience by default. To change a linked review, send its displayed audience as `previousReviewAudience` together with `reviewAudience` and the review text. The transaction rolls back with 409 if the post was withdrawn or its audience changed. New-review saves cannot widen an existing audience. Only me reviews stay off the main Feed. The post reflects edits to text, rating and spoiler state. Clearing the review removes its post and replies without clearing independent Library data.
 
 ## Reads
 
@@ -24,13 +30,17 @@ Send JSON bodies, including on DELETE. A successful PATCH on the library returns
 
 Ratings are native values from 0.5 through 5 in half-star steps. Null clears a rating or review. Supply spoiler alongside review to change its warning. Reviews must contain 1–5,000 characters after trimming, subject to the API body-size limit. Clients must conceal spoiler text until the owner explicitly reveals it. A review belongs to a title, while repeat diary entries record individual viewings with optional notes. Diary dates accept the next UTC day to accommodate local time zones.
 
+The owner can send `repeatOn` with written review text on either Library PATCH endpoint when `canRepeat` is true. A date uses the Diary date rules and confirms a new watch or listen after a previous log. Retries while labeled reuse that entry. Omit the field on routine edits. Null removes the label and keeps the Diary entry. Deleting the linked log clears the label. Deleting the review leaves the Diary intact. No historical review is labeled automatically.
+
+Owner responses include `reviewRepeat` for the editor. A shared post exposes only `review.repeat` under its existing audience. Private saving never publishes the log or creates a post.
+
 Deleting a collection removes its memberships only. Favourites, watchlist status, ratings, diary entries and reviews remain independent.
 
 ## Album ratings
 
 Use `GET /api/v1/library/album?provider=itunes&id=1802175271` or supply `provider=musicbrainz` and a release-group UUID. The member must have completed onboarding. The response contains `target` (provider and id), the member's nullable `rating`, boolean `favourite`, the nullable `average` and `ratingCount`. No other member's entry or review is returned.
 
-PATCH the same endpoint without query parameters. Send `source` with the original provider and id, the exact `target` from the read, and at least one of `rating` from 0.5 to 5 in half steps (null to clear), or boolean `favourite`. The two fields are independent; updating one does not clear the other. The server resolves the identity independently. A stale target returns 409. A failed identity check cannot be used to change or clear a different vote. The [album identity rules](music.md#album-ratings) apply before the first import.
+PATCH the same endpoint without query parameters. Send `source` with the original provider and id, the exact `target` from the read, and at least one of `rating`, `review`, `watchlist` or `favourite`. The fields are independent. The server resolves the identity independently. A stale target returns 409. A failed identity check cannot be used to change or clear a different vote. The [album identity rules](music.md#album-ratings) apply before the first import.
 
 Album rows in the ratings and favourites lists use kind `album`. Opening their Nerdo UUID routes to the verified group or the original edition. Only the exact edition is rated when no edition-level crosswalk exists. No schema or policy changes are required.
 

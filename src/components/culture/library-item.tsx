@@ -14,6 +14,7 @@ import type {
 import { Rating, ActivityForms } from "./personal";
 import { useLibraryAction } from "./remote";
 import { ReviewHistory } from "./review-history";
+import { reviewLabel } from "@/lib/feed-participation";
 
 type ItemProps = {
   row: LibraryRow;
@@ -123,6 +124,11 @@ export function LibraryItem(props: ItemProps) {
           {title.average !== null && (
             <span className="text-xs font-semibold text-muted-foreground">
               Nerdo {title.average.toFixed(1)}
+            </span>
+          )}
+          {review && row.reviewAudience && (
+            <span className="text-xs font-semibold text-muted-foreground">
+              Review · {reviewLabel(row.reviewAudience)}
             </span>
           )}
         </div>

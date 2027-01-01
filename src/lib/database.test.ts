@@ -84,6 +84,19 @@ function configurePool(max: string | undefined = undefined) {
   vi.stubGlobal("nerdoDbPoolMax", undefined);
 }
 
+it("keeps the production pool alive across concurrent API and page bundle reads", async () => {
+  configurePool();
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubGlobal("nerdoDbUrl", "postgresql://localhost/nerdo");
+  vi.stubGlobal("nerdoDbPoolMax", 4);
+  vi.stubGlobal("nerdoDb", { $transaction: transact, $disconnect: disconnect });
+  const read = () => asViewer("owner", async () => "current");
+  await Promise.all([read(), read()]);
+  expect(transact).toHaveBeenCalledTimes(2);
+  expect(adapter).not.toHaveBeenCalled();
+  expect(disconnect).not.toHaveBeenCalled();
+});
+
 it("bounds each process pool and reuses only matching configuration", async () => {
   configurePool();
   const read = () => asViewer("owner", async () => "current");

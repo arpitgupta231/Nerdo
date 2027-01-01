@@ -3,12 +3,16 @@ import { ApiError } from "@/lib/api/http";
 import { asViewer, findAlbum, importAlbum } from "@/lib/database";
 import type { AlbumSource, AlbumRating } from "./album-contract";
 import { withMember } from "./library";
-import type { LibraryEntry } from "./library-types";
-import type { LogEntry } from "./library-validation";
-import { addLog, albumRating, updateEntry } from "./library-repository";
+import type { EntryPatch, LogEntry } from "./library-validation";
+import {
+  addLog,
+  albumRating,
+  initialReviewAudience,
+  updateEntry,
+} from "./library-repository";
 import { verifyITunesTag } from "./itunes-catalog";
 
-type Change = Pick<AlbumRating, "target"> & Partial<LibraryEntry>;
+type Change = Pick<AlbumRating, "target"> & Omit<EntryPatch, "id">;
 type Listen = Pick<AlbumRating, "target"> & Omit<LogEntry, "id">;
 const changed = () =>
   new ApiError(409, "conflict", "Album identity changed. Reload the album.");
@@ -80,33 +84,17 @@ export async function memberAlbumRating(
       favourite: false,
       watchlist: false,
       review: null,
+      reviewAudience: await asViewer(member, initialReviewAudience),
       spoiler: false,
       average: null,
       ratingCount: 0,
     };
   const { id } = resolved;
   return asViewer(member, async (db) => {
-    const {
-      rating,
-      favourite,
-      watchlist,
-      review,
-      spoiler,
-      average,
-      ratingCount,
-    } = change
+    const entry = change
       ? await updateEntry(db, { ...updates, id })
       : await albumRating(db, id);
-    return {
-      target,
-      rating,
-      favourite,
-      watchlist,
-      review,
-      spoiler,
-      average,
-      ratingCount,
-    };
+    return { target, ...entry };
   });
 }
 

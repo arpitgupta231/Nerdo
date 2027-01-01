@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ApiError } from "@/lib/api/http";
+import { reviewRoute } from "./feed-contract";
 
 const id = z.uuid();
 const text = (max: number) =>
@@ -48,31 +49,42 @@ export function libraryQuery(request: Request) {
     throw new ApiError(400, "invalid_request", "Check the library filters.");
   return parsed.data;
 }
+const diaryDate = z.iso
+  .date()
+  .refine(
+    (value) =>
+      value >= "0001-01-01" &&
+      value <= new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+  );
 const ratingValue = z.number().min(0.5).max(5).multipleOf(0.5).nullable();
-export const entryPatch = z
+export const activityPatch = z
   .strictObject({
-    id,
     rating: ratingValue.optional(),
     review: text(5000).min(1).nullable().optional(),
+    repeatOn: diaryDate.nullable().optional(),
+    reviewAudience: reviewRoute.optional(),
+    previousReviewAudience: reviewRoute.optional(),
     spoiler: z.boolean().optional(),
     favourite: z.boolean().optional(),
     watchlist: z.boolean().optional(),
   })
   .refine(
     (v) =>
-      Object.keys(v).length > 1 &&
+      (v.rating !== undefined ||
+        v.review !== undefined ||
+        v.favourite !== undefined ||
+        v.watchlist !== undefined) &&
+      (v.repeatOn === undefined || typeof v.review === "string") &&
+      (v.reviewAudience === undefined || typeof v.review === "string") &&
+      (v.previousReviewAudience === undefined ||
+        v.reviewAudience !== undefined) &&
       (v.spoiler === undefined || v.review !== undefined) &&
       !(v.review === null && v.spoiler),
   );
+export const entryPatch = activityPatch.safeExtend({ id });
 export const logEntry = z.strictObject({
   id,
-  date: z.iso
-    .date()
-    .refine(
-      (value) =>
-        value >= "0001-01-01" &&
-        value <= new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-    ),
+  date: diaryDate,
   note: text(1000).default(""),
 });
 export const newCollection = z.strictObject({ name });

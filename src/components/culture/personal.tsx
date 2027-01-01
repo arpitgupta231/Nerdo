@@ -1,5 +1,17 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
+import {
+  PostDestinationPicker,
+  canPostTo,
+  type PostDestination,
+} from "../audience";
+import type { ReviewRoute } from "@/modules/feed-contract";
+import {
+  communityDirectory,
+  type CommunityDirectory,
+} from "@/modules/community-contract";
+import { reviewLabel } from "@/lib/feed-participation";
 import {
   X,
   Bookmark,
@@ -290,6 +302,72 @@ export function Personal({
   );
 }
 
+type ReviewFields = Pick<
+  LibraryEntry,
+  "review" | "spoiler" | "reviewAudience" | "reviewRepeat" | "canRepeat"
+>;
+
+function ReviewActions({
+  entry,
+  directory,
+}: {
+  entry: ReviewFields;
+  directory?: CommunityDirectory;
+}) {
+  const [route, setRoute] = useState<PostDestination>(
+    entry.reviewAudience ?? "",
+  );
+  const joined = directory?.joined ?? [];
+  return (
+    <>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        {!entry.reviewAudience ? (
+          <>
+            Only you can see this review in your Library.{" "}
+            {!entry.review && (
+              <Link href="/feed" className="underline">
+                Join Feed to post new reviews.
+              </Link>
+            )}
+          </>
+        ) : route === "private" ? (
+          "This review is private. Choose a destination to share it."
+        ) : route === "followers" ? (
+          "Your followers can see this review and rating."
+        ) : route === "mutuals" ? (
+          "Only mutual followers can see this review and rating."
+        ) : route === "members" ? (
+          "All Feed members can see this review and rating."
+        ) : (
+          "Only eligible community members can see this review and rating."
+        )}
+      </p>
+      {entry.reviewAudience && (
+        <div className="flex flex-wrap items-center gap-2 py-1">
+          <PostDestinationPicker
+            review
+            value={route}
+            joined={joined}
+            communityDirectory={directory?.items}
+            change={setRoute}
+          />
+          <Button size="sm" type="submit" disabled={!canPostTo(route, joined)}>
+            Post
+          </Button>
+        </div>
+      )}
+      <Button
+        variant={entry.reviewAudience ? "ghost" : "default"}
+        size="sm"
+        type="submit"
+        name="privateSave"
+      >
+        Save privately
+      </Button>
+    </>
+  );
+}
+
 export function ActivityForms({
   group,
   entry,
@@ -298,20 +376,42 @@ export function ActivityForms({
   album = false,
 }: {
   group: string;
-  entry: Pick<LibraryEntry, "review" | "spoiler">;
-  patch: (input: Pick<LibraryEntry, "review" | "spoiler">) => void;
+  entry: ReviewFields;
+  patch: (
+    input: ReviewFields & {
+      previousReviewAudience?: ReviewRoute;
+      repeatOn?: string | null;
+    },
+  ) => void;
   add: (fields: { date: string; note: string }, reset: () => void) => void;
   album?: boolean;
 }) {
+  const [directory, setDirectory] = useState<CommunityDirectory>();
   return (
     <>
       <details
+        onToggle={(e) => {
+          if (!e.currentTarget.open || !entry.reviewAudience) return;
+          void fetch("/api/v1/communities", { cache: "no-store" })
+            .then((r) => r.json())
+            .then((result) =>
+              setDirectory(communityDirectory.parse(result.data)),
+            )
+            .catch(() => setDirectory(undefined));
+        }}
         name={group}
         className="group border-t border-foreground/20 open:pb-3"
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 font-bold [&::-webkit-details-marker]:hidden">
           <PenLine aria-hidden size={17} />
-          {entry.review ? "My review" : "Write a review"}{" "}
+          <span className="min-w-0">
+            {entry.review ? "My review" : "Write a review"}
+            {entry.review && entry.reviewAudience && (
+              <span className="block text-xs font-medium text-muted-foreground">
+                {reviewLabel(entry.reviewAudience)}
+              </span>
+            )}
+          </span>
           {entry.spoiler && (
             <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold">
               Spoilers
@@ -324,18 +424,40 @@ export function ActivityForms({
           />
         </summary>
         <form
-          key={String(entry.review) + entry.spoiler}
+          key={
+            String(entry.review) +
+            entry.spoiler +
+            entry.reviewAudience +
+            entry.reviewRepeat
+          }
           className="space-y-1.5"
           onSubmit={(event) => {
             event.preventDefault();
             const fields = new FormData(event.currentTarget);
+            const privateSave =
+              (event.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                "name",
+              ) === "privateSave";
+            const route = privateSave
+              ? "private"
+              : fields.get("reviewAudience");
+            if (!route) return;
             patch({
               review: String(fields.get("review")).trim(),
               spoiler: fields.has("spoiler"),
+              ...(entry.canRepeat &&
+                fields.has("repeat") !== !!entry.reviewRepeat && {
+                  repeatOn: fields.has("repeat") ? today() : null,
+                }),
+              ...(entry.review &&
+                entry.reviewAudience && {
+                  previousReviewAudience: entry.reviewAudience,
+                }),
+              reviewAudience: route as ReviewRoute,
             });
           }}
         >
-          <label className="block">
+          <label className="grid gap-1.5">
             My review
             <textarea
               className={fieldClass + " text-base sm:text-sm"}
@@ -354,14 +476,45 @@ export function ActivityForms({
             />
             Contains spoilers
           </label>
-          <Button size="sm">Save review</Button>
+          {entry.canRepeat && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                name="repeat"
+                defaultChecked={entry.reviewRepeat}
+              />
+              <span>
+                {album ? "Relistened" : "Rewatched"}
+                <span className="block text-xs text-muted-foreground">
+                  {entry.reviewRepeat
+                    ? "Removing the label keeps your Diary entry."
+                    : "Adds a new Diary entry for today."}
+                </span>
+              </span>
+            </label>
+          )}
+          <ReviewActions entry={entry} directory={directory} />
+          {entry.review && entry.reviewAudience && (
+            <Link
+              className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+              href="/profile?view=posts"
+            >
+              View in Posts
+            </Link>
+          )}
           {entry.review && (
             <Button
               variant="ghost"
               size="sm"
               type="button"
               onClick={() => {
-                if (confirm("Delete this review?"))
+                if (
+                  confirm(
+                    entry.reviewAudience
+                      ? "Delete this review, its Feed post and all replies?"
+                      : "Delete this review?",
+                  )
+                )
                   patch({ review: null, spoiler: false });
               }}
             >

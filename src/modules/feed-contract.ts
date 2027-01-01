@@ -9,7 +9,24 @@ const text = (max: number) =>
     .min(1)
     .max(max)
     .refine((value) => !value.includes("\0"));
-export const audience = z.enum(["private", "mutuals", "members"]);
+export const audience = z.enum(["private", "mutuals", "members", "followers"]);
+export const reviewRoute = z.union([
+  audience,
+  z
+    .templateLiteral(["community:", z.string()])
+    .refine((v) => community.safeParse(v.slice(10)).success),
+]);
+export type ReviewRoute = z.infer<typeof reviewRoute>;
+export type Audience = z.infer<typeof audience>;
+export const postReview = z.object({
+  kind: z.enum(["movie", "tv", "album"]),
+  rating: z.number().min(0.5).max(5).multipleOf(0.5).nullable(),
+  repeat: z.boolean().optional(),
+  spoiler: z.boolean(),
+  date: z.string().nullable(),
+  poster: z.string().nullable(),
+  artists: z.array(z.string()),
+});
 const destination = z.union([z.literal("feed"), community]);
 // Keep native iTunes decimal identifiers separate from legacy MusicBrainz UUIDs.
 export const attachment = z.union([
@@ -117,6 +134,7 @@ export const feedData = z.object({
     entry.extend({
       created: z.string(),
       audience,
+      review: postReview.nullish(),
       destination: destination.nullable().optional(),
       community: z
         .object({ slug: community, title: z.string() })
