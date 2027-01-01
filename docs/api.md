@@ -4,6 +4,8 @@ The [OpenAPI contract](../public/openapi.json) is served at `/openapi.json`. Res
 
 ## Sessions
 
+Authenticated `POST /api/v1/taste/sharing` accepts only `{"shared":true}` or `{"shared":false}` without query parameters and returns `{"data":{"shared":true}}` or the corresponding false value. The verified owner needs a completed profile. Enabling requires Feed membership and a supported portrait (403 otherwise). Disabling is idempotent and does not require a supported portrait. Reads on the member page use the [consented projection](taste.md) directly on the server. The owner-only Taste API is unchanged.
+
 Web clients send same-origin requests and retain the full cookie jar. Session cookies are HTTP-only, SameSite=Lax and secure in production. Route handlers persist token changes during API calls. The Next.js proxy persists refreshes for server-rendered account pages. Each protected operation verifies the user with Supabase Auth. No endpoint accepts a caller-supplied profile owner.
 
 | Method | Path relative to /api/v1 | Behavior                                                                                          |

@@ -13,6 +13,7 @@ export function destination(value: unknown) {
   if (value === "/profile?view=posts" || value === "/taste?view=matching")
     return value;
   const path = value.split("?")[0];
+  if (/^\/u\/[a-z0-9_]{3,24}\/taste$/.test(value)) return value;
   if (value === "/profile/privacy") return value;
   if (/^\/u\/[a-z0-9_]{3,24}$/.test(path) || path === "/profile") {
     const params = new URLSearchParams(value.slice(path.length + 1));

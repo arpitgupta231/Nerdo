@@ -31,6 +31,7 @@ export const config = {
     "/profile/:path*",
     "/library/:path*",
     "/taste",
+    "/u/:path*",
     "/spotify",
     "/feed",
     "/communities",

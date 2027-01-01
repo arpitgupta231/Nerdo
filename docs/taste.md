@@ -1,4 +1,16 @@
-# Private taste profile
+# Taste profiles
+
+## Optional member portrait
+
+Sharing starts off, independently of profile overview and matching. Taste shows the exact preview before opt-in and a stop button even when activity subsequently falls below the threshold. Leaving Feed deletes consent. The badge and `/u/[username]/taste` require a signed-in, onboarded participant, a participating owner, consent and no block either way. The owner goes to private Taste. Every read checks the current database snapshot. Already viewed content cannot be recalled.
+
+Only distinct logged titles with positive private portrait weight qualify. Use the signed square of stars minus three (zero if unrated), multiply by 1.25 for a review, then add two for a favourite. Repeats add no weight. Omit media with fewer than three qualifying titles and require at least six remaining. The mix rounds distinct-title shares to whole percentages. A strict majority of weight selects Cinephile (movies), Series Explorer (TV) or Album Head (albums). Three supported media without a majority give Culture Omnivore. A tie with just two media gives no result. Sparse profiles show no badge, and their public URL returns the same unavailable state as revoked or blocked profiles.
+
+Show at most one trait, in this order. Genre Loyalist requires one genre on at least five titles and two thirds of the mix. The Curator requires at least five favourites covering half the mix. Deep Cut Explorer requires at least six titles with fewer than five Nerdo ratings covering two thirds of the mix, plus three titles with ten or more ratings to avoid labelling everyone on a small catalogue.
+
+Rank genres and creators by summed positive weights divided among distinct trimmed names per title and credit type, rounded to thousandths. Require three supporting titles, break ties by name then role and show up to three per list. Namesakes can combine. Only class, optional trait, percentages and labels reach the shared page. No examples, counts, individual signals, scores, IDs or private text are sent. The private portrait and matching algorithms are unchanged.
+
+## Private API
 
 GET /api/v1/taste requires a verified user with a completed profile. No query parameters are accepted. The data envelope contains version (1), ratings count, favourites count, total viewings, genres and directors. Each dimension is a descending list of name and signed score pairs. The API counts logged movies, TV shows and albums together in viewings. The web portrait uses the same activity with separate preference and frequency measures.
 

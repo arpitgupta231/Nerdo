@@ -17,6 +17,8 @@ import { getViewer } from "@/modules/viewer";
 import { memberConnectionsFor, memberProfileFor } from "@/modules/people";
 import { memberHandle, memberProfilePath } from "@/modules/people-contract";
 import { readFeed } from "@/modules/feed";
+import { TasteBadge } from "@/components/shared-taste";
+import { sharedTasteFor } from "@/modules/taste-sharing-repository";
 
 export const metadata = { title: "Member profile" };
 
@@ -53,7 +55,7 @@ export default async function MemberProfilePage({
   if (!profile) notFound();
   const connectionView =
     view === "followers" || view === "following" ? view : undefined;
-  const [connections, timeline, overview] = await Promise.all([
+  const [connections, timeline, overview, taste] = await Promise.all([
     connectionView
       ? memberConnectionsFor(viewer.id, profile.id, connectionView, after)
       : null,
@@ -61,6 +63,7 @@ export default async function MemberProfilePage({
     !view
       ? memberOverviewFor(viewer.id, profile.id).catch(() => undefined)
       : null,
+    sharedTasteFor(viewer.id, profile.id).catch(() => null),
   ]);
   const visiblePosts =
     timeline?.posts.slice(0, view === "posts" ? undefined : 3) ?? [];
@@ -81,6 +84,7 @@ export default async function MemberProfilePage({
               <h1 className="mt-1 text-[clamp(1.75rem,6vw,3rem)] leading-tight">
                 @{profile.handle}
               </h1>
+              {taste && <TasteBadge portrait={taste} handle={profile.handle} />}
             </div>
           </div>
           <MemberFollow profile={profile} />

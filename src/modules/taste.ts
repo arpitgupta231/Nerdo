@@ -46,6 +46,13 @@ function byName(a: Label, b: Label) {
   return compare(a.name, b.name) || compare(a.id ?? "", b.id ?? "");
 }
 
+export function rankPreference(
+  a: Label & { units: number },
+  b: Label & { units: number },
+) {
+  return b.units - a.units || byName(a, b);
+}
+
 const languageNames = new Intl.DisplayNames(["en"], {
   type: "language",
   fallback: "none",
@@ -166,9 +173,7 @@ function aggregate(signals: Signal[], explain: boolean) {
     }
   }
   function ranked(axis: Axis) {
-    return [...buckets[axis].values()].sort(
-      (a, b) => b.units - a.units || byName(a, b),
-    );
+    return [...buckets[axis].values()].sort(rankPreference);
   }
   return { totals, ranked };
 }

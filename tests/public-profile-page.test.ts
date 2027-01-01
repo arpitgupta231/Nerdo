@@ -1,11 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import Page from "@/app/u/[username]/page";
+import PublicTaste from "@/app/u/[username]/taste/page";
 import { destination } from "@/lib/return-route";
 import { getViewer } from "@/modules/viewer";
 import { memberConnectionsFor, memberProfileFor } from "@/modules/people";
 import { readFeed } from "@/modules/feed";
 import { memberOverviewFor } from "@/modules/profile-overview";
+import { sharedTasteFor } from "@/modules/taste-sharing-repository";
+vi.mock("@/modules/taste-sharing-repository", () => ({
+  sharedTasteFor: vi.fn(async () => null),
+}));
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -37,6 +42,41 @@ const profile = {
   followerCount: 2,
   followingCount: 1,
 };
+const publicTaste = () =>
+  PublicTaste({ params: Promise.resolve({ username: "luna" }) });
+it("shows a linked badge only with consent and checks access again on direct navigation", async () => {
+  expect(destination("/u/luna/taste")).toBe("/u/luna/taste");
+  expect(renderToStaticMarkup(await render())).not.toContain("/u/luna/taste");
+  vi.mocked(sharedTasteFor).mockResolvedValueOnce({
+    primary: "Cinephile",
+    trait: null,
+    mix: [{ kind: "movie", percent: 100 }],
+    creators: [],
+    genres: [],
+  });
+  const html = renderToStaticMarkup(await render());
+  expect(html).toContain('href="/u/luna/taste"');
+  expect(html).toContain("Cinephile");
+  expect(sharedTasteFor).toHaveBeenCalledWith(me, other);
+  vi.mocked(sharedTasteFor).mockResolvedValueOnce({
+    primary: "Album Head",
+    trait: null,
+    mix: [{ kind: "album", percent: 100 }],
+    creators: [{ axis: "artist", name: "Test artist" }],
+    genres: [],
+  });
+  const direct = renderToStaticMarkup(await publicTaste());
+  expect(direct).toContain("Test artist");
+  expect(direct).not.toContain("Secret bio");
+  expect(direct).not.toContain("private@example.test");
+  await expect(publicTaste()).rejects.toThrow("not-found");
+  vi.mocked(sharedTasteFor).mockClear();
+  vi.mocked(memberProfileFor).mockResolvedValueOnce(null);
+  await expect(publicTaste()).rejects.toThrow("not-found");
+  vi.mocked(getViewer).mockResolvedValueOnce(null);
+  await expect(publicTaste()).rejects.toThrow("redirect:/login");
+  expect(sharedTasteFor).not.toHaveBeenCalled();
+});
 const render = (
   q: Record<string, string | string[] | undefined> = {},
   username = "luna",

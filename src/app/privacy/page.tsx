@@ -71,7 +71,10 @@ export default function Privacy() {
           posts within their current audiences. Sharing your overview is off by
           default. If you opt in, eligible participants can see your display
           name, biography and up to three current saved favourite films and
-          albums in your overview. You can turn this off at any time. Other
+          albums in your overview. Separately, you can preview and opt in on
+          Taste to show a class, an optional trait, media mix and supported
+          genres and creators to eligible Feed members. This updates
+          automatically. You can turn either option off at any time. Other
           Library and Taste data remain private. Blocking hides both members
           from one another’s profiles and connection lists. Posts sent to a
           community are also limited by community membership. Media tags do not
@@ -86,9 +89,9 @@ export default function Privacy() {
           and replies, leave communities or Feed, block members and turn
           matching off. Leaving Feed deletes your social posts, replies,
           reactions and follows; blocks remain. Leaving also turns off overview
-          sharing. Only the overlap of selected genres appears in matching, not
-          your private Library or whole Taste portrait. Others may infer
-          interests by changing their own selections.
+          and Taste sharing. Only the overlap of selected genres appears in
+          matching, not your private Library or whole Taste portrait. Others may
+          infer interests by changing their own selections.
         </p>
       </section>
       <section>
